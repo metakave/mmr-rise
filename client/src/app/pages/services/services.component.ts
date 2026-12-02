@@ -16,13 +16,13 @@ import { ApiService, ServiceItem } from '../../services/api.service';
             MMR Rise &bull; Service Catalog
           </span>
           <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight font-cinzel text-slate-900 dark:text-white">
-            Coaching, Training & Strategic Consulting
+            Coaching, Training, Advisory &amp; TechRise
           </h1>
           <p class="text-xl text-brand-accent font-medium italic">
-            &ldquo;Organizations grow best when people grow with them.&rdquo;
+            &ldquo;Rise as a leader. Rise as an organization.&rdquo;
           </p>
           <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-light leading-relaxed">
-            MMR Rise partners with CXOs, rising managers, and HR leaders to build leadership that performs and earns trust. All three service lines are grounded in more than two decades of real corporate leadership across telecom and technology, including regulatory strategy, stakeholder relations, commercial sales, and full P&L accountability.
+            MMR Rise partners with CXOs, rising managers, and HR leaders to build leadership that performs and earns trust — and helps global technology take root in Bangladesh through <a routerLink="/techrise" class="text-brand-accent font-semibold hover:underline">TechRise</a>.
           </p>
 
           <!-- Quick Jump Navigation Pills -->
@@ -31,16 +31,19 @@ import { ApiService, ServiceItem } from '../../services/api.service';
               1. Coaching (CXOs, Rising Leaders, HR)
             </a>
             <a href="#corporate-training" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-accent hover:text-brand-dark font-semibold text-slate-700 dark:text-slate-300 transition border border-slate-200 dark:border-slate-700">
-              2. Corporate Training Programs
+              2. Corporate Training
+            </a>
+            <a routerLink="/training-portfolio" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 hover:bg-brand-blue hover:text-white font-semibold text-brand-blue transition border border-blue-200 dark:border-blue-800">
+              24-Program Training Portfolio &rarr;
             </a>
             <a href="#consulting-advisory" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-accent hover:text-brand-dark font-semibold text-slate-700 dark:text-slate-300 transition border border-slate-200 dark:border-slate-700">
-              3. Consulting & Advisory
+              3. Consulting &amp; Advisory
             </a>
             <a href="#working-with-boards" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-accent hover:text-brand-dark font-semibold text-slate-700 dark:text-slate-300 transition border border-slate-200 dark:border-slate-700">
               4. Working with Boards
             </a>
-            <a href="#how-we-work" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-accent hover:text-brand-dark font-semibold text-slate-700 dark:text-slate-300 transition border border-slate-200 dark:border-slate-700">
-              5. How We Work
+            <a routerLink="/techrise" class="px-3 py-1.5 rounded-lg bg-brand-accent/15 hover:bg-brand-accent hover:text-brand-dark font-semibold text-brand-dark dark:text-brand-accent transition border border-brand-accent/40">
+              5. TechRise (Market Access) &rarr;
             </a>
           </div>
         </div>

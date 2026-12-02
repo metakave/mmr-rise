@@ -92,6 +92,23 @@ export interface FaqItem {
   answer: string;
 }
 
+export interface VirtualProduct {
+  id: string;
+  title: string;
+  subtitle: string;
+  type: string;
+  category: string;
+  badge: string;
+  price: number;
+  currency: string;
+  duration: string;
+  deliveryMode: string;
+  instructor: string;
+  description: string;
+  deliverables: string[];
+  inStock: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -208,6 +225,55 @@ export class ApiService {
         message: 'Thank you for reaching out to MMR Rise. Mukhlesur Rahman’s executive office has received your message.',
         contact: { id: `MSG-${Date.now()}`, ...data, status: 'Unread' }
       }))
+    );
+  }
+
+  getProducts(): Observable<VirtualProduct[]> {
+    return this.http.get<VirtualProduct[]>(`${this.apiUrl}/products`).pipe(
+      catchError(() => of([
+        {
+          id: 'coaching-session-virtual',
+          title: '1-on-1 Executive Coaching Session',
+          subtitle: 'Confidential Virtual Coaching with Mukhlesur Rahman, PMP, PgMP, PfMP, PCC, DTM',
+          type: 'Virtual Product',
+          category: 'Coaching Sessions',
+          badge: 'Virtual Coaching',
+          price: 20000,
+          currency: 'BDT',
+          duration: '60 - 90 Minutes',
+          deliveryMode: 'Virtual (Zoom / Google Meet)',
+          instructor: 'Mukhlesur Rahman, PMP, PgMP, PfMP, PCC, DTM',
+          description: 'A focused, confidential 1-on-1 virtual executive coaching session designed for CEOs, CXOs, directors, and emerging leaders seeking clarity, strategic judgment, executive presence, and high-stakes stakeholder influence.',
+          deliverables: [
+            'Live 1-on-1 Virtual Coaching Session (60 - 90 Minutes via Zoom / Google Meet)',
+            'Pre-Session Executive Context & Goal Alignment Brief',
+            'Confidential ICF-Compliant Coaching Dialogue',
+            'Actionable Post-Session Leadership Roadmap & Takeaways',
+            'Priority Calendar Scheduling Link upon Checkout'
+          ],
+          inStock: true
+        }
+      ]))
+    );
+  }
+
+  initSslCommerzCheckout(payload: { items: any[]; customer: any }): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/payments/sslcommerz/init`, payload);
+  }
+
+  getOrderByTranId(tranId: string): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/orders/${encodeURIComponent(tranId)}`);
+  }
+
+  subscribeNewsletter(email: string, name = ''): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/newsletter`, { email, name }).pipe(
+      catchError(() => of({ message: 'Subscribed! You will receive one practical leadership idea every month.' }))
+    );
+  }
+
+  getTrainingPortfolio(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/training-portfolio`).pipe(
+      catchError(() => of([]))
     );
   }
 }

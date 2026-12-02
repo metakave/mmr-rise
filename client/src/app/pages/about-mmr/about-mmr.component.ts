@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { SeoService } from '../../services/seo.service';
 
 @Component({
   selector: 'app-about-mmr',
@@ -58,7 +59,7 @@ import { ApiService } from '../../services/api.service';
                 </div>
                 <div class="border-t border-slate-200 dark:border-slate-800 pt-4 flex justify-between">
                   <span class="text-slate-500 dark:text-slate-400">Direct Contact:</span>
-                  <a href="mailto:mmrshohagbd@gmail.com" class="text-brand-accent font-bold hover:underline">mmrshohagbd&#64;gmail.com</a>
+                  <a href="mailto:contact@mmrrise.com" class="text-brand-accent font-bold hover:underline">contact&#64;mmrrise.com</a>
                 </div>
               </div>
 
@@ -95,8 +96,21 @@ import { ApiService } from '../../services/api.service';
                   {{ profile?.bioFull }}
                 </p>
                 <p>
-                  MMR Rise combines three integrated service lines: <strong>Coaching, Training and Consulting</strong>. Grounded in more than two decades of corporate leadership across telecom and technology, Mukhlesur Rahman brings frontline perspective from running a country operation, negotiating multi-million-dollar agreements, dealing with regulatory bodies, and building high-performance executive teams.
+                  MMR Rise combines four integrated service lines: <strong>Executive Coaching, Corporate Training, Strategic Advisory, and TechRise</strong>. Grounded in more than two decades of corporate leadership across telecom and technology, Mohammad Mukhlesur Rahman brings frontline perspective from running a country operation, negotiating multi-million-dollar agreements, dealing with regulatory bodies, and building high-performance executive teams.
                 </p>
+              </div>
+            </div>
+
+            <!-- Career History Table -->
+            <div *ngIf="profile?.careerHistory?.length" class="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+              <h3 class="text-xl font-bold text-slate-900 dark:text-white font-cinzel">Career History</h3>
+              <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 shadow-sm">
+                <div *ngFor="let item of profile.careerHistory"
+                     class="p-4 sm:px-6 border-b last:border-b-0 border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs sm:text-sm">
+                  <div class="sm:col-span-3 font-bold text-brand-accent">{{ item.period }}</div>
+                  <div class="sm:col-span-3 font-bold text-slate-900 dark:text-white">{{ item.organization }}</div>
+                  <div class="sm:col-span-6 text-slate-600 dark:text-slate-300">{{ item.role }}</div>
+                </div>
               </div>
             </div>
 
@@ -146,6 +160,34 @@ import { ApiService } from '../../services/api.service';
                 <div class="p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60">
                   <strong class="text-slate-900 dark:text-white block">Cornell University</strong>
                   Senior Executive Leadership Program (CEO Track)
+                </div>
+              </div>
+            </div>
+
+            <!-- How I Coach & What Clients Work On (From Coach Profile) -->
+            <div class="space-y-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-3">
+                  <h3 class="text-base font-bold font-cinzel text-slate-900 dark:text-white">How I Coach</h3>
+                  <ul class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <li><strong class="text-slate-900 dark:text-white">Client-led:</strong> You set the agenda; I hold the space, ask the questions and challenge where useful.</li>
+                    <li><strong class="text-slate-900 dark:text-white">Grounded in ICF standards:</strong> Practised to the ICF Code of Ethics and core competencies, with strict confidentiality.</li>
+                    <li><strong class="text-slate-900 dark:text-white">Structured, not scripted:</strong> Begins with a clarity conversation, then agreed goals, regular sessions and periodic progress reviews.</li>
+                    <li><strong class="text-slate-900 dark:text-white">Focused on action:</strong> Insight is turned into practice between sessions &mdash; leadership is a practice.</li>
+                  </ul>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-3">
+                  <h3 class="text-base font-bold font-cinzel text-slate-900 dark:text-white">What Clients Work On</h3>
+                  <ul class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                    <li class="flex items-start gap-2"><span class="text-brand-accent font-bold">&#10003;</span> Gaining clarity on direction, priorities and decisions</li>
+                    <li class="flex items-start gap-2"><span class="text-brand-accent font-bold">&#10003;</span> Building grounded confidence and executive presence</li>
+                    <li class="flex items-start gap-2"><span class="text-brand-accent font-bold">&#10003;</span> Leading through change, ambiguity and high-stakes situations</li>
+                    <li class="flex items-start gap-2"><span class="text-brand-accent font-bold">&#10003;</span> Influencing stakeholders, boards and senior teams</li>
+                    <li class="flex items-start gap-2"><span class="text-brand-accent font-bold">&#10003;</span> Navigating leadership and career transitions</li>
+                    <li class="flex items-start gap-2"><span class="text-brand-accent font-bold">&#10003;</span> Making ethical, values-led decisions under pressure</li>
+                    <li class="flex items-start gap-2"><span class="text-brand-accent font-bold">&#10003;</span> Developing others and building a coaching culture</li>
+                  </ul>
                 </div>
               </div>
             </div>
@@ -206,9 +248,14 @@ import { ApiService } from '../../services/api.service';
 export class AboutMmrComponent implements OnInit {
   profile: any = null;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private seo: SeoService) {}
 
   ngOnInit(): void {
+    this.seo.updateMeta({
+      title: 'Mohammad Mukhlesur Rahman, PCC | Executive Coach & Founder of MMR Rise',
+      description: 'Coach Profile of Mohammad Mukhlesur Rahman (ICF PCC, PMP, PgMP, PfMP, CPOA, DTM) — 1,000+ coaching hours and 20+ years of leadership across NEC Corporation and Banglalink.',
+      url: 'https://mmrrise.com/about-mmr'
+    });
     this.api.getProfile().subscribe({
       next: (data) => this.profile = data,
       error: (err) => console.error(err)

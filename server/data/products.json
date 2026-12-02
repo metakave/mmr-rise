@@ -1,0 +1,24 @@
+[
+  {
+    "id": "coaching-session-virtual",
+    "title": "1-on-1 Executive Coaching Session",
+    "subtitle": "Confidential Virtual Coaching with Mukhlesur Rahman, PMP, PgMP, PfMP, PCC, DTM",
+    "type": "Virtual Product",
+    "category": "Coaching Sessions",
+    "badge": "Virtual Coaching",
+    "price": 20000,
+    "currency": "BDT",
+    "duration": "60 - 90 Minutes",
+    "deliveryMode": "Virtual (Zoom / Google Meet)",
+    "instructor": "Mukhlesur Rahman, PMP, PgMP, PfMP, PCC, DTM",
+    "description": "A focused, confidential 1-on-1 virtual executive coaching session designed for CEOs, CXOs, directors, and emerging leaders seeking clarity, strategic judgment, executive presence, and high-stakes stakeholder influence.",
+    "deliverables": [
+      "Live 1-on-1 Virtual Coaching Session (60 - 90 Minutes via Zoom / Google Meet)",
+      "Pre-Session Executive Context & Goal Alignment Brief",
+      "Confidential ICF-Compliant Coaching Dialogue",
+      "Actionable Post-Session Leadership Roadmap & Takeaways",
+      "Priority Calendar Scheduling Link upon Checkout"
+    ],
+    "inStock": true
+  }
+]

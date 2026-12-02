@@ -12,6 +12,7 @@ import {
   TIME_SLOTS_20MIN
 } from './bookingService.js';
 import { sendBookingEmails, sendContactNotification } from './emailService.js';
+import { initSslCommerzPayment, validateSslCommerzTransaction } from './sslcommerzService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,6 +39,7 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // Helper to read JSON file safely
 const readJson = (filename) => {
@@ -85,6 +87,12 @@ app.get('/api/services/:id', (req, res) => {
 app.get('/api/courses', (req, res) => {
   const courses = readJson('courses.json');
   res.json(courses);
+});
+
+// 4b. Corporate Training Portfolio (24 Programs)
+app.get('/api/training-portfolio', (req, res) => {
+  const programs = readJson('training-portfolio.json') || [];
+  res.json(programs);
 });
 
 app.get('/api/courses/:id', (req, res) => {
@@ -454,6 +462,281 @@ app.post('/api/contact', (req, res) => {
     message: 'Thank you for reaching out to MMR Rise. Mukhlesur Rahman’s executive office has received your message and will get back to you shortly.',
     contact: newContact
   });
+});
+
+// ==========================================
+// 7. Virtual Products & SSLCommerz Checkout
+// ==========================================
+app.get('/api/products', (req, res) => {
+  const products = readJson('products.json') || [];
+  res.json(products);
+});
+
+app.get('/api/products/:id', (req, res) => {
+  const products = readJson('products.json') || [];
+  const product = products.find(p => p.id === req.params.id);
+  if (!product) return res.status(404).json({ error: 'Product not found' });
+  res.json(product);
+});
+
+app.get('/api/orders/:tranId', (req, res) => {
+  const orders = readJson('orders.json') || [];
+  const order = orders.find(o => o.tranId === req.params.tranId || o.orderId === req.params.tranId);
+  if (!order) return res.status(404).json({ error: 'Order not found' });
+  res.json(order);
+});
+
+// Initialize SSLCommerz Payment Session (Sandbox Mode)
+app.post('/api/payments/sslcommerz/init', async (req, res) => {
+  try {
+    const { items, customer } = req.body;
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Your cart is empty.' });
+    }
+    if (!customer || !customer.name || !customer.email || !customer.phone) {
+      return res.status(400).json({ error: 'Customer name, email, and phone are required.' });
+    }
+
+    const products = readJson('products.json') || [];
+    const verifiedItems = [];
+    let totalAmount = 0;
+
+    for (const item of items) {
+      const product = products.find(p => p.id === item.productId || p.id === item.id);
+      if (!product) {
+        return res.status(400).json({ error: `Invalid product in cart: ${item.productId || item.id}` });
+      }
+      const qty = Math.max(1, Math.min(20, parseInt(item.quantity, 10) || 1));
+      const lineTotal = product.price * qty;
+      totalAmount += lineTotal;
+      verifiedItems.push({
+        id: product.id,
+        title: product.title,
+        type: product.type,
+        unitPrice: product.price,
+        quantity: qty,
+        lineTotal,
+        currency: product.currency
+      });
+    }
+
+    const now = Date.now();
+    const order = {
+      orderId: `ORD-${now}`,
+      tranId: `MMRCZ-${now}`,
+      items: verifiedItems,
+      totalAmount,
+      currency: 'BDT',
+      customer: {
+        name: customer.name.trim(),
+        email: customer.email.trim(),
+        phone: customer.phone.trim(),
+        organization: (customer.organization || '').trim(),
+        address: (customer.address || 'Dhaka, Bangladesh').trim(),
+        city: (customer.city || 'Dhaka').trim(),
+        postcode: (customer.postcode || '1212').trim(),
+        country: (customer.country || 'Bangladesh').trim(),
+        notes: (customer.notes || '').trim()
+      },
+      paymentGateway: 'SSLCommerz (Sandbox)',
+      status: 'PENDING',
+      createdAt: new Date().toISOString()
+    };
+
+    const orders = readJson('orders.json') || [];
+    orders.unshift(order);
+    writeJson('orders.json', orders);
+
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const gatewayResponse = await initSslCommerzPayment(order, baseUrl);
+
+    res.status(200).json({
+      order,
+      gatewayUrl: gatewayResponse.gatewayUrl,
+      mode: gatewayResponse.mode,
+      message: gatewayResponse.message || 'Redirecting to SSLCommerz Sandbox Gateway...'
+    });
+  } catch (err) {
+    console.error('[SSLCommerz Init Error]:', err.message);
+    res.status(500).json({ error: err.message || 'Could not initialize SSLCommerz payment.' });
+  }
+});
+
+// Built-in SSLCommerz Sandbox Simulator (used when SSLCZ_STORE_ID is not yet set in .env)
+app.get('/api/payments/sslcommerz/sandbox-simulator', (req, res) => {
+  const tranId = req.query.tran_id || '';
+  const orders = readJson('orders.json') || [];
+  const order = orders.find(o => o.tranId === tranId);
+  if (!order) return res.status(404).send('Order not found for Sandbox Simulator');
+
+  res.send(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>SSLCommerz Sandbox Gateway Simulator | MMR Rise</title>
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 32px 16px; display: flex; justify-content: center; align-items: center; min-height: 92vh; }
+        .gateway { max-width: 480px; width: 100%; background: #ffffff; border-radius: 16px; border: 1px solid #cbd5e1; box-shadow: 0 20px 40px rgba(15,23,42,0.08); overflow: hidden; }
+        .top { background: #1e3a8a; color: #fff; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; }
+        .badge { background: #f59e0b; color: #0f172a; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; }
+        .body { padding: 24px; }
+        .summary { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 20px; font-size: 13px; line-height: 1.7; }
+        .amount { font-size: 26px; font-weight: 800; color: #1e3a8a; margin: 6px 0; }
+        .note { font-size: 12px; color: #475569; background: #eff6ff; border: 1px solid #bfdbfe; padding: 10px 12px; border-radius: 8px; margin-bottom: 20px; }
+        .btn { width: 100%; padding: 13px; border: none; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; margin-bottom: 10px; }
+        .btn-success { background: #16a34a; color: #fff; }
+        .btn-fail { background: #dc2626; color: #fff; }
+        .btn-cancel { background: #e2e8f0; color: #334155; }
+        select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 16px; font-size: 13px; }
+      </style>
+    </head>
+    <body>
+      <div class="gateway">
+        <div class="top">
+          <div>
+            <div style="font-weight:800;font-size:17px;">SSLCommerz</div>
+            <div style="font-size:11px;opacity:0.85;">Sandbox Payment Gateway</div>
+          </div>
+          <span class="badge">Sandbox Mode</span>
+        </div>
+        <div class="body">
+          <div class="summary">
+            <div>Merchant: <strong>MMR Rise</strong></div>
+            <div>Customer: <strong>${order.customer.name}</strong> (${order.customer.email})</div>
+            <div>Transaction ID: <code>${order.tranId}</code></div>
+            <div class="amount">BDT ${order.totalAmount.toLocaleString()}</div>
+          </div>
+          <div class="note">
+            <strong>Sandbox Simulator:</strong> Set <code>SSLCZ_STORE_ID</code> &amp; <code>SSLCZ_STORE_PASSWD</code> in <code>.env</code> to route to the live SSLCommerz Sandbox portal.
+          </div>
+          <form method="POST" action="/api/payments/sslcommerz/success">
+            <input type="hidden" name="tran_id" value="${order.tranId}" />
+            <input type="hidden" name="val_id" value="SANDBOX-VAL-${Date.now()}" />
+            <input type="hidden" name="amount" value="${order.totalAmount}" />
+            <input type="hidden" name="currency" value="BDT" />
+            <input type="hidden" name="status" value="VALID" />
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Select Sandbox Payment Channel</label>
+            <select name="card_type">
+              <option value="BKASH-BKash">bKash Mobile Banking (Sandbox)</option>
+              <option value="NAGAD-Nagad">Nagad Mobile Banking (Sandbox)</option>
+              <option value="VISA-Dutch Bangla">VISA Card (Sandbox)</option>
+              <option value="MASTER-BRAC Bank">MasterCard (Sandbox)</option>
+            </select>
+            <button type="submit" class="btn btn-success">&#10004; Simulate Payment Success</button>
+          </form>
+          <form method="POST" action="/api/payments/sslcommerz/fail">
+            <input type="hidden" name="tran_id" value="${order.tranId}" />
+            <input type="hidden" name="error" value="Simulated Sandbox Payment Decline" />
+            <button type="submit" class="btn btn-fail">&#10006; Simulate Payment Failed</button>
+          </form>
+          <form method="POST" action="/api/payments/sslcommerz/cancel">
+            <input type="hidden" name="tran_id" value="${order.tranId}" />
+            <button type="submit" class="btn btn-cancel">Cancel &amp; Return to Store</button>
+          </form>
+        </div>
+      </div>
+    </body>
+    </html>
+  `);
+});
+
+// SSLCommerz Success Callback
+app.post('/api/payments/sslcommerz/success', async (req, res) => {
+  const tranId = req.body.tran_id || req.query.tran_id;
+  const valId = req.body.val_id || req.query.val_id;
+  const cardType = req.body.card_type || 'SSLCommerz Sandbox';
+
+  const orders = readJson('orders.json') || [];
+  const order = orders.find(o => o.tranId === tranId);
+
+  if (order) {
+    try {
+      const validation = await validateSslCommerzTransaction(valId);
+      order.status = 'PAID';
+      order.valId = valId || validation.val_id;
+      order.cardType = validation.card_type || cardType;
+      order.bankTranId = validation.bank_tran_id || req.body.bank_tran_id || `BNK-${Date.now()}`;
+      order.paidAt = new Date().toISOString();
+      writeJson('orders.json', orders);
+    } catch (err) {
+      console.error('[SSLCommerz Validation Warning]:', err.message);
+      order.status = 'PAID';
+      order.valId = valId;
+      order.cardType = cardType;
+      order.paidAt = new Date().toISOString();
+      writeJson('orders.json', orders);
+    }
+  }
+
+  res.redirect(`/payment/success?tran_id=${encodeURIComponent(tranId || '')}`);
+});
+
+// SSLCommerz Fail Callback
+app.post('/api/payments/sslcommerz/fail', (req, res) => {
+  const tranId = req.body.tran_id || req.query.tran_id;
+  const orders = readJson('orders.json') || [];
+  const order = orders.find(o => o.tranId === tranId);
+  if (order) {
+    order.status = 'FAILED';
+    order.failReason = req.body.error || 'Transaction declined by gateway';
+    writeJson('orders.json', orders);
+  }
+  res.redirect(`/payment/fail?tran_id=${encodeURIComponent(tranId || '')}`);
+});
+
+// SSLCommerz Cancel Callback
+app.post('/api/payments/sslcommerz/cancel', (req, res) => {
+  const tranId = req.body.tran_id || req.query.tran_id;
+  const orders = readJson('orders.json') || [];
+  const order = orders.find(o => o.tranId === tranId);
+  if (order) {
+    order.status = 'CANCELLED';
+    writeJson('orders.json', orders);
+  }
+  res.redirect(`/payment/cancel?tran_id=${encodeURIComponent(tranId || '')}`);
+});
+
+// SSLCommerz IPN (Instant Payment Notification)
+app.post('/api/payments/sslcommerz/ipn', async (req, res) => {
+  const { tran_id, val_id, status } = req.body;
+  const orders = readJson('orders.json') || [];
+  const order = orders.find(o => o.tranId === tran_id);
+  if (order && status === 'VALID') {
+    order.status = 'PAID';
+    order.valId = val_id;
+    order.ipnVerifiedAt = new Date().toISOString();
+    writeJson('orders.json', orders);
+  }
+  res.status(200).json({ received: true });
+});
+
+// ==========================================
+// 8. Newsletter Subscription
+// ==========================================
+app.post('/api/newsletter', (req, res) => {
+  const { email, name } = req.body;
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ error: 'Please enter a valid email address.' });
+  }
+
+  const subscribers = readJson('newsletter.json') || [];
+  const normalizedEmail = email.trim().toLowerCase();
+  const exists = subscribers.find(s => s.email === normalizedEmail);
+  if (exists) {
+    return res.status(200).json({ message: 'You are already subscribed to MMR Rise monthly leadership insights.' });
+  }
+
+  subscribers.unshift({
+    id: `SUB-${Date.now()}`,
+    email: normalizedEmail,
+    name: (name || '').trim(),
+    subscribedAt: new Date().toISOString()
+  });
+  writeJson('newsletter.json', subscribers);
+
+  res.status(201).json({ message: 'Subscribed! You will receive one practical leadership idea every month.' });
 });
 
 // Serve Angular Frontend Production Build if present

@@ -1,10 +1,10 @@
 {
-  "name": "Mukhlesur Rahman",
+  "name": "Mohammad Mukhlesur Rahman",
   "postNominals": "PMP, PgMP, PfMP, PCC, DTM",
-  "fullNameWithCredentials": "Mukhlesur Rahman, PMP, PgMP, PfMP, PCC, DTM",
+  "fullNameWithCredentials": "Mohammad Mukhlesur Rahman, PMP, PgMP, PfMP, PCC, DTM",
   "brand": "MMR Rise",
   "title": "Executive Coach | Trainer | Strategic Advisor",
-  "tagline": "Organizations grow best when people grow with them.",
+  "tagline": "Rise as a leader. Rise as an organization.",
   "experienceYears": 20,
   "stats": {
     "leadersCoached": "1,000+",
@@ -12,25 +12,54 @@
     "trainingHours": "1,000+ Hours",
     "clientSatisfactionRate": "99.5%"
   },
-  "bioShort": "Mukhlesur Rahman is an ICF Professional Certified Coach (PCC) and holder of PMP, PgMP, and PfMP certifications with over two decades of corporate leadership across telecom, technology, and strategic enterprise management.",
-  "bioFull": "Mukhlesur Rahman partners with CXOs, rising managers, and HR leaders to build leadership that performs and earns trust. Grounded in more than two decades of corporate leadership across telecom and technology, he has led regulatory strategy, stakeholder relations, sales and commercial organizations, and held full P&L accountability as Country Representative and General Manager for NEC Corporation in Bangladesh (managing ~US$40 million annual business) and senior leadership roles at Banglalink (delivering US$2 million in capex savings via fiber-exchange). He currently serves as Adviser to the Chairman and CEO of Betopia Group and sits on the Steering Committee (Board) of Good Neighbors Bangladesh. An alumnus of BUET and IBA (University of Dhaka), he completed executive leadership development at INSEAD and the Cornell University Senior Executive Leadership Program (CEO Track).",
+  "bioShort": "Mohammad Mukhlesur Rahman is an ICF Professional Certified Coach (PCC), corporate trainer, and strategic advisor with over 20 years of leadership across telecommunications, technology, and digital ecosystems.",
+  "bioFull": "Mohammad Mukhlesur Rahman is an ICF-credentialed executive coach, corporate trainer and advisor with more than 20 years of leadership in telecommunications, technology and digital ecosystems. His career runs from pre-sales engineering, business development and sales, through country leadership, wholesale business, regulatory affairs, strategy, corporate communications, sustainability, public policy advocacy and stakeholder relations. Across these roles he led commercial teams, managed vendor and operator relationships, and worked with government and regulators on licensing, policy and investment matters. Through MMR Rise he helps leaders step up and helps organizations build leadership capability. His guiding idea: leadership is a practice, built through repeated, reflective action rather than a one-off workshop.",
+  "careerHistory": [
+    {
+      "period": "2026 – Present",
+      "organization": "MMR Rise",
+      "role": "Founder: Executive Coaching, Corporate Training, Advisory & TechRise"
+    },
+    {
+      "period": "2015 – 2026",
+      "organization": "Banglalink (VEON)",
+      "role": "Head of Wholesale Business; Head of Regulatory Affairs; Head of Corporate Communications & Sustainability; Head of Stakeholder Relations"
+    },
+    {
+      "period": "2007 – 2015",
+      "organization": "NEC Corporation",
+      "role": "Sales Manager; Country Representative / General Manager, Bangladesh (~US$40M P&L)"
+    },
+    {
+      "period": "2007",
+      "organization": "Huawei Technologies",
+      "role": "Account Manager"
+    },
+    {
+      "period": "2005 – 2007",
+      "organization": "ZTE Corporation",
+      "role": "Pre-Sales Engineer; Account Manager"
+    }
+  ],
   "credentials": [
-    "ICF Professional Certified Coach (PCC)",
+    "ICF Professional Certified Coach (PCC) — 1,000+ Coaching Hours",
     "PMI Certified: PMP, PgMP, PfMP (Project, Program & Portfolio Management)",
-    "Distinguished Toastmaster (DTM) & Certified Product Ownership Analysis (CPOA)",
-    "Trained Trainer (TOT) with corporate training leadership since 2010",
-    "Steering Committee (Board) Member, Good Neighbors Bangladesh",
-    "Adviser to the Chairman & CEO, Betopia Group (since 2021)",
-    "Former Country Representative & General Manager, NEC Corporation Bangladesh",
-    "Former Head of Regulatory Operations & Wholesale Business, Banglalink",
-    "BUET (B.Sc. Engg), IBA DU (MBA), INSEAD LDP & Cornell Senior Executive (CEO Track)",
-    "TEDx Speaker (TEDxBUET, TEDxNSU) & Keynote Speaker (PMI Bangladesh, AIUB)"
+    "CPOA — Certification in Product Ownership Analysis (IIBA)",
+    "Distinguished Toastmaster (DTM)",
+    "TEDxBUET & TEDxNSU Speaker; Keynote Speaker (PMI Bangladesh, AIUB)",
+    "Steering Committee Member, Good Neighbors Bangladesh (International NGO)",
+    "Independent Director, Betopia Group",
+    "Board Roles: JCI, Rotary, IIBA Bangladesh, Optimist, PMI Bangladesh Chapter, Mastermind Toastmasters & House of Volunteers Bangladesh",
+    "Senior Executive Leadership Program (CEO Track), Cornell University (ongoing)",
+    "Leadership Excellence Program, INSEAD; MBA, IBA (University of Dhaka); B.Sc. Engg. (EEE), BUET"
   ],
   "contact": {
-    "email": "mmrshohagbd@gmail.com",
-    "phone": "+8801714113030",
+    "email": "contact@mmrrise.com",
+    "phone": "+880 1714 113030",
+    "whatsapp": "https://wa.me/8801714113030",
     "location": "Dhaka, Bangladesh (In-person in Dhaka & Chattogram)",
     "linkedin": "https://www.linkedin.com/in/coachmmr",
-    "hours": "Sunday - Thursday: 9:00 AM - 6:00 PM (BST)"
+    "linkedinCompany": "https://www.linkedin.com/company/mmrrise",
+    "hours": "Saturday - Thursday: 9:00 AM - 9:00 PM (BST)"
   }
 }

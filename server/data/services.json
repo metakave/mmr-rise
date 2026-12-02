@@ -101,5 +101,22 @@
     "duration": "Annual Board Advisory Retainer or Committee Sponsorship",
     "targetAudience": "Board Members, Board Chairs, Nominations & Governance Committees",
     "deliverableFormat": "Closed-Door Board Sessions, Committee Consultations & Executive Briefings"
+  },
+  {
+    "id": "techrise-market-access",
+    "title": "TechRise: Technology Localization & Market Access",
+    "subtitle": "Making Global Technology Work for Bangladesh",
+    "badge": "TechRise Wing",
+    "icon": "globe",
+    "description": "TechRise helps global technology providers localize their solutions for Bangladesh's customers, partners, and policy environment — and helps local enterprises, financial institutions, and government bodies adopt them with confidence.",
+    "deliverables": [
+      "Localize: Adapt use cases, pricing, packaging, local partners, distribution, and support models for Bangladesh",
+      "Navigate: Map policy and licensing paths, prepare regulatory submissions, and engage regulators and ministries",
+      "Connect: Open doors to telecom operators, banks, financial institutions, enterprises, and public-sector buyers",
+      "Deliver: Support technical pre-sales, proposals and tenders, pilots, proofs of concept, and post-go-live partner governance"
+    ],
+    "duration": "Advisory Retainer, Localization Project, or Commission-Based BD",
+    "targetAudience": "Global Technology Providers, Telecom/Fintech Vendors, Enterprise & Public-Sector Buyers",
+    "deliverableFormat": "Market-Entry Strategy, Regulatory Navigation, Pre-Sales & Partner Governance"
   }
 ]

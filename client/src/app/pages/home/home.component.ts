@@ -21,27 +21,27 @@ import { ApiService, ServiceItem, CourseItem, MediaItem } from '../../services/a
           <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
             <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-brand-accent/40 text-xs font-semibold uppercase tracking-widest text-slate-800 dark:text-brand-accent">
               <span class="w-2 h-2 rounded-full bg-brand-accent animate-ping"></span>
-              MMR Rise &bull; Executive Coaching & Management Consulting
+              Executive Coaching | Training | Advisory | TechRise
             </div>
 
             <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight text-slate-900 dark:text-white">
-              Organizations grow best <br>
-              <span class="gold-gradient-text font-cinzel">when people grow with them.</span>
+              Rise as a leader. <br>
+              <span class="gold-gradient-text font-cinzel">Rise as an organization.</span>
             </h1>
 
             <p class="text-lg sm:text-xl text-slate-600 dark:text-slate-300 max-w-2xl font-light leading-relaxed">
-              Welcome to <strong class="text-brand-accent">MMR Rise</strong>. Led by <strong class="text-slate-900 dark:text-white font-medium">Mukhlesur Rahman, PMP, PgMP, PfMP, PCC, DTM</strong> — Executive Coach, Trainer & Strategic Advisor. Grounded in more than two decades of corporate leadership across telecom and technology, we partner with CXOs, rising managers, and HR leaders to build leadership that performs and earns trust.
+              <strong class="text-brand-accent">MMR Rise</strong> helps leaders step up and organizations build leadership capability, through coaching, training and advisory work, and helps global technology take root in Bangladesh through <a routerLink="/techrise" class="text-brand-blue dark:text-brand-accent font-semibold hover:underline">TechRise</a>. Led by <strong class="text-slate-900 dark:text-white font-medium">Mohammad Mukhlesur Rahman, ICF PCC</strong>, with 20+ years of leadership in telecom and technology.
             </p>
 
             <!-- Action Buttons -->
             <div class="pt-4 flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
               <a routerLink="/booking"
                  class="px-8 py-4 rounded-xl text-sm font-bold uppercase tracking-wider bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark shadow-gold-glow hover:brightness-110 transition active:scale-95 text-center">
-                Book Discovery Conversation
+                Book a 20-Minute Clarity Call
               </a>
               <a routerLink="/services"
                  class="px-8 py-4 rounded-xl text-sm font-semibold tracking-wide bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 transition active:scale-95 text-center">
-                Explore Service Catalog
+                Explore Services
               </a>
             </div>
 
@@ -121,6 +121,75 @@ import { ApiService, ServiceItem, CourseItem, MediaItem } from '../../services/a
           <div class="p-2">
             <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white font-cinzel">99.5%</div>
             <div class="text-xs sm:text-sm text-brand-accent font-medium mt-1">Client Recommendation Rate</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOUR WAYS WE HELP + WHY MMR RISE -->
+    <section class="py-16 bg-slate-50 dark:bg-brand-dark border-b border-slate-200 dark:border-slate-800 transition-colors duration-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+        <div>
+          <div class="text-center max-w-2xl mx-auto mb-10 space-y-2">
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-accent">Four Integrated Service Lines</span>
+            <h2 class="text-3xl font-extrabold font-cinzel text-slate-900 dark:text-white">Four Ways We Help</h2>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm">
+              <div class="space-y-2">
+                <h3 class="text-lg font-bold font-cinzel text-slate-900 dark:text-white">Executive Coaching</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Confidential, ICF-standard coaching for CXOs, senior leaders and leaders in transition.</p>
+              </div>
+              <a routerLink="/booking" class="mt-5 inline-block text-xs font-bold text-brand-accent hover:underline uppercase tracking-wider">Book a Clarity Call &rarr;</a>
+            </div>
+            <div class="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm">
+              <div class="space-y-2">
+                <h3 class="text-lg font-bold font-cinzel text-slate-900 dark:text-white">Corporate Training</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">24 practical programmes in leadership, execution, thinking, stakeholder and communication skills, tailored after a needs diagnostic.</p>
+              </div>
+              <a routerLink="/contact" [queryParams]="{ interest: 'Training' }" class="mt-5 inline-block text-xs font-bold text-brand-accent hover:underline uppercase tracking-wider">Request a proposal &rarr;</a>
+            </div>
+            <div class="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm">
+              <div class="space-y-2">
+                <h3 class="text-lg font-bold font-cinzel text-slate-900 dark:text-white">Advisory</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Senior advice on strategy, organization design, regulatory and stakeholder matters, enterprise sales and customer service.</p>
+              </div>
+              <a routerLink="/contact" [queryParams]="{ interest: 'Advisory' }" class="mt-5 inline-block text-xs font-bold text-brand-accent hover:underline uppercase tracking-wider">Start a conversation &rarr;</a>
+            </div>
+            <div class="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm">
+              <div class="space-y-2">
+                <h3 class="text-lg font-bold font-cinzel text-slate-900 dark:text-white">TechRise</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Technology localization and market access: helping technology providers fit Bangladesh's customers, partners and policy.</p>
+              </div>
+              <a routerLink="/techrise" class="mt-5 inline-block text-xs font-bold text-brand-accent hover:underline uppercase tracking-wider">Partner with TechRise &rarr;</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Why MMR Rise -->
+        <div class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 sm:p-10 shadow-executive">
+          <h3 class="text-2xl font-extrabold font-cinzel text-slate-900 dark:text-white mb-6">Why MMR Rise</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-sm">
+            <div class="space-y-1">
+              <div class="font-bold text-slate-900 dark:text-white">Coaching from inside the leadership room.</div>
+              <p class="text-slate-600 dark:text-slate-400">1,000+ coaching hours, built on two decades of owning a P&amp;L, working in extended leadership teams and serving on boards.</p>
+            </div>
+            <div class="space-y-1">
+              <div class="font-bold text-slate-900 dark:text-white">Training built on real practice.</div>
+              <p class="text-slate-600 dark:text-slate-400">A third to half of every session is exercises and participants' own live cases, and everyone leaves with tools they use the next week. Delivered in English and Bangla.</p>
+            </div>
+            <div class="space-y-1">
+              <div class="font-bold text-slate-900 dark:text-white">Advice from someone who has run the function.</div>
+              <p class="text-slate-600 dark:text-slate-400">Country leadership, wholesale, regulatory affairs, corporate communications, sustainability and stakeholder relations, at NEC Corporation and Banglalink.</p>
+            </div>
+            <div class="space-y-1">
+              <div class="font-bold text-slate-900 dark:text-white">A bridge between global technology and local markets.</div>
+              <p class="text-slate-600 dark:text-slate-400">From pre-sales engineering to regulatory affairs, MMR knows how technology is sold, licensed and adopted in Bangladesh.</p>
+            </div>
+            <div class="space-y-1">
+              <div class="font-bold text-slate-900 dark:text-white">Confidential and measured.</div>
+              <p class="text-slate-600 dark:text-slate-400">Coaching follows the ICF Code of Ethics; sponsors see progress on agreed goals, never session content. Training is checked with pre- and post-assessments.</p>
+            </div>
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ThemeService } from '../../services/theme.service';
+import { CartService } from '../../services/cart.service';
 
 @Component({
   selector: 'app-header',
@@ -63,7 +64,17 @@ import { ThemeService } from '../../services/theme.service';
 
             <a routerLink="/services" routerLinkActive="text-brand-accent bg-slate-100 dark:bg-slate-800/60 font-semibold"
                class="px-3 py-2 rounded-md text-slate-700 dark:text-slate-300 hover:text-brand-blue dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/40 transition">
-              Consulting Services
+              Services
+            </a>
+
+            <a routerLink="/techrise" routerLinkActive="text-brand-accent bg-slate-100 dark:bg-slate-800/60 font-semibold"
+               class="px-3 py-2 rounded-md text-slate-700 dark:text-slate-300 hover:text-brand-blue dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/40 transition">
+              TechRise
+            </a>
+
+            <a routerLink="/coaching-sessions" routerLinkActive="text-brand-accent bg-slate-100 dark:bg-slate-800/60 font-semibold"
+               class="px-3 py-2 rounded-md text-slate-700 dark:text-slate-300 hover:text-brand-blue dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/40 transition">
+              Coaching Store
             </a>
 
             <a routerLink="/courses" routerLinkActive="text-brand-accent bg-slate-100 dark:bg-slate-800/60 font-semibold"
@@ -109,6 +120,19 @@ import { ThemeService } from '../../services/theme.service';
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
               </svg>
             </button>
+
+            <a routerLink="/checkout"
+               aria-label="Shopping Cart"
+               title="View Cart & Checkout"
+               class="relative p-2.5 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-slate-100 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 hover:border-brand-accent hover:text-brand-accent transition-all duration-200 shadow-sm">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+              <span *ngIf="cartService.getTotalCount() > 0"
+                    class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-brand-accent text-brand-dark text-[10px] font-extrabold flex items-center justify-center shadow">
+                {{ cartService.getTotalCount() }}
+              </span>
+            </a>
 
             <a routerLink="/booking"
                class="relative inline-flex items-center justify-center px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-brand-dark bg-gradient-to-r from-brand-accent to-brand-accentLight rounded-xl shadow-gold-glow hover:brightness-110 transition active:scale-95">
@@ -164,6 +188,9 @@ import { ThemeService } from '../../services/theme.service';
         <a (click)="isMobileMenuOpen = false" routerLink="/about-rise" class="block px-3 py-2 rounded-md text-brand-accent font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">About MMR Rise</a>
         <a (click)="isMobileMenuOpen = false" routerLink="/about-mmr" class="block px-3 py-2 rounded-md text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">About Mukhlesur Rahman</a>
         <a (click)="isMobileMenuOpen = false" routerLink="/services" class="block px-3 py-2 rounded-md text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Service Catalog</a>
+        <a (click)="isMobileMenuOpen = false" routerLink="/techrise" class="block px-3 py-2 rounded-md text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">TechRise (Market Access)</a>
+        <a (click)="isMobileMenuOpen = false" routerLink="/coaching-sessions" class="block px-3 py-2 rounded-md text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Coaching Store (BDT 20,000)</a>
+        <a (click)="isMobileMenuOpen = false" routerLink="/checkout" class="block px-3 py-2 rounded-md text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Cart &amp; Checkout ({{ cartService.getTotalCount() }})</a>
         <a (click)="isMobileMenuOpen = false" routerLink="/courses" class="block px-3 py-2 rounded-md text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Courses & Workshops</a>
         <a (click)="isMobileMenuOpen = false" routerLink="/speaking" class="block px-3 py-2 rounded-md text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Speaking & Keynotes</a>
         <a (click)="isMobileMenuOpen = false" routerLink="/media" class="block px-3 py-2 rounded-md text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Media & Press</a>
@@ -182,5 +209,5 @@ import { ThemeService } from '../../services/theme.service';
 export class HeaderComponent {
   isMobileMenuOpen = false;
 
-  constructor(public themeService: ThemeService) {}
+  constructor(public themeService: ThemeService, public cartService: CartService) {}
 }

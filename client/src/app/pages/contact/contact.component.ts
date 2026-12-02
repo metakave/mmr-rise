@@ -17,11 +17,22 @@ import { ApiService, FaqItem } from '../../services/api.service';
             Get In Touch
           </span>
           <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight font-cinzel text-slate-900 dark:text-white">
-            Contact & Frequently Asked Questions
+            Let's Start a Conversation
           </h1>
           <p class="text-lg text-slate-600 dark:text-slate-300 font-light leading-relaxed">
-            Reach out to Mukhlasur Rahaman's executive desk for corporate advisory, training proposals, or explore answers to common inquiries below.
+            Tell us what you are working on and we will reply within 1&ndash;2 working days. For coaching, the fastest route is a 20-minute Clarity Call.
           </p>
+          <div class="pt-2 flex flex-wrap gap-3">
+            <a routerLink="/booking" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider shadow-gold-glow hover:brightness-110 transition">
+              Book a Clarity Call
+            </a>
+            <a href="https://wa.me/8801714113030" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider transition">
+              WhatsApp +880 1714 113030
+            </a>
+            <a href="mailto:contact@mmrrise.com" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold text-xs uppercase tracking-wider hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              Email contact&#64;mmrrise.com
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -40,8 +51,8 @@ import { ApiService, FaqItem } from '../../services/api.service';
 
             <!-- Submission notification -->
             <div *ngIf="submitted" class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-6 text-center space-y-2 mb-6">
-              <div class="text-emerald-700 dark:text-emerald-400 font-bold text-base">Message Sent Successfully!</div>
-              <p class="text-xs text-slate-600 dark:text-slate-300">Thank you for reaching out. Mukhlasur Rahaman’s executive office has received your inquiry.</p>
+              <div class="text-emerald-700 dark:text-emerald-400 font-bold text-base">Thank you, {{ lastSenderName || 'Partner' }}!</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300">We have received your message and will reply within 1&ndash;2 working days. Meanwhile, you can book a Clarity Call or follow MMR Rise on LinkedIn.</p>
               <button (click)="submitted = false" class="text-xs font-bold text-brand-blue underline mt-2">Send another note</button>
             </div>
 
@@ -69,18 +80,33 @@ import { ApiService, FaqItem } from '../../services/api.service';
                          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500">
                 </div>
                 <div>
-                  <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Service Interest</label>
+                  <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">I'm Interested In</label>
                   <select [(ngModel)]="form.serviceInterest" name="serviceInterest"
                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
-                    <option value="General">General Inquiry</option>
+                    <option value="Coaching">Executive Coaching</option>
+                    <option value="Training">Corporate Training</option>
+                    <option value="Advisory">Strategic Advisory</option>
+                    <option value="TechRise">TechRise (Technology Localization &amp; Market Access)</option>
                     <option value="Coaching for CXOs">Coaching for CXOs (1:1, Transition, Peer Circle)</option>
-                    <option value="CXO Pathway">CXO Pathway Program (Rising Managers)</option>
-                    <option value="Coaching for HR">Coaching for HR Leaders & Culture</option>
-                    <option value="Corporate Training">Corporate Training Programs</option>
-                    <option value="Consulting & Advisory">Consulting & Strategic Advisory</option>
                     <option value="Working with Boards">Working with Boards</option>
                     <option value="Keynote Speaking">Keynote Speech Invitation</option>
+                    <option value="Other">Other / General Inquiry</option>
                   </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Organization</label>
+                  <input type="text" [(ngModel)]="form.organization" name="organization"
+                         placeholder="Company / Organization"
+                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500">
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Your Role</label>
+                  <input type="text" [(ngModel)]="form.role" name="role"
+                         placeholder="e.g. CEO, CHRO, Managing Director"
+                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500">
                 </div>
               </div>
 
@@ -98,8 +124,13 @@ import { ApiService, FaqItem } from '../../services/api.service';
                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"></textarea>
               </div>
 
-              <button type="submit" [disabled]="loading"
-                      class="w-full py-4 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-extrabold text-xs uppercase tracking-wider hover:brightness-110 transition shadow-gold-glow">
+                <label class="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer pt-1">
+                  <input type="checkbox" [(ngModel)]="form.consent" name="consent" required class="mt-0.5 rounded border-slate-300 text-brand-accent focus:ring-brand-accent">
+                  <span>By submitting, you agree that MMR Rise may contact you about your enquiry. We never share your details.</span>
+                </label>
+
+              <button type="submit" [disabled]="loading || !form.consent"
+                      class="w-full py-4 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-extrabold text-xs uppercase tracking-wider hover:brightness-110 transition shadow-gold-glow disabled:opacity-50">
                 <span *ngIf="!loading">Send Message &rarr;</span>
                 <span *ngIf="loading">Sending...</span>
               </button>
@@ -133,7 +164,7 @@ import { ApiService, FaqItem } from '../../services/api.service';
                   <span class="text-brand-accent text-base">✉</span>
                   <div>
                     <span class="text-slate-500 dark:text-slate-400 block">Direct Email:</span>
-                    <a href="mailto:mmrshohagbd@gmail.com" class="text-brand-accent font-medium hover:underline">mmrshohagbd&#64;gmail.com</a>
+                    <a href="mailto:contact@mmrrise.com" class="text-brand-accent font-medium hover:underline">contact&#64;mmrrise.com</a>
                   </div>
                 </div>
 
@@ -141,7 +172,7 @@ import { ApiService, FaqItem } from '../../services/api.service';
                   <span class="text-brand-accent text-base">📞</span>
                   <div>
                     <span class="text-slate-500 dark:text-slate-400 block">Direct Phone / WhatsApp:</span>
-                    <a href="tel:+8801714113030" class="text-slate-900 dark:text-white font-medium hover:underline">+8801714113030</a>
+                    <a href="https://wa.me/8801714113030" target="_blank" rel="noopener" class="text-slate-900 dark:text-white font-medium hover:underline">+880 1714 113030 (WhatsApp)</a>
                   </div>
                 </div>
 
@@ -149,7 +180,8 @@ import { ApiService, FaqItem } from '../../services/api.service';
                   <span class="text-brand-accent text-base">🔗</span>
                   <div>
                     <span class="text-slate-500 dark:text-slate-400 block">LinkedIn:</span>
-                    <a href="https://www.linkedin.com/in/coachmmr" target="_blank" rel="noopener" class="text-brand-accent font-medium hover:underline">linkedin.com/in/coachmmr</a>
+                    <a href="https://www.linkedin.com/company/mmrrise" target="_blank" rel="noopener" class="text-brand-accent font-medium hover:underline block">linkedin.com/company/mmrrise</a>
+                    <a href="https://www.linkedin.com/in/coachmmr" target="_blank" rel="noopener" class="text-slate-600 dark:text-slate-300 font-medium hover:underline block">linkedin.com/in/coachmmr</a>
                   </div>
                 </div>
 
@@ -157,7 +189,7 @@ import { ApiService, FaqItem } from '../../services/api.service';
                   <span class="text-brand-accent text-base">🕒</span>
                   <div>
                     <span class="text-slate-500 dark:text-slate-400 block">Consultation Hours:</span>
-                    <span class="text-slate-900 dark:text-white font-medium">Sunday &ndash; Thursday: 9:00 AM &ndash; 6:00 PM (BST)</span>
+                    <span class="text-slate-900 dark:text-white font-medium">Saturday &ndash; Thursday: 9:00 AM &ndash; 9:00 PM (BST)</span>
                   </div>
                 </div>
               </div>
@@ -221,14 +253,18 @@ export class ContactComponent implements OnInit {
   activeFaqIndex: number | null = 0;
   loading = false;
   submitted = false;
+  lastSenderName = '';
 
   form = {
     name: '',
     email: '',
     phone: '',
+    organization: '',
+    role: '',
     subject: '',
-    serviceInterest: 'General',
-    message: ''
+    serviceInterest: 'Coaching',
+    message: '',
+    consent: true
   };
 
   constructor(private api: ApiService, private route: ActivatedRoute) {}
@@ -237,6 +273,13 @@ export class ContactComponent implements OnInit {
     this.api.getFaqs().subscribe({
       next: (data) => this.faqs = data,
       error: (err) => console.error(err)
+    });
+
+    this.route.queryParamMap.subscribe(params => {
+      const interest = params.get('interest');
+      if (interest) {
+        this.form.serviceInterest = interest;
+      }
     });
 
     this.route.fragment.subscribe(frag => {
@@ -255,6 +298,7 @@ export class ContactComponent implements OnInit {
 
   sendContact(): void {
     this.loading = true;
+    this.lastSenderName = this.form.name.trim().split(' ')[0] || '';
     this.api.submitContact(this.form).subscribe({
       next: () => {
         this.loading = false;
@@ -263,9 +307,12 @@ export class ContactComponent implements OnInit {
           name: '',
           email: '',
           phone: '',
+          organization: '',
+          role: '',
           subject: '',
-          serviceInterest: 'General',
-          message: ''
+          serviceInterest: 'Coaching',
+          message: '',
+          consent: true
         };
       },
       error: (err) => {

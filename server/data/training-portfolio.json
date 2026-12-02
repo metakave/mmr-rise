@@ -1,0 +1,458 @@
+[
+  {
+    "number": 1,
+    "id": "self-leadership",
+    "title": "Self Leadership",
+    "area": "Leadership and people",
+    "bestFor": "All professionals, emerging leaders and young talent",
+    "overview": "You cannot lead others well until you lead yourself. This program helps professionals take ownership of their goals, mindset, habits and growth, whatever their title.",
+    "modules": [
+      "What self leadership means: owning your choices and results",
+      "Self-awareness: strengths, values and blind spots",
+      "Setting a clear personal direction and goals",
+      "Mindset: responding rather than reacting",
+      "Building habits and self-discipline",
+      "Resilience: handling setbacks and pressure",
+      "My personal leadership plan"
+    ],
+    "methodology": "Self-assessments, reflection exercises, peer coaching in pairs.",
+    "outcome": "A personal leadership plan for the next 90 days"
+  },
+  {
+    "number": 2,
+    "id": "first-time-manager",
+    "title": "First Time Manager",
+    "area": "Leadership and people",
+    "bestFor": "Newly promoted managers and those about to be promoted",
+    "overview": "Moving from team member to manager is one of the hardest career steps. This program prepares new managers to lead former peers, delegate, give feedback and manage performance from day one.",
+    "modules": [
+      "The shift from doing to managing: new role, new expectations",
+      "Leading former peers and setting boundaries",
+      "Setting expectations and goals for the team",
+      "Delegating work and following up",
+      "One-to-ones and giving feedback",
+      "Handling early performance problems",
+      "Managing your own time and your manager",
+      "My first-90-days management plan"
+    ],
+    "methodology": "Scenario practice, role-plays of first conversations, peer learning.",
+    "outcome": "A first-90-days management plan and conversation guides"
+  },
+  {
+    "number": 3,
+    "id": "leadership-that-delivers",
+    "title": "Leadership That Delivers",
+    "area": "Leadership and people",
+    "bestFor": "First-line, mid-level and senior managers (run as separate cohorts by level)",
+    "overview": "Leadership is a practice, not a title. This program helps managers lead their team in daily work: setting direction, building trust, delegating and getting results through others. Content is set for the level: first-line, mid-level or senior.",
+    "modules": [
+      "From doing to leading: what changes when you lead others",
+      "Setting direction: turning company goals into clear team goals",
+      "Building trust and psychological safety in the team",
+      "Delegation and empowerment: what to hand over, how and when",
+      "Leading performance: expectations, check-ins and feedback",
+      "Decision-making under pressure and with incomplete information",
+      "My leadership practice plan: habits to build over the next 90 days"
+    ],
+    "methodology": "Self-assessment, case work from participants' own teams, role-plays, peer feedback.",
+    "outcome": "A personal leadership practice plan, with optional coaching follow-through"
+  },
+  {
+    "number": 4,
+    "id": "great-manager",
+    "title": "Great Manager (Training + Coaching)",
+    "area": "Leadership and people",
+    "bestFor": "Managers with 2+ years in role who want to move from good to great",
+    "overview": "Good managers get the basics right every week: clear goals, organized work, motivated people and honest performance conversations. This program combines a workshop on management fundamentals with individual or group coaching, so managers apply what they learn on the job.",
+    "modules": [
+      "What great managers do differently",
+      "Planning and organizing the team's work",
+      "Motivation and engagement: what drives your people",
+      "Performance management: goals, reviews and recognition",
+      "Developing people and building successors",
+      "Managing across: peers, other teams and your own manager",
+      "My management improvement plan",
+      "Coaching component: post-workshop 1:1 or small-group coaching on real improvement goals"
+    ],
+    "methodology": "Workshop practice, then ICF-standard coaching on real management challenges.",
+    "outcome": "A management improvement plan, worked through with a coach"
+  },
+  {
+    "number": 5,
+    "id": "manager-as-coach",
+    "title": "Manager as Coach",
+    "area": "Leadership and people",
+    "bestFor": "People managers at any level",
+    "overview": "Managers who coach get more ownership and growth from their people. This program teaches coaching conversations that managers can use in one-to-ones, performance talks and daily problem-solving. It draws on ICF coaching competencies, adapted for managers.",
+    "modules": [
+      "Coaching, mentoring, training and managing: when to use which",
+      "The coaching mindset: curiosity, trust and belief in the other person",
+      "Active listening and powerful questions",
+      "A simple coaching conversation structure for daily use",
+      "Feedback that people act on: giving and receiving",
+      "Coaching for performance and for development",
+      "Practice circles: live coaching rounds with observer feedback"
+    ],
+    "methodology": "Short input, then mostly paired and triad practice with real issues.",
+    "outcome": "A coaching conversation guide, a question bank and a feedback model"
+  },
+  {
+    "number": 6,
+    "id": "team-development",
+    "title": "Team Development",
+    "area": "Leadership and people",
+    "bestFor": "New teams, existing teams, and leadership teams",
+    "overview": "A group of capable people is not yet a team. This program helps new and existing teams understand each other, agree how they will work together, and solve real problems as a team.",
+    "modules": [
+      "What makes a high-performing team",
+      "Understanding each other: working styles and strengths",
+      "Shared purpose and team goals",
+      "Trust, open communication and healthy conflict",
+      "Solving problems together: team exercises and real work issues",
+      "Roles, decisions and ways of working",
+      "Our team charter and working agreements"
+    ],
+    "methodology": "Team activities (indoor or outdoor), each followed by a debrief that links it to real work.",
+    "outcome": "A team charter and agreed working agreements"
+  },
+  {
+    "number": 7,
+    "id": "ownership-and-accountability",
+    "title": "Ownership and Accountability",
+    "area": "Leadership and people",
+    "bestFor": "Intact teams with their managers, or cross-functional groups",
+    "overview": "Many teams lose results to unclear ownership, missed commitments and blame. This program builds a shared standard for owning outcomes, keeping commitments and raising problems early.",
+    "modules": [
+      "What accountability is, and what it is not",
+      "Clear roles and decision rights (who owns, who contributes, who is informed)",
+      "Making commitments people can keep",
+      "Follow-up rhythm: tracking promises without micromanaging",
+      "Accountability conversations: addressing missed commitments with respect",
+      "Team accountability agreements"
+    ],
+    "methodology": "Team diagnostic, structured discussion, role-plays of accountability conversations.",
+    "outcome": "Written team accountability agreements and a follow-up rhythm"
+  },
+  {
+    "number": 8,
+    "id": "handling-difficult-people",
+    "title": "Handling Difficult People and Situations",
+    "area": "Leadership and people",
+    "bestFor": "Managers, customer-facing and support staff",
+    "overview": "Difficult colleagues, customers and conversations cost time, energy and results. This program gives practical ways to stay calm, understand what is behind difficult behavior and respond in a way that moves things forward.",
+    "modules": [
+      "Common types of difficult behavior and what drives them",
+      "Managing your own reaction: staying calm under pressure",
+      "Listening and calming tense situations",
+      "Holding difficult conversations: preparing and opening well",
+      "Saying no and setting boundaries",
+      "Handling conflict between others",
+      "My plan for one real difficult relationship"
+    ],
+    "methodology": "Role-plays on participants' real situations, with feedback.",
+    "outcome": "Conversation tools and a plan for one real difficult relationship"
+  },
+  {
+    "number": 9,
+    "id": "leading-through-change",
+    "title": "Leading Through Change",
+    "area": "Leadership and people",
+    "bestFor": "Managers leading teams through restructuring, digital transformation or AI adoption",
+    "overview": "Restructuring, new technology and AI adoption all depend on people. This program helps managers lead their teams through change: explaining why, handling resistance and keeping performance up during transition.",
+    "modules": [
+      "How people experience change: loss, uncertainty and opportunity",
+      "Explaining the why: making change make sense to your team",
+      "Understanding and working with resistance",
+      "Leading in the transition: priorities, roles and quick wins",
+      "The human side of digital and AI change: skills, roles and learning culture",
+      "Looking after yourself and your team during change",
+      "My team change plan"
+    ],
+    "methodology": "Case studies, change-readiness check, planning on each participant's live change.",
+    "outcome": "A change plan for their own team, with optional group coaching follow-through"
+  },
+  {
+    "number": 10,
+    "id": "values-in-action",
+    "title": "Values in Action",
+    "area": "Leadership and people",
+    "bestFor": "All staff; leaders as role models",
+    "overview": "Company values matter only when they show in daily decisions. This program turns stated values into observable behaviors, and helps leaders model and reinforce them.",
+    "modules": [
+      "Why values matter for trust, reputation and performance",
+      "Our values in plain words: what each one looks like at work",
+      "Values dilemmas: real situations where values pull in different directions",
+      "Integrity in daily decisions",
+      "Leaders as role models: recognizing and reinforcing values",
+      "Values-to-behavior commitments"
+    ],
+    "methodology": "Built on the client's own values statement; dilemma discussions and scenario work.",
+    "outcome": "Team and personal values-to-behavior commitments"
+  },
+  {
+    "number": 11,
+    "id": "strategic-planning",
+    "title": "Strategic Planning and Strategy Development",
+    "area": "Execution and delivery",
+    "bestFor": "Leadership teams, department and business-unit heads, strategy staff, NGO senior management",
+    "overview": "A good strategy makes clear choices about where to focus and what not to do, and it is understood by the people who carry it out. This program takes leadership teams through a practical strategy process, from reading the environment to a one-page plan with objectives and measures.",
+    "modules": [
+      "What strategy is, and what it is not: plans, budgets and goals compared",
+      "Reading the environment: market, competitors, customers, regulation and technology",
+      "Looking inward: capabilities, strengths and weaknesses (SWOT)",
+      "Making strategic choices: vision, focus areas, and where to play and how to win",
+      "Setting objectives and measures: KPIs, balanced scorecard and OKRs",
+      "Strategy for NGOs and development organizations: theory of change and results frameworks",
+      "From plan to action: priority initiatives, owners, resources and budget",
+      "Communicating and cascading the strategy, and setting a review rhythm"
+    ],
+    "methodology": "Short frameworks, then group work on the client's real situation and data; can run as a leadership retreat.",
+    "outcome": "A one-page strategy with objectives, KPIs and priority initiatives"
+  },
+  {
+    "number": 12,
+    "id": "strategy-to-delivery",
+    "title": "Strategy to Delivery - Program and Portfolio Management",
+    "area": "Execution and delivery",
+    "bestFor": "Project staff (project track); senior managers, PMO & strategy teams (program/portfolio track)",
+    "overview": "Organizations lose money and time when projects are poorly planned and strategy never reaches delivery. This program covers the full range, from running a single project well to choosing and governing the right portfolio of initiatives. Draws on PMI practice and is led by a PMP, PgMP and PfMP holder.",
+    "modules": [
+      "Project Track: Scope, time, cost, quality, one-page project charter, stakeholders, schedule, budget & risks",
+      "Project Track: Monitoring progress, handling change requests and closing well",
+      "Program & Portfolio Track: How projects, programs and portfolios link to strategy",
+      "Program & Portfolio Track: Selecting and prioritizing initiatives against strategic goals",
+      "Program & Portfolio Track: Capacity, trade-offs, benefits roadmap & dependencies",
+      "Program & Portfolio Track: Governance rhythm — reviews, decisions, escalation & tracking benefits"
+    ],
+    "methodology": "Participants work on their own real projects and initiative lists throughout, using templates they keep.",
+    "outcome": "A project charter, schedule and risk log, or a prioritized initiative portfolio and governance rhythm"
+  },
+  {
+    "number": 13,
+    "id": "priority-time-productivity",
+    "title": "Priority, Time and Productivity",
+    "area": "Execution and delivery",
+    "bestFor": "All professionals",
+    "overview": "Busy is not the same as productive. This program helps professionals focus on the work that matters most, plan their week and protect time for it.",
+    "modules": [
+      "Where time goes: a quick audit of a typical week",
+      "Important versus urgent: choosing what matters",
+      "Weekly and daily planning",
+      "Managing interruptions, meetings and email",
+      "Saying no, and negotiating deadlines",
+      "Energy and focus: working at your best",
+      "My weekly priority system"
+    ],
+    "methodology": "Time audit, planning exercises, peer accountability pairs.",
+    "outcome": "A weekly priority system and a personal commitment for the following weeks"
+  },
+  {
+    "number": 14,
+    "id": "meeting-mastery",
+    "title": "Meeting Mastery",
+    "area": "Execution and delivery",
+    "bestFor": "Anyone who chairs or regularly attends meetings, in person or online",
+    "overview": "Many organizations spend hours in meetings that end without clear decisions. This program teaches how to decide when a meeting is needed, run it to time and leave with owners and actions.",
+    "modules": [
+      "The cost of poor meetings, and when not to meet",
+      "Purpose, agenda and the right people",
+      "Chairing: keeping to time and to the point",
+      "Getting everyone's input, including quiet voices",
+      "Reaching decisions and recording actions",
+      "Online and hybrid meetings",
+      "Follow-up that makes meetings count"
+    ],
+    "methodology": "Meeting simulations with observers, review of participants' real meeting patterns.",
+    "outcome": "A meeting template and agreed team meeting rules"
+  },
+  {
+    "number": 15,
+    "id": "structured-problem-solving",
+    "title": "Structured Problem Solving",
+    "area": "Thinking skills",
+    "bestFor": "Managers, analysts, operations, quality and project teams",
+    "overview": "Teams often jump to solutions before they understand the problem. This program teaches a step-by-step method to define problems, find root causes and choose solutions that last.",
+    "modules": [
+      "Defining the problem clearly",
+      "Gathering facts and data",
+      "Finding root causes: 5 Whys and fishbone diagrams",
+      "Generating and comparing options",
+      "Planning and testing the solution",
+      "Preventing the problem from coming back",
+      "Live problem clinic: teams work on a real problem"
+    ],
+    "methodology": "Short tool input, then team work on problems participants bring.",
+    "outcome": "A worked solution to a live problem and a problem-solving toolkit"
+  },
+  {
+    "number": 16,
+    "id": "better-decisions",
+    "title": "Better Decisions",
+    "area": "Thinking skills",
+    "bestFor": "Managers and leaders at all levels",
+    "overview": "Managers make many decisions under time pressure and with incomplete information. This program helps them make better decisions by structuring choices, weighing risks and recognizing common thinking traps.",
+    "modules": [
+      "Types of decisions: who decides, and how fast",
+      "Framing the decision and the options",
+      "Weighing criteria, risks and trade-offs",
+      "Common thinking traps and how to avoid them",
+      "Deciding in groups: consensus, consultation and command",
+      "Communicating and carrying out the decision",
+      "Reviewing decisions to learn from them"
+    ],
+    "methodology": "Decision cases, group exercises, a review of participants' own past decisions.",
+    "outcome": "A decision checklist for important choices"
+  },
+  {
+    "number": 17,
+    "id": "creativity-and-innovation",
+    "title": "Develop Creativity and Innovation",
+    "area": "Thinking skills",
+    "bestFor": "Teams that need new ideas for products, services or processes",
+    "overview": "New ideas can come from anyone with the right methods and the right climate. This program builds practical creative-thinking skills and shows how to turn ideas into tested improvements.",
+    "modules": [
+      "What blocks creativity at work",
+      "Creative thinking techniques for individuals and groups",
+      "Looking at problems from the customer's side",
+      "Choosing the best ideas",
+      "Quick, low-cost testing of ideas",
+      "Building a climate where ideas are welcome",
+      "Idea challenge: teams develop and pitch ideas for a real challenge"
+    ],
+    "methodology": "Hands-on idea sessions, team challenge with pitches and feedback.",
+    "outcome": "Tested ideas for a real challenge and a set of creative-thinking techniques"
+  },
+  {
+    "number": 18,
+    "id": "negotiation-and-influence",
+    "title": "Negotiation and Influence",
+    "area": "Business and stakeholder",
+    "bestFor": "Managers, sales, procurement and partnership teams",
+    "overview": "Most work outcomes depend on agreements with customers, partners, suppliers and colleagues. This program builds a prepared, principled approach to negotiation and to influencing people you do not control.",
+    "modules": [
+      "Negotiation basics: interests, positions and alternatives",
+      "Preparation: goals, limits, options and the other side's view",
+      "Creating value before dividing it",
+      "Tactics and how to respond to them",
+      "Influencing without authority: credibility, relationships and framing",
+      "Cross-cultural and multi-party negotiations",
+      "Negotiation simulations with debrief"
+    ],
+    "methodology": "Short frameworks, then graded simulations drawn from commercial and partnership deals.",
+    "outcome": "A negotiation preparation template"
+  },
+  {
+    "number": 19,
+    "id": "stakeholder-regulatory-engagement",
+    "title": "Stakeholder and Regulatory Engagement",
+    "area": "Business and stakeholder",
+    "bestFor": "Corporate affairs, legal, regulatory, public policy and business leads",
+    "overview": "Licenses, policy and public reputation often decide whether a business can grow. This program teaches how to map stakeholders, build working relationships with government and regulators, and make a clear, credible case. Draws on experience leading regulatory affairs and stakeholder relations in telecom.",
+    "modules": [
+      "Who matters and why: stakeholder mapping by interest and influence",
+      "How government and regulators make decisions",
+      "Building trust-based relationships over time",
+      "Making the case: policy papers, position statements and meetings",
+      "Coalitions and industry associations",
+      "Managing sensitive issues and public scrutiny",
+      "My stakeholder engagement plan"
+    ],
+    "methodology": "Case studies, mapping exercises, rehearsal of regulator meetings.",
+    "outcome": "A stakeholder map and an engagement plan"
+  },
+  {
+    "number": 20,
+    "id": "consultative-b2b-selling",
+    "title": "Consultative B2B Selling and Service Culture",
+    "area": "Business and stakeholder",
+    "bestFor": "Enterprise sales, key-account, pre-sales and customer-facing teams",
+    "overview": "Enterprise customers buy solutions to business problems, not products. This program builds consultative selling, account management and a customer-service mindset across customer-facing teams. Draws on enterprise sales experience on the vendor and operator sides of telecom.",
+    "modules": [
+      "How B2B buyers decide: buying groups and the buying journey",
+      "Discovery: questions that uncover the customer's real needs",
+      "From features to business value",
+      "Proposals and presentations that win",
+      "Handling objections and closing",
+      "Key-account planning and growing existing customers",
+      "Service culture: keeping customers through every touchpoint"
+    ],
+    "methodology": "Role-plays of customer meetings, account planning on participants' real accounts.",
+    "outcome": "An account plan and a discovery question set"
+  },
+  {
+    "number": 21,
+    "id": "customer-service-mastery",
+    "title": "Customer Service Mastery",
+    "area": "Business and stakeholder",
+    "bestFor": "Front-line service, call center, retail, branch and support staff, and their supervisors",
+    "overview": "Every customer contact either builds loyalty or erodes it. This program builds the service skills and attitude front-line teams need to handle customers well, solve problems and turn complaints into loyalty.",
+    "modules": [
+      "Why service matters: the cost of losing a customer",
+      "Understanding what customers expect",
+      "First impressions, tone and courtesy, in person, on the phone and in writing",
+      "Listening and asking the right questions",
+      "Solving problems and owning the follow-up",
+      "Handling complaints and angry customers",
+      "Our service standards"
+    ],
+    "methodology": "Role-plays of real customer situations, call and chat review, team agreement on standards.",
+    "outcome": "Agreed service standards and a complaint-handling guide"
+  },
+  {
+    "number": 22,
+    "id": "responsible-business",
+    "title": "Responsible Business: Corporate Affairs and Sustainability",
+    "area": "Business and stakeholder",
+    "bestFor": "Leaders, CSR, sustainability, communications and corporate affairs teams",
+    "overview": "Customers, investors and regulators increasingly expect companies to show their social and environmental impact. This program helps leaders link sustainability and corporate affairs to business strategy and reputation. Draws on experience leading corporate communications and sustainability.",
+    "modules": [
+      "Responsible business: why it matters for the business",
+      "Sustainability frameworks and reporting in plain terms",
+      "Choosing focus areas that fit the business",
+      "Designing and measuring initiatives",
+      "Communicating impact honestly",
+      "Reputation and issues management",
+      "My sustainability initiative outline"
+    ],
+    "methodology": "Case studies, group design of an initiative for the client.",
+    "outcome": "A sustainability initiative outline with measures"
+  },
+  {
+    "number": 23,
+    "id": "communication-management-leadership",
+    "title": "Communication in Management and Leadership",
+    "area": "Communication",
+    "bestFor": "Managers at all levels",
+    "overview": "Most management problems are partly communication problems. This program helps managers communicate clearly with their teams, their own managers and other departments, so people understand what is expected and why.",
+    "modules": [
+      "How communication fails at work, and what it costs",
+      "Clear messages: purpose, audience and the key point",
+      "Listening as a management skill",
+      "Briefing the team and explaining decisions",
+      "Communicating upward: updates, bad news and requests",
+      "Written communication: email and short reports",
+      "My team communication plan"
+    ],
+    "methodology": "Practice briefings, email rewrites, feedback in small groups.",
+    "outcome": "A team communication plan"
+  },
+  {
+    "number": 24,
+    "id": "assertiveness-at-work",
+    "title": "Assertiveness at Work",
+    "area": "Communication",
+    "bestFor": "All professionals, especially those who find it hard to speak up or to push back",
+    "overview": "Assertive people state their views and needs clearly while respecting others. This program helps participants speak up, say no, and handle pressure without being passive or aggressive.",
+    "modules": [
+      "Passive, aggressive and assertive behavior",
+      "Your rights and others' rights at work",
+      "Speaking up in meetings and with senior people",
+      "Saying no and negotiating workload",
+      "Giving and receiving criticism",
+      "Assertive body language and tone",
+      "Practice on participants' real situations"
+    ],
+    "methodology": "Self-assessment, short frameworks, repeated role-play practice.",
+    "outcome": "Assertive scripts for their own real situations"
+  }
+]

@@ -9,12 +9,22 @@ import { MediaComponent } from './pages/media/media.component';
 import { BookingComponent } from './pages/booking/booking.component';
 import { ContactComponent } from './pages/contact/contact.component';
 import { FaqComponent } from './pages/faq/faq.component';
+import { StoreComponent } from './pages/store/store.component';
+import { CheckoutComponent } from './pages/checkout/checkout.component';
+import { PaymentResultComponent } from './pages/payment-result/payment-result.component';
+import { TechriseComponent } from './pages/techrise/techrise.component';
+import { TrainingPortfolioComponent } from './pages/training-portfolio/training-portfolio.component';
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent, title: 'MMR Rise | Mukhlesur Rahman - Executive Coach & Strategic Advisor' },
-  { path: 'about-mmr', component: AboutMmrComponent, title: 'About Mukhlesur Rahman | Executive Leadership' },
+  { path: '', component: HomeComponent, title: 'MMR Rise | Mohammad Mukhlesur Rahman - Executive Coach & Strategic Advisor' },
+  { path: 'about-mmr', component: AboutMmrComponent, title: 'About Mohammad Mukhlesur Rahman | Executive Leadership' },
   { path: 'about-rise', component: AboutRiseComponent, title: 'About MMR Rise | Firm Vision & Service Catalog' },
-  { path: 'services', component: ServicesComponent, title: 'Coaching, Training & Consulting | MMR Rise' },
+  { path: 'services', component: ServicesComponent, title: 'Coaching, Training, Advisory & TechRise | MMR Rise' },
+  { path: 'training-portfolio', component: TrainingPortfolioComponent, title: 'Corporate Training Portfolio (24 Programs) | MMR Rise' },
+  { path: 'techrise', component: TechriseComponent, title: 'TechRise | Technology Localization & Market Access in Bangladesh' },
+  { path: 'coaching-sessions', component: StoreComponent, title: 'Coaching Sessions Store | MMR Rise' },
+  { path: 'checkout', component: CheckoutComponent, title: 'Checkout | MMR Rise' },
+  { path: 'payment/:status', component: PaymentResultComponent, title: 'Payment Status | MMR Rise' },
   { path: 'courses', component: CoursesComponent, title: 'Course Sales - Online & Offline | MMR Academy' },
   { path: 'speaking', component: SpeakingComponent, title: 'Speaking Engagements & Keynotes | Mukhlesur Rahman' },
   { path: 'media', component: MediaComponent, title: 'Media & Thought Leadership | MMR Rise' },
