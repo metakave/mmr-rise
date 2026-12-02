@@ -4,12 +4,14 @@
   "description": "Official Web Platform for Mukhlesur Rahman (MMR Rise) - Executive Coach, Trainer & Strategic Advisor",
   "type": "module",
   "scripts": {
-    "start": "node server/server.js",
-    "server": "node server/server.js",
-    "client": "cd client && npm start",
-    "build:client": "cd client && npm install && npm run build",
-    "build": "cd client && npm install && npm run build",
-    "vercel-build": "cd client && npm install && npm run build"
+    "start": "node backend/server.js",
+    "server": "node backend/server.js",
+    "cms": "node backend/server.js",
+    "client": "cd frontend && npm start",
+    "frontend": "cd frontend && npm start",
+    "build:client": "cd frontend && npm install && npm run build",
+    "build": "cd frontend && npm install && npm run build",
+    "vercel-build": "cd frontend && npm install && npm run build"
   },
   "dependencies": {
     "cors": "^2.8.5",

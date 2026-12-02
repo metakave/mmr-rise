@@ -4,11 +4,15 @@ node_modules/
 
 # Production builds
 dist/
-client/dist/
+frontend/dist/
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/data/cms.json
+backend/data/cms.json.tmp
 
 # Angular cache
 .angular/
-client/.angular/
+frontend/.angular/
 /.angular/cache
 
 # Environment variables

@@ -28,54 +28,60 @@ A fullstack web application built with **Angular (v18)** and **Node.js (Express)
 
 ---
 
-## 🚀 How to Run the Application
+## How to run
 
-### Option A: Run Fullstack Server (Instant Production Mode)
-The server serves both the **REST API** and the compiled **Angular Frontend**:
-```powershell
-cd "d:\Antigravity\MMR Website"
+The public website and the CMS are separate apps.
+
+**Terminal 1 — backend API and CMS**
+
+```bash
+cd backend
+npm install
+node server.js
+```
+
+- API: `http://localhost:5000`
+- CMS: `http://localhost:5000/cms`
+- Local CMS password until you set `CMS_PASSWORD`: `mmr-rise-admin`
+
+**Terminal 2 — public website**
+
+```bash
+cd frontend
+npm install
 npm start
 ```
-👉 Open your browser at: **`http://localhost:5000`**
 
----
+Website: `http://localhost:4200`
 
-### Option B: Run in Development Mode (Live Reloading)
-Open two terminal windows:
+Copy `.env.example` to `.env` and set `CMS_PASSWORD` before anyone else can open the CMS. The CMS writes to JSON files on disk, so it needs a normal Node server. A read-only host such as Vercel will not keep CMS edits.
 
-**Terminal 1 (Backend API):**
-```powershell
-cd "d:\Antigravity\MMR Website\server"
-node --watch server.js
-```
-*API runs at `http://localhost:5000`*
+## What you can change in the CMS
 
-**Terminal 2 (Angular Client):**
-```powershell
-cd "d:\Antigravity\MMR Website\client"
-npm start
-```
-*Angular Dev Server runs at `http://localhost:4200`*
+- Header menu, dropdowns, and footer links
+- Logo, announcement bar, header button, phone, email, and social links
+- Text, buttons, and images on every existing page
+- New pages, then add them to the menu
+- Services, courses, speaking topics, media, FAQs, coaching products, the 24 training programs, and the founder profile
+- Uploaded images
+- A read-only inbox for contact messages, bookings, enrollments, and orders
 
----
+Save in the CMS, then refresh the website. The public site reads one cached content response, so the CMS stays light and the website stays fast.
 
-## 📂 Project Structure
+## Project structure
+
 ```text
-MMR Website/
-├── client/                      # Angular 18 Frontend
-│   ├── src/
-│   │   ├── app/
-│   │   │   ├── components/     # Header, Footer
-│   │   │   ├── pages/          # Home, About MMR, About Rise, Services, Courses, Speaking, Media, Booking, Contact
-│   │   │   ├── services/       # ApiService (HttpClient connection to Node.js)
-│   │   │   ├── app.routes.ts   # Route definitions
-│   │   │   └── app.config.ts   # Client configuration
-│   │   └── styles.css          # Tailwind CSS & Typography
-│   └── tailwind.config.js      # Executive Navy & Gold Theme
-├── server/                      # Node.js + Express Backend
-│   ├── data/                   # Persistent JSON Store (services, courses, bookings, contacts, faqs, media)
-│   ├── server.js               # RESTful API Endpoints & Static Server
-│   └── package.json
-└── package.json                 # Root convenience scripts
+mmr-rise/
+├── frontend/                 # Public Angular website only
+│   └── src/app/
+│       ├── components/       # Header, footer, shared content blocks
+│       ├── pages/            # Designed pages plus CMS-built pages
+│       └── services/         # API and site-content clients
+└── backend/                  # API, data, and CMS admin
+    ├── cms/                  # Admin screens (no frontend framework)
+    ├── data/                 # Page content and catalogs
+    ├── uploads/              # Images added in the CMS
+    ├── server.js             # Public API and booking/payment routes
+    └── cmsApi.js             # CMS login and editors
 ```
 

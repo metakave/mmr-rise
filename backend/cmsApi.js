@@ -1,0 +1,270 @@
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import express from 'express';
+import {
+  publicPayload,
+  fullState,
+  replaceSite,
+  replaceMenus,
+  upsertPage,
+  removePage
+} from './cmsStore.js';
+
+const COLLECTIONS = {
+  services: { file: 'services.json', kind: 'list' },
+  courses: { file: 'courses.json', kind: 'list' },
+  faqs: { file: 'faqs.json', kind: 'list' },
+  media: { file: 'media.json', kind: 'list' },
+  speaking: { file: 'speaking.json', kind: 'list' },
+  products: { file: 'products.json', kind: 'list' },
+  'training-portfolio': { file: 'training-portfolio.json', kind: 'list' },
+  profile: { file: 'profile.json', kind: 'object' }
+};
+
+const INBOX = {
+  contacts: 'contacts.json',
+  bookings: 'bookings.json',
+  enrollments: 'enrollments.json',
+  orders: 'orders.json',
+  newsletter: 'newsletter.json',
+  'speaking-requests': 'speaking_requests.json'
+};
+
+const loginHits = new Map();
+
+function password() {
+  return process.env.CMS_PASSWORD || 'mmr-rise-admin';
+}
+
+function secret() {
+  return process.env.CMS_SECRET || password();
+}
+
+function sign(payload) {
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret()).update(body).digest('base64url');
+  return `${body}.${sig}`;
+}
+
+function verify(token) {
+  if (!token || !token.includes('.')) return null;
+  const [body, sig] = token.split('.');
+  const expected = crypto.createHmac('sha256', secret()).update(body).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (!data.exp || data.exp < Date.now()) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function readJson(dataDir, filename, fallback) {
+  const filePath = path.join(dataDir, filename);
+  if (!fs.existsSync(filePath)) return fallback;
+  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+}
+
+function writeJson(dataDir, filename, data) {
+  const filePath = path.join(dataDir, filename);
+  const tmp = `${filePath}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+  fs.renameSync(tmp, filePath);
+}
+
+function clientIp(req) {
+  return req.ip || req.socket?.remoteAddress || 'local';
+}
+
+function tooMany(ip) {
+  const now = Date.now();
+  const hits = (loginHits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  loginHits.set(ip, hits);
+  return hits.length >= 8;
+}
+
+function markFail(ip) {
+  const hits = loginHits.get(ip) || [];
+  hits.push(Date.now());
+  loginHits.set(ip, hits);
+}
+
+function requireAuth(req, res, next) {
+  const header = req.get('authorization') || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  const session = verify(token);
+  if (!session) return res.status(401).json({ error: 'Sign in to the CMS again.' });
+  req.cmsSession = session;
+  next();
+}
+
+function safeSlug(slug) {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+}
+
+export function registerCms(app, dataDir) {
+  const uploadsDir = path.join(path.dirname(dataDir), 'uploads');
+  const cmsDir = path.join(path.dirname(dataDir), 'cms');
+  fs.mkdirSync(uploadsDir, { recursive: true });
+
+  app.use('/uploads', express.static(uploadsDir, { maxAge: '7d', index: false }));
+  app.use('/cms', express.static(cmsDir, { index: 'index.html', maxAge: '5m' }));
+
+  app.get('/api/site', (req, res) => {
+    const payload = publicPayload(dataDir);
+    res.set('ETag', payload.etag);
+    res.set('Cache-Control', 'public, max-age=10');
+    if (req.get('if-none-match') === payload.etag) return res.status(304).end();
+    res.json(payload.body);
+  });
+
+  app.post('/api/cms/login', (req, res) => {
+    const ip = clientIp(req);
+    if (tooMany(ip)) return res.status(429).json({ error: 'Too many attempts. Wait a few minutes and try again.' });
+    const given = String(req.body?.password || '');
+    const expected = password();
+    const a = crypto.createHash('sha256').update(given).digest();
+    const b = crypto.createHash('sha256').update(expected).digest();
+    if (!crypto.timingSafeEqual(a, b)) {
+      markFail(ip);
+      return res.status(401).json({ error: 'Incorrect password.' });
+    }
+    const exp = Date.now() + 12 * 60 * 60 * 1000;
+    res.json({
+      token: sign({ role: 'cms', exp }),
+      expiresAt: exp,
+      usingDefaultPassword: !process.env.CMS_PASSWORD
+    });
+  });
+
+  app.get('/api/cms/bundle', requireAuth, (req, res) => {
+    const state = fullState(dataDir);
+    const collections = {};
+    for (const [name, meta] of Object.entries(COLLECTIONS)) {
+      collections[name] = readJson(dataDir, meta.file, meta.kind === 'list' ? [] : {});
+    }
+    res.json({
+      revision: state.revision,
+      site: state.site,
+      menus: state.menus,
+      pages: state.pages,
+      collections,
+      publicSiteUrl: process.env.PUBLIC_SITE_URL || 'http://localhost:4200',
+      usingDefaultPassword: !process.env.CMS_PASSWORD
+    });
+  });
+
+  app.put('/api/cms/site', requireAuth, (req, res) => {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ error: 'Site settings must be an object.' });
+    }
+    res.json({ site: replaceSite(dataDir, req.body) });
+  });
+
+  app.put('/api/cms/menus', requireAuth, (req, res) => {
+    if (!req.body?.header || !req.body?.footer) {
+      return res.status(400).json({ error: 'Menus need a header list and a footer list.' });
+    }
+    res.json({ menus: replaceMenus(dataDir, req.body) });
+  });
+
+  app.put('/api/cms/pages/:slug', requireAuth, (req, res) => {
+    const slug = req.params.slug;
+    if (!safeSlug(slug)) return res.status(400).json({ error: 'Use a short lowercase slug, such as leadership-notes.' });
+    const page = req.body;
+    if (!page || typeof page !== 'object' || Array.isArray(page)) {
+      return res.status(400).json({ error: 'Page content must be an object.' });
+    }
+    const existing = fullState(dataDir).pages[slug];
+    if (existing?.builtin) page.builtin = true;
+    page.slug = slug;
+    res.json({ page: upsertPage(dataDir, slug, page) });
+  });
+
+  app.post('/api/cms/pages', requireAuth, (req, res) => {
+    const slug = String(req.body?.slug || '').trim().toLowerCase();
+    if (!safeSlug(slug)) return res.status(400).json({ error: 'Use a short lowercase slug, such as leadership-notes.' });
+    if (fullState(dataDir).pages[slug]) return res.status(409).json({ error: 'A page with that address already exists.' });
+    const title = String(req.body?.title || 'New page').trim();
+    const page = {
+      builtin: false,
+      layout: 'blocks',
+      seoTitle: `${title} | MMR Rise`,
+      seoDescription: '',
+      blocks: [
+        {
+          type: 'hero',
+          eyebrow: 'MMR Rise',
+          title,
+          text: 'Write this page in the CMS. Add sections below.',
+          image: '',
+          buttons: [{ label: 'Talk to MMR Rise', path: '/contact' }]
+        }
+      ],
+      extraBlocks: []
+    };
+    res.status(201).json({ slug, page: upsertPage(dataDir, slug, page) });
+  });
+
+  app.delete('/api/cms/pages/:slug', requireAuth, (req, res) => {
+    const result = removePage(dataDir, req.params.slug);
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    res.json({ ok: true });
+  });
+
+  app.get('/api/cms/collections/:name', requireAuth, (req, res) => {
+    const meta = COLLECTIONS[req.params.name];
+    if (!meta) return res.status(404).json({ error: 'Unknown collection.' });
+    res.json({ name: req.params.name, items: readJson(dataDir, meta.file, meta.kind === 'list' ? [] : {}) });
+  });
+
+  app.put('/api/cms/collections/:name', requireAuth, (req, res) => {
+    const meta = COLLECTIONS[req.params.name];
+    if (!meta) return res.status(404).json({ error: 'Unknown collection.' });
+    const items = req.body?.items;
+    if (meta.kind === 'list' && !Array.isArray(items)) {
+      return res.status(400).json({ error: 'This collection is a list.' });
+    }
+    if (meta.kind === 'object' && (!items || typeof items !== 'object' || Array.isArray(items))) {
+      return res.status(400).json({ error: 'Profile content must be an object.' });
+    }
+    writeJson(dataDir, meta.file, items);
+    res.json({ name: req.params.name, items });
+  });
+
+  app.post('/api/cms/upload', requireAuth, (req, res) => {
+    const filename = String(req.body?.filename || 'image.png');
+    const data = String(req.body?.data || '');
+    const match = data.match(/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,(.+)$/i);
+    const raw = match ? match[2] : data;
+    if (!/^[A-Za-z0-9+/=\s]+$/.test(raw) || raw.length < 32 || raw.length > 6_000_000) {
+      return res.status(400).json({ error: 'Upload a PNG, JPG, WEBP, GIF, or SVG under 4 MB.' });
+    }
+    const extFromMime = match ? match[1].replace('jpeg', 'jpg').replace('+xml', '') : '';
+    const cleaned = filename.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^\.+/, '');
+    const ext = extFromMime || path.extname(cleaned).replace('.', '') || 'png';
+    if (!['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) {
+      return res.status(400).json({ error: 'That file type is not allowed.' });
+    }
+    const stored = `${Date.now()}-${cleaned.replace(/\.[a-z0-9]+$/, '') || 'image'}.${ext === 'jpeg' ? 'jpg' : ext}`;
+    fs.writeFileSync(path.join(uploadsDir, stored), Buffer.from(raw, 'base64'));
+    res.status(201).json({ url: `/uploads/${stored}`, name: stored });
+  });
+
+  app.get('/api/cms/media', requireAuth, (req, res) => {
+    const files = fs.readdirSync(uploadsDir)
+      .filter((name) => !name.startsWith('.'))
+      .map((name) => ({ url: `/uploads/${name}`, name }));
+    res.json(files);
+  });
+
+  app.get('/api/cms/inbox/:box', requireAuth, (req, res) => {
+    const file = INBOX[req.params.box];
+    if (!file) return res.status(404).json({ error: 'Unknown inbox.' });
+    res.json({ box: req.params.box, items: readJson(dataDir, file, []) });
+  });
+}
