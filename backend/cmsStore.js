@@ -59,6 +59,23 @@ export function loadCms(dataDir) {
     memory.menus = seed.menus;
     changed = true;
   } else if (fillMissing(memory.menus, seed.menus)) changed = true;
+  if (Array.isArray(memory.menus?.header) && !memory.menus.header.some((item) => item && (item.path === '/blog' || item.id === 'blog'))) {
+    const blogItem = { id: 'blog', label: 'Blog', path: '/blog', visible: true, children: [] };
+    const faqAt = memory.menus.header.findIndex((item) => item && (item.path === '/faq' || item.id === 'faq'));
+    if (faqAt >= 0) memory.menus.header.splice(faqAt, 0, blogItem);
+    else memory.menus.header.push(blogItem);
+    changed = true;
+  }
+  if (Array.isArray(memory.menus?.footer)) {
+    const company = memory.menus.footer.find((column) => column && (column.id === 'company' || column.title === 'Company: MMR Rise'));
+    if (company && Array.isArray(company.links) && !company.links.some((link) => link && link.path === '/blog')) {
+      const contactAt = company.links.findIndex((link) => link && link.path === '/contact');
+      const blogLink = { label: 'Blog', path: '/blog', visible: true };
+      if (contactAt >= 0) company.links.splice(contactAt, 0, blogLink);
+      else company.links.push(blogLink);
+      changed = true;
+    }
+  }
   if (!memory.pages) {
     memory.pages = seed.pages;
     changed = true;

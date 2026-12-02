@@ -64,6 +64,7 @@ export function seedCms() {
         { id: 'courses', label: 'Courses', path: '/courses', visible: true, children: [] },
         { id: 'speaking', label: 'Speaking', path: '/speaking', visible: true, children: [] },
         { id: 'media', label: 'Media', path: '/media', visible: true, children: [] },
+        { id: 'blog', label: 'Blog', path: '/blog', visible: true, children: [] },
         { id: 'faq', label: 'FAQ', path: '/faq', visible: true, children: [] },
         { id: 'contact', label: 'Contact', path: '/contact', visible: true, children: [] }
       ],
@@ -99,6 +100,7 @@ export function seedCms() {
           links: [
             { label: 'About MMR Rise', path: '/about-rise', visible: true },
             { label: 'About Mukhlesur Rahman', path: '/about-mmr', visible: true },
+            { label: 'Blog', path: '/blog', visible: true },
             { label: 'Book Discovery Call', path: '/booking', visible: true },
             { label: 'Frequently Asked Questions', path: '/faq', visible: true },
             { label: 'Contact Office', path: '/contact', visible: true }
@@ -184,6 +186,12 @@ export function seedCms() {
           explorePath: '/courses',
           enrollLabel: 'Enroll Now',
           enrollPath: '/courses'
+        },
+        blogSection: {
+          eyebrow: 'Notes from the practice',
+          title: 'Latest from the blog',
+          intro: 'Short pieces on leadership, coaching, and building organizations that people can trust.',
+          viewAllLabel: 'View all posts'
         },
         speakingSection: {
           eyebrow: 'Keynote Speaker & Guest Engagements',

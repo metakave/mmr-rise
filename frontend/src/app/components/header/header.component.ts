@@ -147,6 +147,7 @@ export class HeaderComponent implements OnInit {
     { label: 'Courses', path: '/courses', visible: true, children: [] },
     { label: 'Speaking', path: '/speaking', visible: true, children: [] },
     { label: 'Media', path: '/media', visible: true, children: [] },
+    { label: 'Blog', path: '/blog', visible: true, children: [] },
     { label: 'FAQ', path: '/faq', visible: true, children: [] },
     { label: 'Contact', path: '/contact', visible: true, children: [] }
   ];

@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ApiService, ServiceItem, CourseItem } from '../../services/api.service';
+import { ApiService, ServiceItem, CourseItem, BlogPost } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
 import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
 import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.component';
@@ -258,6 +258,27 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
       </div>
     </section>
 
+    <section *ngIf="blogs.length" class="py-20 bg-slate-50 dark:bg-brand-dark border-t border-slate-200 dark:border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div class="max-w-2xl space-y-3">
+          <span class="text-xs font-bold uppercase tracking-widest text-brand-accent">{{ c.blogSection?.eyebrow || 'Notes from the practice' }}</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">{{ c.blogSection?.title || 'Latest from the blog' }}</h2>
+          <p class="text-slate-600 dark:text-slate-300">{{ c.blogSection?.intro || 'Short pieces on leadership, coaching, and building organizations that people can trust.' }}</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <a *ngFor="let post of blogs" [routerLink]="['/blog', post.slug]" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:border-brand-accent transition">
+            <img *ngIf="post.image" [src]="post.image" [alt]="post.title" class="w-full h-44 object-cover">
+            <div class="p-6 space-y-2">
+              <div class="text-xs font-semibold uppercase tracking-wider text-brand-accent">{{ post.date }}</div>
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white">{{ post.title }}</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-300">{{ post.excerpt }}</p>
+            </div>
+          </a>
+        </div>
+        <a routerLink="/blog" class="inline-block text-sm font-bold text-brand-accent">{{ c.blogSection?.viewAllLabel || 'View all posts' }} →</a>
+      </div>
+    </section>
+
     <!-- KEYNOTE & SPEAKING SPOTLIGHT -->
     <section class="py-20 bg-white dark:bg-brand-dark transition-colors duration-200">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -304,6 +325,7 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
 export class HomeComponent implements OnInit {
   services: ServiceItem[] = [];
   courses: CourseItem[] = [];
+  blogs: BlogPost[] = [];
   c: any = {};
   defaultBadges = ['ICF Certified Executive Coaching', 'PMI PMP, PgMP & PfMP Certified', '20+ Years Corporate Leadership'];
   defaultHighlights = [
@@ -346,6 +368,7 @@ export class HomeComponent implements OnInit {
       next: (data) => this.courses = data,
       error: (err) => console.error(err)
     });
+    this.api.getBlogs().subscribe((posts) => this.blogs = posts.slice(0, 3));
   }
 }
 

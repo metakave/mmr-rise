@@ -15,6 +15,8 @@ import { PaymentResultComponent } from './pages/payment-result/payment-result.co
 import { TechriseComponent } from './pages/techrise/techrise.component';
 import { TrainingPortfolioComponent } from './pages/training-portfolio/training-portfolio.component';
 import { BlockPageComponent } from './pages/block-page/block-page.component';
+import { BlogListComponent } from './pages/blog/blog-list.component';
+import { BlogPostComponent } from './pages/blog/blog-post.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent, title: 'MMR Rise | Mohammad Mukhlesur Rahman - Executive Coach & Strategic Advisor' },
@@ -32,6 +34,8 @@ export const routes: Routes = [
   { path: 'booking', component: BookingComponent, title: 'Paid Consultation Booking | MMR Rise' },
   { path: 'contact', component: ContactComponent, title: 'Contact Office | MMR Rise' },
   { path: 'faq', component: FaqComponent, title: 'Frequently Asked Questions (FAQ) | MMR Rise' },
+  { path: 'blog', component: BlogListComponent, title: 'Blog | MMR Rise' },
+  { path: 'blog/:slug', component: BlogPostComponent, title: 'Blog | MMR Rise' },
   { path: ':slug', component: BlockPageComponent },
   { path: '**', redirectTo: '' }
 ];

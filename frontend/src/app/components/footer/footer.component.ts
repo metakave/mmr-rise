@@ -100,6 +100,7 @@ export class FooterComponent implements OnInit {
     { title: 'Company: MMR Rise', links: [
       { label: 'About MMR Rise', path: '/about-rise', visible: true },
       { label: 'About Mukhlesur Rahman', path: '/about-mmr', visible: true },
+      { label: 'Blog', path: '/blog', visible: true },
       { label: 'Contact Office', path: '/contact', visible: true }
     ] }
   ];

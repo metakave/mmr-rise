@@ -26,6 +26,7 @@ const VIEWS = [
   ['catalog', 'Coaching products', 'collection:products'],
   ['catalog', 'Training programs', 'collection:training-portfolio'],
   ['catalog', 'Founder profile', 'collection:profile'],
+  ['content', 'Blogs', 'collection:blogs'],
   ['library', 'Images', 'images'],
   ['inbox', 'Messages & bookings', 'inbox']
 ];
@@ -103,7 +104,7 @@ function fieldControl(path, value, key) {
       <input type="file" accept="image/*" data-upload="${esc(path)}" style="margin-top:6px">
     </label>${value ? `<img src="${esc(value)}" alt="" style="height:64px;margin-top:8px;border-radius:8px">` : ''}`;
   }
-  if (typeof value === 'string' && (value.length > 90 || value.includes('\n'))) {
+  if (typeof value === 'string' && (value.length > 90 || value.includes('\n') || /^(content|excerpt|body|description|text)$/i.test(key))) {
     return `<label>${esc(labelOf(key))}<textarea class="field" rows="4" data-path="${esc(path)}">${esc(value)}</textarea></label>`;
   }
   if (typeof value === 'string') {
@@ -557,10 +558,15 @@ document.addEventListener('click', async (event) => {
     }
     if (action === 'add-collection-item') {
       const list = Array.isArray(state.draft.items) ? state.draft.items : state.draft;
-      const sample = list[0] ? clone(list[0]) : { id: `item-${Date.now()}`, title: 'New record' };
-      sample.id = `item-${Date.now()}`;
-      if (sample.title) sample.title = 'New record';
-      list.push(sample);
+      if (state.collection === 'blogs') {
+        const stamp = new Date().toISOString().slice(0, 10);
+        list.push({ title: 'New blog', slug: `new-blog-${Date.now()}`, date: stamp, excerpt: 'A short summary for the homepage card.', image: '', content: 'Write the full blog here.', published: true });
+      } else {
+        const sample = list[0] ? clone(list[0]) : { id: `item-${Date.now()}`, title: 'New record' };
+        sample.id = `item-${Date.now()}`;
+        if (sample.title) sample.title = 'New record';
+        list.push(sample);
+      }
     }
     if (action === 'remove' || action === 'up' || action === 'down') {
       const list = getPath(state.draft, node.dataset.target);

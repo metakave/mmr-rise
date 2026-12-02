@@ -19,7 +19,8 @@ const COLLECTIONS = {
   speaking: { file: 'speaking.json', kind: 'list' },
   products: { file: 'products.json', kind: 'list' },
   'training-portfolio': { file: 'training-portfolio.json', kind: 'list' },
-  profile: { file: 'profile.json', kind: 'object' }
+  profile: { file: 'profile.json', kind: 'object' },
+  blogs: { file: 'blogs.json', kind: 'list' }
 };
 
 const INBOX = {
@@ -106,6 +107,30 @@ function safeSlug(slug) {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 }
 
+function slugify(value) {
+  return String(value || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+function normalizeBlogs(items) {
+  const used = new Set();
+  return items.map((post, index) => {
+    const source = post && typeof post === 'object' ? post : {};
+    let slug = slugify(source.slug || source.title) || `post-${index + 1}`;
+    while (used.has(slug)) slug = `${slug}-2`;
+    used.add(slug);
+    return {
+      ...source,
+      title: String(source.title || 'Untitled').trim(),
+      slug,
+      date: String(source.date || new Date().toISOString().slice(0, 10)),
+      excerpt: String(source.excerpt || ''),
+      image: String(source.image || ''),
+      content: String(source.content || ''),
+      published: source.published !== false
+    };
+  });
+}
+
 export function registerCms(app, dataDir) {
   const uploadsDir = path.join(path.dirname(dataDir), 'uploads');
   const cmsDir = path.join(path.dirname(dataDir), 'cms');
@@ -113,6 +138,13 @@ export function registerCms(app, dataDir) {
 
   app.use('/uploads', express.static(uploadsDir, { maxAge: '7d', index: false }));
   app.use('/cms', express.static(cmsDir, { index: 'index.html', maxAge: '5m' }));
+
+  app.get('/api/blogs', (req, res) => {
+    const posts = readJson(dataDir, 'blogs.json', [])
+      .filter((post) => post && post.published !== false)
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    res.json(posts);
+  });
 
   app.get('/api/site', (req, res) => {
     const payload = publicPayload(dataDir);
@@ -232,8 +264,9 @@ export function registerCms(app, dataDir) {
     if (meta.kind === 'object' && (!items || typeof items !== 'object' || Array.isArray(items))) {
       return res.status(400).json({ error: 'Profile content must be an object.' });
     }
-    writeJson(dataDir, meta.file, items);
-    res.json({ name: req.params.name, items });
+    const stored = req.params.name === 'blogs' ? normalizeBlogs(items) : items;
+    writeJson(dataDir, meta.file, stored);
+    res.json({ name: req.params.name, items: stored });
   });
 
   app.post('/api/cms/upload', requireAuth, (req, res) => {

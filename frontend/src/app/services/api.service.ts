@@ -26,6 +26,16 @@ export interface ServiceItem {
   deliverableFormat: string;
 }
 
+export interface BlogPost {
+  title: string;
+  slug: string;
+  date: string;
+  excerpt: string;
+  image: string;
+  content: string;
+  published?: boolean;
+}
+
 export interface CourseItem {
   id: string;
   title: string;
@@ -270,6 +280,12 @@ export class ApiService {
   subscribeNewsletter(email: string, name = ''): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/newsletter`, { email, name }).pipe(
       catchError(() => of({ message: 'Subscribed! You will receive one practical leadership idea every month.' }))
+    );
+  }
+
+  getBlogs(): Observable<BlogPost[]> {
+    return this.http.get<BlogPost[]>(`${this.apiUrl}/blogs`).pipe(
+      catchError(() => of([]))
     );
   }
 

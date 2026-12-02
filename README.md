@@ -63,6 +63,7 @@ Copy `.env.example` to `.env` and set `CMS_PASSWORD` before anyone else can open
 - Text, buttons, and images on every existing page
 - New pages, then add them to the menu
 - Services, courses, speaking topics, media, FAQs, coaching products, the 24 training programs, and the founder profile
+- Blog posts: title, image, date, summary, and full text. The homepage shows the latest three, and each card opens the post. Add posts under Blogs. Turn Published off to hide one.
 - Uploaded images
 - A read-only inbox for contact messages, bookings, enrollments, and orders
 
