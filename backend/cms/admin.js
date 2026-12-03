@@ -12,7 +12,8 @@ const state = {
   error: '',
   busy: false,
   password: '',
-  scrollToEnd: false
+  scrollToEnd: false,
+  openEditors: new Set()
 };
 
 function removeButton(label, target, index, message, className = 'btn danger small') {
@@ -61,6 +62,23 @@ function confirmRemove(message, confirmLabel = 'Remove') {
   });
 }
 
+function showNotice(text) {
+  state.notice = text;
+  state.error = '';
+  const main = document.querySelector('.main');
+  if (!main) return;
+  main.querySelector('.error')?.remove();
+  let ok = main.querySelector('.ok');
+  if (!ok) {
+    ok = document.createElement('div');
+    ok.className = 'ok';
+    const top = main.querySelector('.top');
+    if (top) top.insertAdjacentElement('afterend', ok);
+    else main.prepend(ok);
+  }
+  ok.textContent = text;
+}
+
 function afterRender() {
   const notice = document.querySelector('.main .ok');
   if (notice) notice.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -68,10 +86,11 @@ function afterRender() {
   state.scrollToEnd = false;
   const main = document.querySelector('.main');
   if (!main) return;
-  const cards = main.querySelectorAll('details.card');
+  const cards = main.querySelectorAll('details.card, details[data-open-key]');
   const last = cards[cards.length - 1];
   if (!last) return;
   last.open = true;
+  if (last.dataset.openKey) state.openEditors.add(last.dataset.openKey);
   last.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
@@ -216,7 +235,7 @@ function isButton(value) {
 
 function isImageField(key, value) {
   if (typeof value !== 'string') return false;
-  return /^(logo|image|portrait|photo|src)$/i.test(key) || value.startsWith('/uploads/') || /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(value);
+  return /(logo|image|portrait|photo|^src$)/i.test(String(key)) || value.startsWith('/uploads/') || /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(value);
 }
 
 function fieldControl(path, value, key) {
@@ -434,6 +453,64 @@ function blogFields(item, index) {
   return editorHtml(rest, `items.${index}`, String(index));
 }
 
+function serviceFields(item, index) {
+  const rest = { ...item };
+  delete rest.published;
+  delete rest.views;
+  delete rest.image;
+  delete rest.heroImage;
+  delete rest.youtubeUrl;
+  delete rest.showYoutube;
+  delete rest.youtubeThumbnail;
+  delete rest.useYoutubeThumbnail;
+  return editorHtml(rest, `items.${index}`, String(index));
+}
+
+function serviceImageInputs(index, item) {
+  const card = String(item.image || '');
+  const hero = String(item.heroImage || '');
+  const youtubeUrl = String(item.youtubeUrl || '');
+  const youtubeThumbnail = String(item.youtubeThumbnail || '');
+  const showYoutube = item.showYoutube === true;
+  const useYoutubeThumbnail = item.useYoutubeThumbnail === true;
+  return `<div class="grid-2">
+    <label>Card image
+      <span class="muted">Homepage service cards</span>
+      <input class="field" data-path="items.${index}.image" value="${esc(card)}" placeholder="/uploads/card.jpg">
+      <input type="file" accept="image/*" data-upload="items.${index}.image" style="margin-top:6px">
+      ${card ? `<img src="${esc(card)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : ''}
+    </label>
+    <label>Hero image
+      <span class="muted">Services detail section</span>
+      <input class="field" data-path="items.${index}.heroImage" value="${esc(hero)}" placeholder="/uploads/hero.jpg">
+      <input type="file" accept="image/*" data-upload="items.${index}.heroImage" style="margin-top:6px">
+      ${hero ? `<img src="${esc(hero)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : ''}
+    </label>
+  </div>
+  <div class="card stack" style="padding:12px">
+    <label class="blog-toggle" title="When shown, the YouTube video replaces the hero image on the services page">
+      <input type="checkbox" data-path="items.${index}.showYoutube" data-service-show-youtube="${index}" ${showYoutube ? 'checked' : ''}>
+      <span>${showYoutube ? 'Show YouTube on hero' : 'Hide YouTube on hero'}</span>
+    </label>
+    <label>YouTube video link
+      <span class="muted">Paste a full YouTube URL. Shown on hero only when the toggle above is on.</span>
+      <input class="field" data-path="items.${index}.youtubeUrl" value="${esc(youtubeUrl)}" placeholder="https://www.youtube.com/watch?v=...">
+    </label>
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <button type="button" class="btn ghost small" data-action="extract-youtube-thumb" data-index="${index}">Extract thumbnail</button>
+      <span class="muted">Stores the YouTube cover image in the library</span>
+    </div>
+    <label class="blog-toggle" title="When shown, the homepage card uses the extracted YouTube thumbnail">
+      <input type="checkbox" data-path="items.${index}.useYoutubeThumbnail" data-service-use-youtube-thumb="${index}" ${useYoutubeThumbnail ? 'checked' : ''}>
+      <span>${useYoutubeThumbnail ? 'Show thumbnail on card' : 'Hide thumbnail on card'}</span>
+    </label>
+    <label>Stored YouTube thumbnail
+      <input class="field" data-path="items.${index}.youtubeThumbnail" value="${esc(youtubeThumbnail)}" placeholder="/uploads/youtube-thumb.jpg" readonly>
+      ${youtubeThumbnail ? `<img src="${esc(youtubeThumbnail)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : '<span class="muted">No thumbnail extracted yet.</span>'}
+    </label>
+  </div>`;
+}
+
 function blogCollectionEditor() {
   const list = Array.isArray(state.draft?.items) ? state.draft.items : [];
   const cards = list.map((item, index) => {
@@ -451,7 +528,7 @@ function blogCollectionEditor() {
         </label>
         <div class="blog-views" title="Times this post was opened on the website">${views} view${views === 1 ? '' : 's'}</div>
       </div>
-      <details>
+      <details data-open-key="blog-${index}" ${state.openEditors.has(`blog-${index}`) ? 'open' : ''}>
         <summary>Edit post</summary>
         <div class="stack" style="margin-top:10px">
           <div class="blog-form-meta">
@@ -475,8 +552,51 @@ function blogCollectionEditor() {
     <div class="stack">${cards || '<p class="note">No blog posts yet. Click Add record.</p>'}</div>`;
 }
 
+function servicesCollectionEditor() {
+  const list = Array.isArray(state.draft?.items) ? state.draft.items : [];
+  const cards = list.map((item, index) => {
+    const published = item.published !== false;
+    const views = Math.max(0, Math.floor(Number(item.views) || 0));
+    return `<div class="card blog-card">
+      <div class="blog-list-row">
+        <div class="blog-list-main">
+          <strong>${esc(item.title || 'Untitled')}</strong>
+          <span class="muted">${esc(item.badge || '')}${item.id ? ` · #${esc(item.id)}` : ''}</span>
+        </div>
+        <label class="blog-toggle" title="Published services appear on the website">
+          <input type="checkbox" data-path="items.${index}.published" data-service-published="${index}" ${published ? 'checked' : ''}>
+          <span>${published ? 'Published' : 'Unpublished'}</span>
+        </label>
+        <div class="blog-views" title="Times this service detail was viewed on the website">${views} view${views === 1 ? '' : 's'}</div>
+      </div>
+      <details data-open-key="service-${index}" ${state.openEditors.has(`service-${index}`) ? 'open' : ''}>
+        <summary>Edit service</summary>
+        <div class="stack" style="margin-top:10px">
+          <div class="blog-form-meta">
+            <label class="blog-toggle">
+              <input type="checkbox" data-path="items.${index}.published" data-service-published="${index}" ${published ? 'checked' : ''}>
+              <span>Published on website</span>
+            </label>
+            <div class="muted">Total views: <strong>${views}</strong> (updates when a visitor opens this service on the website)</div>
+          </div>
+          ${serviceImageInputs(index, item)}
+          ${serviceFields(item, index)}
+          ${removeButton('Remove record', 'items', index, 'Remove this service? Click Save afterwards to update the website.')}
+        </div>
+      </details>
+    </div>`;
+  }).join('');
+  return `${toolbar('Services', 'Publish toggles website visibility. Upload card/hero images, paste a YouTube link for the hero, and optionally extract a thumbnail for homepage cards. Save, then refresh the website.')}
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn accent" data-action="save-collection">Save Services</button>
+      <button class="btn ghost" data-action="add-collection-item">Add record</button>
+    </div>
+    <div class="stack">${cards || '<p class="note">No services yet. Click Add record.</p>'}</div>`;
+}
+
 function collectionEditor() {
   if (state.collection === 'blogs') return blogCollectionEditor();
+  if (state.collection === 'services') return servicesCollectionEditor();
   const name = state.collection;
   const list = Array.isArray(state.draft?.items) ? state.draft.items : null;
   const title = VIEWS.find((item) => item[2] === `collection:${name}`)?.[1] || name;
@@ -683,7 +803,7 @@ document.addEventListener('click', async (event) => {
   if (!node || !state.bundle) return;
   if (node.tagName === 'FORM') return;
   const action = node.dataset.action;
-  if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down'].includes(action)) {
+  if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down', 'extract-youtube-thumb'].includes(action)) {
     readInputs(document);
   }
   try {
@@ -817,6 +937,28 @@ document.addEventListener('click', async (event) => {
         const stamp = new Date().toISOString().slice(0, 10);
         list.push({ title: 'New blog', slug: `new-blog-${Date.now()}`, date: stamp, excerpt: 'A short summary for the homepage card.', image: '', content: 'Write the full blog here.', published: true, views: 0 });
         state.notice = 'Blog post added at the bottom. Edit it, then click Save.';
+      } else if (state.collection === 'services') {
+        list.push({
+          id: `service-${Date.now()}`,
+          title: 'New service',
+          subtitle: 'Short subtitle',
+          badge: 'New',
+          icon: 'award',
+          description: 'Describe this service for the website.',
+          deliverables: ['First deliverable'],
+          duration: 'Flexible',
+          targetAudience: 'Leaders',
+          deliverableFormat: 'In-Person or Virtual',
+          image: '',
+          heroImage: '',
+          youtubeUrl: '',
+          showYoutube: false,
+          youtubeThumbnail: '',
+          useYoutubeThumbnail: false,
+          published: true,
+          views: 0
+        });
+        state.notice = 'Service added at the bottom. Upload images or add a YouTube link, then click Save.';
       } else {
         const sample = list[0] ? clone(list[0]) : { id: `item-${Date.now()}`, title: 'New record' };
         sample.id = `item-${Date.now()}`;
@@ -856,12 +998,42 @@ document.addEventListener('click', async (event) => {
       await navigator.clipboard.writeText(node.dataset.url);
       state.notice = 'Image address copied.';
     }
+    if (action === 'extract-youtube-thumb') {
+      const index = Number(node.dataset.index);
+      const item = state.draft?.items?.[index];
+      if (!item) {
+        state.error = 'Could not find that service record.';
+      } else {
+        const url = String(item.youtubeUrl || '').trim();
+        if (!url) {
+          state.error = 'Paste a YouTube link first, then extract the thumbnail.';
+        } else {
+          node.disabled = true;
+          const result = await api('/api/cms/youtube-thumbnail', {
+            method: 'POST',
+            body: JSON.stringify({ url })
+          });
+          item.youtubeThumbnail = result.url;
+          state.openEditors.add(`service-${index}`);
+          state.notice = 'YouTube thumbnail extracted and stored. Turn on “Show thumbnail on card” if you want it on the homepage card, then Save Services.';
+          state.error = '';
+          state.media = await api('/api/cms/media').catch(() => state.media);
+        }
+      }
+    }
   } catch (error) {
     if (error.message !== 'unauthorized') state.error = error.message;
   }
   render();
   afterRender();
 });
+
+document.addEventListener('toggle', (event) => {
+  const el = event.target;
+  if (!(el instanceof HTMLDetailsElement) || !el.dataset.openKey) return;
+  if (el.open) state.openEditors.add(el.dataset.openKey);
+  else state.openEditors.delete(el.dataset.openKey);
+}, true);
 
 document.addEventListener('change', async (event) => {
   const input = event.target;
@@ -871,12 +1043,72 @@ document.addEventListener('change', async (event) => {
     const item = state.draft.items?.[index];
     if (item) {
       item.published = input.checked;
-      state.notice = input.checked
+      document.querySelectorAll(`[data-blog-published="${index}"]`).forEach((el) => {
+        el.checked = input.checked;
+        const span = el.closest('label')?.querySelector('span');
+        if (!span) return;
+        span.textContent = el.closest('.blog-form-meta')
+          ? 'Published on website'
+          : (input.checked ? 'Published' : 'Unpublished');
+      });
+      showNotice(input.checked
         ? 'Post marked Published. Click Save Blogs to update the website.'
-        : 'Post marked Unpublished. Click Save Blogs to hide it on the website.';
+        : 'Post marked Unpublished. Click Save Blogs to hide it on the website.');
     }
-    render();
-    afterRender();
+    return;
+  }
+  if (input.dataset.servicePublished != null && state.draft) {
+    readInputs(document);
+    const index = Number(input.dataset.servicePublished);
+    const item = state.draft.items?.[index];
+    if (item) {
+      item.published = input.checked;
+      document.querySelectorAll(`[data-service-published="${index}"]`).forEach((el) => {
+        el.checked = input.checked;
+        const span = el.closest('label')?.querySelector('span');
+        if (!span) return;
+        span.textContent = el.closest('.blog-form-meta')
+          ? 'Published on website'
+          : (input.checked ? 'Published' : 'Unpublished');
+      });
+      showNotice(input.checked
+        ? 'Service marked Published. Click Save Services to update the website.'
+        : 'Service marked Unpublished. Click Save Services to hide it on the website.');
+    }
+    return;
+  }
+  if (input.dataset.serviceShowYoutube != null && state.draft) {
+    readInputs(document);
+    const index = Number(input.dataset.serviceShowYoutube);
+    const item = state.draft.items?.[index];
+    if (item) {
+      item.showYoutube = input.checked;
+      document.querySelectorAll(`[data-service-show-youtube="${index}"]`).forEach((el) => {
+        el.checked = input.checked;
+        const span = el.closest('label')?.querySelector('span');
+        if (span) span.textContent = input.checked ? 'Show YouTube on hero' : 'Hide YouTube on hero';
+      });
+      showNotice(input.checked
+        ? 'YouTube set to Show on hero. Click Save Services to update the website.'
+        : 'YouTube set to Hide on hero. Click Save Services to update the website.');
+    }
+    return;
+  }
+  if (input.dataset.serviceUseYoutubeThumb != null && state.draft) {
+    readInputs(document);
+    const index = Number(input.dataset.serviceUseYoutubeThumb);
+    const item = state.draft.items?.[index];
+    if (item) {
+      item.useYoutubeThumbnail = input.checked;
+      document.querySelectorAll(`[data-service-use-youtube-thumb="${index}"]`).forEach((el) => {
+        el.checked = input.checked;
+        const span = el.closest('label')?.querySelector('span');
+        if (span) span.textContent = input.checked ? 'Show thumbnail on card' : 'Hide thumbnail on card';
+      });
+      showNotice(input.checked
+        ? 'YouTube thumbnail will show on the homepage card. Extract it first if needed, then Save Services.'
+        : 'YouTube thumbnail hidden on the homepage card. Card image will be used instead. Click Save Services.');
+    }
     return;
   }
   if (input.dataset.upload && state.draft && input.files?.[0]) {

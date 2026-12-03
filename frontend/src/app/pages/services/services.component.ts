@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { ApiService, ServiceItem } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
@@ -41,9 +42,18 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
     <section class="py-20 bg-white dark:bg-brand-dark transition-colors duration-200">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         
-        <div *ngFor="let s of services; let idx = index" [id]="s.id"
-             class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-executive p-8 sm:p-12 transition-all hover:border-brand-accent/60 scroll-mt-28">
-          
+        <div *ngFor="let s of services; let idx = index" [id]="s.id" #serviceBlock [attr.data-service-id]="s.id"
+             class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-executive overflow-hidden transition-all hover:border-brand-accent/60 scroll-mt-28">
+          <div *ngIf="youtubeEmbed(s) as embed" class="relative w-full aspect-video bg-slate-900">
+            <iframe [src]="embed" [title]="s.title + ' video'"
+              class="absolute inset-0 w-full h-full border-0"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen></iframe>
+          </div>
+          <img *ngIf="!youtubeEmbed(s) && s.heroImage" [src]="s.heroImage" [alt]="s.title" class="w-full h-48 sm:h-64 object-cover">
+          <div class="p-8 sm:p-12">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
             <!-- Left Info Column -->
@@ -112,6 +122,7 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
             </div>
 
           </div>
+          </div>
 
         </div>
 
@@ -173,9 +184,14 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
     <app-cms-blocks [blocks]="c.extraBlocks"></app-cms-blocks>
   `
 })
-export class ServicesComponent implements OnInit {
+export class ServicesComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChildren('serviceBlock') serviceBlocks?: QueryList<ElementRef<HTMLElement>>;
   services: ServiceItem[] = [];
   c: any = {};
+  private viewedIds = new Set<string>();
+  private observer?: IntersectionObserver;
+  private blocksSub?: { unsubscribe: () => void };
+  private youtubeCache = new Map<string, SafeResourceUrl | null>();
   defaultJumps = [
     { label: '1. Coaching (CXOs, Rising Leaders, HR)', path: '/services#coaching-cxos' },
     { label: '2. Corporate Training', path: '/services#corporate-training' },
@@ -191,13 +207,50 @@ export class ServicesComponent implements OnInit {
     { number: '04', title: 'Review', text: 'Structured progress review with the participant and executive sponsor, then the next steps.' }
   ];
 
-  constructor(private api: ApiService, private route: ActivatedRoute, private site: SiteContentService) {}
+  constructor(
+    private api: ApiService,
+    private route: ActivatedRoute,
+    private site: SiteContentService,
+    private sanitizer: DomSanitizer
+  ) {}
 
   bookPath(service: { id: string; title: string }) {
     const base = this.c.bookButton?.path || '/booking';
     if (/^(https?:|mailto:|tel:)/i.test(base)) return base;
     const extra = `service=${encodeURIComponent(service.id)}&title=${encodeURIComponent(service.title)}`;
     return base.includes('?') ? `${base}&${extra}` : `${base}?${extra}`;
+  }
+
+  youtubeEmbed(service: ServiceItem): SafeResourceUrl | null {
+    if (!service?.showYoutube || !service.youtubeUrl) return null;
+    const key = String(service.youtubeUrl).trim();
+    if (this.youtubeCache.has(key)) return this.youtubeCache.get(key) || null;
+    const id = this.extractYoutubeId(key);
+    const safe = id
+      ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${id}`)
+      : null;
+    this.youtubeCache.set(key, safe);
+    return safe;
+  }
+
+  private extractYoutubeId(url: string): string | null {
+    try {
+      const parsed = new URL(url);
+      const host = parsed.hostname.replace(/^www\./, '');
+      if (host === 'youtu.be') {
+        const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+        return /^[\w-]{11}$/.test(id) ? id : null;
+      }
+      if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+        const fromQuery = parsed.searchParams.get('v');
+        if (fromQuery && /^[\w-]{11}$/.test(fromQuery)) return fromQuery;
+        const pathMatch = parsed.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{11})/);
+        if (pathMatch) return pathMatch[1];
+      }
+    } catch {
+      return null;
+    }
+    return null;
   }
 
   ngOnInit(): void {
@@ -207,7 +260,7 @@ export class ServicesComponent implements OnInit {
     this.api.getServices().subscribe({
       next: (data) => {
         this.services = data;
-        // Scroll to fragment if present
+        setTimeout(() => this.bindServiceViews(), 0);
         this.route.fragment.subscribe(frag => {
           if (frag) {
             setTimeout(() => {
@@ -221,5 +274,31 @@ export class ServicesComponent implements OnInit {
       },
       error: (err) => console.error(err)
     });
+  }
+
+  ngAfterViewInit(): void {
+    this.blocksSub = this.serviceBlocks?.changes.subscribe(() => this.bindServiceViews());
+    this.bindServiceViews();
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
+    this.blocksSub?.unsubscribe();
+  }
+
+  private bindServiceViews(): void {
+    if (typeof IntersectionObserver === 'undefined') return;
+    this.observer?.disconnect();
+    this.observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.getAttribute('data-service-id');
+        if (!id || this.viewedIds.has(id)) return;
+        this.viewedIds.add(id);
+        this.api.trackServiceView(id).subscribe();
+        this.observer?.unobserve(entry.target);
+      });
+    }, { threshold: 0.35 });
+    this.serviceBlocks?.forEach((block) => this.observer?.observe(block.nativeElement));
   }
 }

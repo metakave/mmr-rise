@@ -75,15 +75,25 @@ app.get('/api/profile', (req, res) => {
 
 // 3. Consulting Services
 app.get('/api/services', (req, res) => {
-  const services = readJson('services.json');
+  const services = (readJson('services.json') || []).filter((item) => item && item.published !== false);
   res.json(services);
 });
 
 app.get('/api/services/:id', (req, res) => {
-  const services = readJson('services.json');
-  const service = services.find(s => s.id === req.params.id);
+  const services = readJson('services.json') || [];
+  const service = services.find((s) => s && s.id === req.params.id && s.published !== false);
   if (!service) return res.status(404).json({ error: 'Service not found' });
   res.json(service);
+});
+
+app.post('/api/services/:id/view', (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const services = readJson('services.json') || [];
+  const service = services.find((item) => item && item.id === id && item.published !== false);
+  if (!service) return res.status(404).json({ error: 'Service not found' });
+  service.views = Math.max(0, Math.floor(Number(service.views) || 0)) + 1;
+  writeJson('services.json', services);
+  res.json({ id: service.id, views: service.views });
 });
 
 // 4. Courses (Online & Offline)

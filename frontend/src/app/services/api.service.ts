@@ -24,6 +24,14 @@ export interface ServiceItem {
   duration: string;
   targetAudience: string;
   deliverableFormat: string;
+  image?: string;
+  heroImage?: string;
+  youtubeUrl?: string;
+  showYoutube?: boolean;
+  youtubeThumbnail?: string;
+  useYoutubeThumbnail?: boolean;
+  published?: boolean;
+  views?: number;
 }
 
 export interface BlogPost {
@@ -146,6 +154,12 @@ export class ApiService {
   getServiceById(id: string): Observable<ServiceItem | undefined> {
     return this.http.get<ServiceItem>(`${this.apiUrl}/services/${id}`).pipe(
       catchError(() => of(FALLBACK_SERVICES.find(s => s.id === id)))
+    );
+  }
+
+  trackServiceView(id: string): Observable<{ id: string; views: number }> {
+    return this.http.post<{ id: string; views: number }>(`${this.apiUrl}/services/${encodeURIComponent(id)}/view`, {}).pipe(
+      catchError(() => of({ id, views: 0 }))
     );
   }
 

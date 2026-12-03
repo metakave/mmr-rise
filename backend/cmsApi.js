@@ -132,6 +132,74 @@ function normalizeBlogs(items) {
   });
 }
 
+function normalizeServices(items) {
+  const used = new Set();
+  return items.map((service, index) => {
+    const source = service && typeof service === 'object' ? service : {};
+    let id = slugify(source.id || source.title) || `service-${index + 1}`;
+    while (used.has(id)) id = `${id}-2`;
+    used.add(id);
+    return {
+      ...source,
+      id,
+      title: String(source.title || 'Untitled').trim(),
+      subtitle: String(source.subtitle || ''),
+      badge: String(source.badge || ''),
+      icon: String(source.icon || 'award'),
+      description: String(source.description || ''),
+      deliverables: Array.isArray(source.deliverables) ? source.deliverables.map((line) => String(line || '')) : [],
+      duration: String(source.duration || ''),
+      targetAudience: String(source.targetAudience || ''),
+      deliverableFormat: String(source.deliverableFormat || ''),
+      image: String(source.image || ''),
+      heroImage: String(source.heroImage || ''),
+      youtubeUrl: String(source.youtubeUrl || '').trim(),
+      showYoutube: source.showYoutube === true,
+      youtubeThumbnail: String(source.youtubeThumbnail || ''),
+      useYoutubeThumbnail: source.useYoutubeThumbnail === true,
+      published: source.published !== false,
+      views: Math.max(0, Math.floor(Number(source.views) || 0))
+    };
+  });
+}
+
+function extractYoutubeId(url) {
+  try {
+    const parsed = new URL(String(url || '').trim());
+    const host = parsed.hostname.replace(/^www\./, '');
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+      return /^[\w-]{11}$/.test(id) ? id : '';
+    }
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+      const fromQuery = parsed.searchParams.get('v');
+      if (fromQuery && /^[\w-]{11}$/.test(fromQuery)) return fromQuery;
+      const pathMatch = parsed.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{11})/);
+      if (pathMatch) return pathMatch[1];
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+async function downloadYoutubeThumbnail(videoId) {
+  const candidates = [
+    `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+    `https://img.youtube.com/vi/${videoId}/sddefault.jpg`,
+    `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
+  ];
+  for (const url of candidates) {
+    const res = await fetch(url);
+    if (!res.ok) continue;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (url.includes('maxresdefault') && buf.length < 5000) continue;
+    if (buf.length < 1000) continue;
+    return buf;
+  }
+  throw new Error('Could not download a YouTube thumbnail for that link.');
+}
+
 export function registerCms(app, dataDir) {
   const uploadsDir = path.join(path.dirname(dataDir), 'uploads');
   const cmsDir = path.join(path.dirname(dataDir), 'cms');
@@ -279,7 +347,9 @@ export function registerCms(app, dataDir) {
     if (meta.kind === 'object' && (!items || typeof items !== 'object' || Array.isArray(items))) {
       return res.status(400).json({ error: 'Profile content must be an object.' });
     }
-    const stored = req.params.name === 'blogs' ? normalizeBlogs(items) : items;
+    let stored = items;
+    if (req.params.name === 'blogs') stored = normalizeBlogs(items);
+    if (req.params.name === 'services') stored = normalizeServices(items);
     writeJson(dataDir, meta.file, stored);
     res.json({ name: req.params.name, items: stored });
   });
@@ -301,6 +371,19 @@ export function registerCms(app, dataDir) {
     const stored = `${Date.now()}-${cleaned.replace(/\.[a-z0-9]+$/, '') || 'image'}.${ext === 'jpeg' ? 'jpg' : ext}`;
     fs.writeFileSync(path.join(uploadsDir, stored), Buffer.from(raw, 'base64'));
     res.status(201).json({ url: `/uploads/${stored}`, name: stored });
+  });
+
+  app.post('/api/cms/youtube-thumbnail', requireAuth, async (req, res) => {
+    try {
+      const videoId = extractYoutubeId(req.body?.url);
+      if (!videoId) return res.status(400).json({ error: 'Paste a valid YouTube video link.' });
+      const buf = await downloadYoutubeThumbnail(videoId);
+      const stored = `${Date.now()}-youtube-${videoId}.jpg`;
+      fs.writeFileSync(path.join(uploadsDir, stored), buf);
+      res.status(201).json({ url: `/uploads/${stored}`, name: stored, videoId });
+    } catch (error) {
+      res.status(400).json({ error: error.message || 'Could not extract that YouTube thumbnail.' });
+    }
   });
 
   app.get('/api/cms/media', requireAuth, (req, res) => {

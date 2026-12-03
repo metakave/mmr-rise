@@ -14,7 +14,15 @@
     ],
     "duration": "3 Months to 2 Years (45-60 min 1:1 / 2-3 hr group)",
     "targetAudience": "CEOs, COOs, CFOs, Managing Directors, Board Members & Senior CXOs",
-    "deliverableFormat": "In-Person (Dhaka/Chattogram) or Live Virtual / Hybrid"
+    "deliverableFormat": "In-Person (Dhaka/Chattogram) or Live Virtual / Hybrid",
+    "image": "/uploads/1796293719707-youtube-l_MjKbLdkpg.jpg",
+    "heroImage": "/uploads/1796293719707-youtube-l_MjKbLdkpg.jpg",
+    "published": true,
+    "views": 5,
+    "youtubeUrl": "https://www.youtube.com/watch?v=l_MjKbLdkpg",
+    "showYoutube": true,
+    "youtubeThumbnail": "/uploads/1796293719707-youtube-l_MjKbLdkpg.jpg",
+    "useYoutubeThumbnail": false
   },
   {
     "id": "coaching-emerging-leaders",
@@ -31,7 +39,15 @@
     ],
     "duration": "3 - 6 Months Cohort / 1-on-1 Engagements",
     "targetAudience": "Emerging Mid-Level Managers, Functional Heads, High-Potential Directors",
-    "deliverableFormat": "Interactive Cohort Labs, 1:1 Coaching & Strategic Simulations"
+    "deliverableFormat": "Interactive Cohort Labs, 1:1 Coaching & Strategic Simulations",
+    "image": "",
+    "heroImage": "",
+    "published": true,
+    "views": 5,
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false
   },
   {
     "id": "coaching-hr-leaders",
@@ -48,7 +64,15 @@
     ],
     "duration": "3 - 12 Months Partnership",
     "targetAudience": "CHROs, HR Directors, People & Culture Executives, Internal Talent Leaders",
-    "deliverableFormat": "1:1 Executive Sounding Board, Manager-as-Coach Workshops & Co-Design"
+    "deliverableFormat": "1:1 Executive Sounding Board, Manager-as-Coach Workshops & Co-Design",
+    "image": "",
+    "heroImage": "",
+    "published": true,
+    "views": 4,
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false
   },
   {
     "id": "corporate-training",
@@ -65,7 +89,15 @@
     ],
     "duration": "Half-day, Full-day, 3-Hour intensive, or Multi-Session Cohort",
     "targetAudience": "Managers, Cross-Functional Managers, Department Heads & Senior Executives",
-    "deliverableFormat": "In-Person (Dhaka/Chattogram), Live Virtual, Hybrid, or In-House Custom"
+    "deliverableFormat": "In-Person (Dhaka/Chattogram), Live Virtual, Hybrid, or In-House Custom",
+    "image": "",
+    "heroImage": "",
+    "published": true,
+    "views": 4,
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false
   },
   {
     "id": "consulting-advisory",
@@ -83,7 +115,15 @@
     ],
     "duration": "3 - 12 Months Advisory Retainer / Project-Based",
     "targetAudience": "CEOs, Managing Directors, Corporate Affairs Directors, Board Sponsors",
-    "deliverableFormat": "Executive Boardrooms, Strategic Roadmaps, Diagnostic Audits & Advisory"
+    "deliverableFormat": "Executive Boardrooms, Strategic Roadmaps, Diagnostic Audits & Advisory",
+    "image": "",
+    "heroImage": "",
+    "published": true,
+    "views": 5,
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false
   },
   {
     "id": "working-with-boards",
@@ -100,7 +140,15 @@
     ],
     "duration": "Annual Board Advisory Retainer or Committee Sponsorship",
     "targetAudience": "Board Members, Board Chairs, Nominations & Governance Committees",
-    "deliverableFormat": "Closed-Door Board Sessions, Committee Consultations & Executive Briefings"
+    "deliverableFormat": "Closed-Door Board Sessions, Committee Consultations & Executive Briefings",
+    "image": "",
+    "heroImage": "",
+    "published": true,
+    "views": 0,
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false
   },
   {
     "id": "techrise-market-access",
@@ -117,6 +165,14 @@
     ],
     "duration": "Advisory Retainer, Localization Project, or Commission-Based BD",
     "targetAudience": "Global Technology Providers, Telecom/Fintech Vendors, Enterprise & Public-Sector Buyers",
-    "deliverableFormat": "Market-Entry Strategy, Regulatory Navigation, Pre-Sales & Partner Governance"
+    "deliverableFormat": "Market-Entry Strategy, Regulatory Navigation, Pre-Sales & Partner Governance",
+    "image": "",
+    "heroImage": "",
+    "published": true,
+    "views": 0,
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false
   }
 ]
