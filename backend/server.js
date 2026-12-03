@@ -98,7 +98,7 @@ app.post('/api/services/:id/view', (req, res) => {
 
 // 4. Courses (Online & Offline)
 app.get('/api/courses', (req, res) => {
-  const courses = readJson('courses.json');
+  const courses = (readJson('courses.json') || []).filter((item) => item && item.published !== false);
   res.json(courses);
 });
 
@@ -109,10 +109,20 @@ app.get('/api/training-portfolio', (req, res) => {
 });
 
 app.get('/api/courses/:id', (req, res) => {
-  const courses = readJson('courses.json');
-  const course = courses.find(c => c.id === req.params.id);
+  const courses = readJson('courses.json') || [];
+  const course = courses.find((c) => c && c.id === req.params.id && c.published !== false);
   if (!course) return res.status(404).json({ error: 'Course not found' });
   res.json(course);
+});
+
+app.post('/api/courses/:id/view', (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const courses = readJson('courses.json') || [];
+  const course = courses.find((item) => item && item.id === id && item.published !== false);
+  if (!course) return res.status(404).json({ error: 'Course not found' });
+  course.views = Math.max(0, Math.floor(Number(course.views) || 0)) + 1;
+  writeJson('courses.json', courses);
+  res.json({ id: course.id, views: course.views });
 });
 
 app.post('/api/courses/enroll', (req, res) => {
@@ -136,7 +146,7 @@ app.post('/api/courses/enroll', (req, res) => {
     phone,
     organization: organization || 'Individual',
     preferredFormat: preferredFormat || course.deliveryMode,
-    amount: course.price,
+    amount: (Number(course.discountPrice) > 0 ? Number(course.discountPrice) : Number(course.price)) || 0,
     currency: course.currency,
     status: 'Pending Confirmation',
     createdAt: new Date().toISOString()

@@ -466,13 +466,61 @@ function serviceFields(item, index) {
   return editorHtml(rest, `items.${index}`, String(index));
 }
 
-function serviceImageInputs(index, item) {
-  const card = String(item.image || '');
-  const hero = String(item.heroImage || '');
+function courseFields(item, index) {
+  const rest = { ...item };
+  delete rest.published;
+  delete rest.views;
+  delete rest.image;
+  delete rest.heroImage;
+  delete rest.youtubeUrl;
+  delete rest.showYoutube;
+  delete rest.youtubeThumbnail;
+  delete rest.useYoutubeThumbnail;
+  delete rest.price;
+  delete rest.discountPrice;
+  delete rest.originalPrice;
+  delete rest.showPrice;
+  delete rest.showFree;
+  delete rest.currency;
+  return editorHtml(rest, `items.${index}`, String(index));
+}
+
+function youtubeMediaInputs(index, item, kind) {
   const youtubeUrl = String(item.youtubeUrl || '');
   const youtubeThumbnail = String(item.youtubeThumbnail || '');
   const showYoutube = item.showYoutube === true;
   const useYoutubeThumbnail = item.useYoutubeThumbnail === true;
+  const showAttr = kind === 'service' ? 'data-service-show-youtube' : 'data-course-show-youtube';
+  const thumbAttr = kind === 'service' ? 'data-service-use-youtube-thumb' : 'data-course-use-youtube-thumb';
+  const heroHint = kind === 'service' ? 'services detail hero' : 'course card video';
+  const cardHint = kind === 'service' ? 'homepage service cards' : 'course cards';
+  return `<div class="card stack" style="padding:12px">
+    <label class="blog-toggle" title="When shown, the YouTube video appears on the website">
+      <input type="checkbox" data-path="items.${index}.showYoutube" ${showAttr}="${index}" ${showYoutube ? 'checked' : ''}>
+      <span>${showYoutube ? `Show YouTube on ${heroHint}` : `Hide YouTube on ${heroHint}`}</span>
+    </label>
+    <label>YouTube video link
+      <span class="muted">Paste a full YouTube URL. Shown only when the toggle above is on.</span>
+      <input class="field" data-path="items.${index}.youtubeUrl" value="${esc(youtubeUrl)}" placeholder="https://www.youtube.com/watch?v=...">
+    </label>
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <button type="button" class="btn ghost small" data-action="extract-youtube-thumb" data-index="${index}">Extract thumbnail</button>
+      <span class="muted">Stores the YouTube cover image in the library</span>
+    </div>
+    <label class="blog-toggle" title="When shown, cards use the extracted YouTube thumbnail">
+      <input type="checkbox" data-path="items.${index}.useYoutubeThumbnail" ${thumbAttr}="${index}" ${useYoutubeThumbnail ? 'checked' : ''}>
+      <span>${useYoutubeThumbnail ? `Show thumbnail on ${cardHint}` : `Hide thumbnail on ${cardHint}`}</span>
+    </label>
+    <label>Stored YouTube thumbnail
+      <input class="field" data-path="items.${index}.youtubeThumbnail" value="${esc(youtubeThumbnail)}" placeholder="/uploads/youtube-thumb.jpg" readonly>
+      ${youtubeThumbnail ? `<img src="${esc(youtubeThumbnail)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : '<span class="muted">No thumbnail extracted yet.</span>'}
+    </label>
+  </div>`;
+}
+
+function serviceImageInputs(index, item) {
+  const card = String(item.image || '');
+  const hero = String(item.heroImage || '');
   return `<div class="grid-2">
     <label>Card image
       <span class="muted">Homepage service cards</span>
@@ -487,27 +535,51 @@ function serviceImageInputs(index, item) {
       ${hero ? `<img src="${esc(hero)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : ''}
     </label>
   </div>
-  <div class="card stack" style="padding:12px">
-    <label class="blog-toggle" title="When shown, the YouTube video replaces the hero image on the services page">
-      <input type="checkbox" data-path="items.${index}.showYoutube" data-service-show-youtube="${index}" ${showYoutube ? 'checked' : ''}>
-      <span>${showYoutube ? 'Show YouTube on hero' : 'Hide YouTube on hero'}</span>
+  ${youtubeMediaInputs(index, item, 'service')}`;
+}
+
+function courseMediaInputs(index, item) {
+  const card = String(item.image || '');
+  return `<div class="grid-2">
+    <label>Card image
+      <span class="muted">Course cards on the website</span>
+      <input class="field" data-path="items.${index}.image" value="${esc(card)}" placeholder="/uploads/course.jpg">
+      <input type="file" accept="image/*" data-upload="items.${index}.image" style="margin-top:6px">
+      ${card ? `<img src="${esc(card)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : ''}
     </label>
-    <label>YouTube video link
-      <span class="muted">Paste a full YouTube URL. Shown on hero only when the toggle above is on.</span>
-      <input class="field" data-path="items.${index}.youtubeUrl" value="${esc(youtubeUrl)}" placeholder="https://www.youtube.com/watch?v=...">
+  </div>
+  ${youtubeMediaInputs(index, item, 'course')}`;
+}
+
+function coursePriceInputs(index, item) {
+  const price = Math.max(0, Number(item.price) || 0);
+  const discountPrice = Math.max(0, Number(item.discountPrice) || 0);
+  const currency = String(item.currency || 'BDT');
+  const showPrice = item.showPrice !== false;
+  const showFree = item.showFree === true;
+  return `<div class="card stack" style="padding:12px">
+    <strong>Pricing</strong>
+    <label class="blog-toggle">
+      <input type="checkbox" data-path="items.${index}.showPrice" data-course-show-price="${index}" ${showPrice ? 'checked' : ''}>
+      <span>${showPrice ? 'Show price' : 'Hide price'}</span>
     </label>
-    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
-      <button type="button" class="btn ghost small" data-action="extract-youtube-thumb" data-index="${index}">Extract thumbnail</button>
-      <span class="muted">Stores the YouTube cover image in the library</span>
+    <div class="grid-2">
+      <label>Price
+        <input class="field" type="number" min="0" step="1" data-path="items.${index}.price" value="${esc(price)}">
+      </label>
+      <label>Currency
+        <input class="field" data-path="items.${index}.currency" value="${esc(currency)}">
+      </label>
     </div>
-    <label class="blog-toggle" title="When shown, the homepage card uses the extracted YouTube thumbnail">
-      <input type="checkbox" data-path="items.${index}.useYoutubeThumbnail" data-service-use-youtube-thumb="${index}" ${useYoutubeThumbnail ? 'checked' : ''}>
-      <span>${useYoutubeThumbnail ? 'Show thumbnail on card' : 'Hide thumbnail on card'}</span>
+    <label>Discount price
+      <span class="muted">Optional. When set, the website shows this amount and strikes through the regular price.</span>
+      <input class="field" type="number" min="0" step="1" data-path="items.${index}.discountPrice" value="${esc(discountPrice)}">
     </label>
-    <label>Stored YouTube thumbnail
-      <input class="field" data-path="items.${index}.youtubeThumbnail" value="${esc(youtubeThumbnail)}" placeholder="/uploads/youtube-thumb.jpg" readonly>
-      ${youtubeThumbnail ? `<img src="${esc(youtubeThumbnail)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : '<span class="muted">No thumbnail extracted yet.</span>'}
+    <label class="blog-toggle">
+      <input type="checkbox" data-path="items.${index}.showFree" data-course-show-free="${index}" ${showFree ? 'checked' : ''}>
+      <span>${showFree ? 'Show FREE label' : 'Hide FREE label'}</span>
     </label>
+    <p class="muted">FREE overrides numeric prices when shown. Hide price if you do not want any price block.</p>
   </div>`;
 }
 
@@ -594,9 +666,67 @@ function servicesCollectionEditor() {
     <div class="stack">${cards || '<p class="note">No services yet. Click Add record.</p>'}</div>`;
 }
 
+function courseListPriceLabel(item) {
+  if (item.showFree === true) return 'FREE';
+  if (item.showPrice === false) return 'Price hidden';
+  const currency = String(item.currency || 'BDT');
+  const price = Math.max(0, Math.floor(Number(item.price) || 0));
+  const discount = Math.max(0, Math.floor(Number(item.discountPrice) || 0));
+  const format = (value) => `${currency} ${value.toLocaleString('en-BD')}`;
+  if (discount > 0 && price > discount) return `${format(discount)} · was ${format(price)}`;
+  if (discount > 0) return format(discount);
+  return format(price);
+}
+
+function coursesCollectionEditor() {
+  const list = Array.isArray(state.draft?.items) ? state.draft.items : [];
+  const cards = list.map((item, index) => {
+    const published = item.published !== false;
+    const views = Math.max(0, Math.floor(Number(item.views) || 0));
+    const priceLabel = courseListPriceLabel(item);
+    return `<div class="card blog-card">
+      <div class="blog-list-row course-list-row">
+        <div class="blog-list-main">
+          <strong>${esc(item.title || 'Untitled')}</strong>
+          <span class="muted">${esc(item.category || '')}${item.id ? ` · #${esc(item.id)}` : ''}</span>
+        </div>
+        <div class="course-list-price" title="Course price on the website">${esc(priceLabel)}</div>
+        <label class="blog-toggle" title="Published courses appear on the website">
+          <input type="checkbox" data-path="items.${index}.published" data-course-published="${index}" ${published ? 'checked' : ''}>
+          <span>${published ? 'Published' : 'Unpublished'}</span>
+        </label>
+        <div class="blog-views" title="Times this course was viewed on the website">${views} view${views === 1 ? '' : 's'}</div>
+      </div>
+      <details data-open-key="course-${index}" ${state.openEditors.has(`course-${index}`) ? 'open' : ''}>
+        <summary>Edit course</summary>
+        <div class="stack" style="margin-top:10px">
+          <div class="blog-form-meta">
+            <label class="blog-toggle">
+              <input type="checkbox" data-path="items.${index}.published" data-course-published="${index}" ${published ? 'checked' : ''}>
+              <span>Published on website</span>
+            </label>
+            <div class="muted">Total views: <strong>${views}</strong> (updates when a visitor views this course on the website)</div>
+          </div>
+          ${coursePriceInputs(index, item)}
+          ${courseMediaInputs(index, item)}
+          ${courseFields(item, index)}
+          ${removeButton('Remove record', 'items', index, 'Remove this course? Click Save afterwards to update the website.')}
+        </div>
+      </details>
+    </div>`;
+  }).join('');
+  return `${toolbar('Courses', 'Publish toggles website visibility. Set price, FREE, and discount price. Paste a YouTube link and optionally extract a thumbnail for course cards. Save, then refresh the website.')}
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn accent" data-action="save-collection">Save Courses</button>
+      <button class="btn ghost" data-action="add-collection-item">Add record</button>
+    </div>
+    <div class="stack">${cards || '<p class="note">No courses yet. Click Add record.</p>'}</div>`;
+}
+
 function collectionEditor() {
   if (state.collection === 'blogs') return blogCollectionEditor();
   if (state.collection === 'services') return servicesCollectionEditor();
+  if (state.collection === 'courses') return coursesCollectionEditor();
   const name = state.collection;
   const list = Array.isArray(state.draft?.items) ? state.draft.items : null;
   const title = VIEWS.find((item) => item[2] === `collection:${name}`)?.[1] || name;
@@ -959,6 +1089,36 @@ document.addEventListener('click', async (event) => {
           views: 0
         });
         state.notice = 'Service added at the bottom. Upload images or add a YouTube link, then click Save.';
+      } else if (state.collection === 'courses') {
+        list.push({
+          id: `course-${Date.now()}`,
+          title: 'New course',
+          category: 'Leadership',
+          deliveryMode: 'Online',
+          level: 'All Levels',
+          duration: '4 Weeks',
+          price: 0,
+          discountPrice: 0,
+          originalPrice: 0,
+          currency: 'BDT',
+          showPrice: true,
+          showFree: false,
+          rating: 5,
+          reviewCount: 0,
+          instructor: 'Mukhlesur Rahman',
+          shortDescription: 'Describe this course for the website.',
+          features: ['Key outcome'],
+          upcomingBatch: 'Coming soon',
+          platform: 'Online',
+          image: '',
+          youtubeUrl: '',
+          showYoutube: false,
+          youtubeThumbnail: '',
+          useYoutubeThumbnail: false,
+          published: true,
+          views: 0
+        });
+        state.notice = 'Course added at the bottom. Set pricing and media, then click Save.';
       } else {
         const sample = list[0] ? clone(list[0]) : { id: `item-${Date.now()}`, title: 'New record' };
         sample.id = `item-${Date.now()}`;
@@ -1001,8 +1161,10 @@ document.addEventListener('click', async (event) => {
     if (action === 'extract-youtube-thumb') {
       const index = Number(node.dataset.index);
       const item = state.draft?.items?.[index];
+      const openKey = state.collection === 'courses' ? `course-${index}` : `service-${index}`;
+      const saveLabel = state.collection === 'courses' ? 'Save Courses' : 'Save Services';
       if (!item) {
-        state.error = 'Could not find that service record.';
+        state.error = 'Could not find that record.';
       } else {
         const url = String(item.youtubeUrl || '').trim();
         if (!url) {
@@ -1014,8 +1176,8 @@ document.addEventListener('click', async (event) => {
             body: JSON.stringify({ url })
           });
           item.youtubeThumbnail = result.url;
-          state.openEditors.add(`service-${index}`);
-          state.notice = 'YouTube thumbnail extracted and stored. Turn on “Show thumbnail on card” if you want it on the homepage card, then Save Services.';
+          state.openEditors.add(openKey);
+          state.notice = `YouTube thumbnail extracted and stored. Turn on “Show thumbnail on card” if you want it on cards, then ${saveLabel}.`;
           state.error = '';
           state.media = await api('/api/cms/media').catch(() => state.media);
         }
@@ -1108,6 +1270,94 @@ document.addEventListener('change', async (event) => {
       showNotice(input.checked
         ? 'YouTube thumbnail will show on the homepage card. Extract it first if needed, then Save Services.'
         : 'YouTube thumbnail hidden on the homepage card. Card image will be used instead. Click Save Services.');
+    }
+    return;
+  }
+  if (input.dataset.coursePublished != null && state.draft) {
+    readInputs(document);
+    const index = Number(input.dataset.coursePublished);
+    const item = state.draft.items?.[index];
+    if (item) {
+      item.published = input.checked;
+      document.querySelectorAll(`[data-course-published="${index}"]`).forEach((el) => {
+        el.checked = input.checked;
+        const span = el.closest('label')?.querySelector('span');
+        if (!span) return;
+        span.textContent = el.closest('.blog-form-meta')
+          ? 'Published on website'
+          : (input.checked ? 'Published' : 'Unpublished');
+      });
+      showNotice(input.checked
+        ? 'Course marked Published. Click Save Courses to update the website.'
+        : 'Course marked Unpublished. Click Save Courses to hide it on the website.');
+    }
+    return;
+  }
+  if (input.dataset.courseShowYoutube != null && state.draft) {
+    readInputs(document);
+    const index = Number(input.dataset.courseShowYoutube);
+    const item = state.draft.items?.[index];
+    if (item) {
+      item.showYoutube = input.checked;
+      document.querySelectorAll(`[data-course-show-youtube="${index}"]`).forEach((el) => {
+        el.checked = input.checked;
+        const span = el.closest('label')?.querySelector('span');
+        if (span) span.textContent = input.checked ? 'Show YouTube on course card video' : 'Hide YouTube on course card video';
+      });
+      showNotice(input.checked
+        ? 'YouTube set to Show on course cards. Click Save Courses to update the website.'
+        : 'YouTube set to Hide on course cards. Click Save Courses to update the website.');
+    }
+    return;
+  }
+  if (input.dataset.courseUseYoutubeThumb != null && state.draft) {
+    readInputs(document);
+    const index = Number(input.dataset.courseUseYoutubeThumb);
+    const item = state.draft.items?.[index];
+    if (item) {
+      item.useYoutubeThumbnail = input.checked;
+      document.querySelectorAll(`[data-course-use-youtube-thumb="${index}"]`).forEach((el) => {
+        el.checked = input.checked;
+        const span = el.closest('label')?.querySelector('span');
+        if (span) span.textContent = input.checked ? 'Show thumbnail on course cards' : 'Hide thumbnail on course cards';
+      });
+      showNotice(input.checked
+        ? 'YouTube thumbnail will show on course cards. Extract it first if needed, then Save Courses.'
+        : 'YouTube thumbnail hidden on course cards. Card image will be used instead. Click Save Courses.');
+    }
+    return;
+  }
+  if (input.dataset.courseShowPrice != null && state.draft) {
+    readInputs(document);
+    const index = Number(input.dataset.courseShowPrice);
+    const item = state.draft.items?.[index];
+    if (item) {
+      item.showPrice = input.checked;
+      document.querySelectorAll(`[data-course-show-price="${index}"]`).forEach((el) => {
+        el.checked = input.checked;
+        const span = el.closest('label')?.querySelector('span');
+        if (span) span.textContent = input.checked ? 'Show price' : 'Hide price';
+      });
+      showNotice(input.checked
+        ? 'Price will show on the website. Click Save Courses.'
+        : 'Price hidden on the website. Click Save Courses.');
+    }
+    return;
+  }
+  if (input.dataset.courseShowFree != null && state.draft) {
+    readInputs(document);
+    const index = Number(input.dataset.courseShowFree);
+    const item = state.draft.items?.[index];
+    if (item) {
+      item.showFree = input.checked;
+      document.querySelectorAll(`[data-course-show-free="${index}"]`).forEach((el) => {
+        el.checked = input.checked;
+        const span = el.closest('label')?.querySelector('span');
+        if (span) span.textContent = input.checked ? 'Show FREE label' : 'Hide FREE label';
+      });
+      showNotice(input.checked
+        ? 'FREE label will show on the website. Click Save Courses.'
+        : 'FREE label hidden on the website. Click Save Courses.');
     }
     return;
   }

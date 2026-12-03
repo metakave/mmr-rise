@@ -169,6 +169,19 @@ code { font-size: 12px; background: #eef3f9; padding: 1px 6px; border-radius: 6p
   padding: 6px 10px;
   white-space: nowrap;
 }
+.course-list-row {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+.course-list-price {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 999px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
 .blog-form-meta {
   display: flex;
   flex-wrap: wrap;
@@ -186,7 +199,8 @@ code { font-size: 12px; background: #eef3f9; padding: 1px 6px; border-radius: 6p
   color: var(--blue);
 }
 @media (max-width: 720px) {
-  .blog-list-row { grid-template-columns: 1fr; align-items: start; }
+  .blog-list-row,
+  .course-list-row { grid-template-columns: 1fr; align-items: start; }
 }
 .muted { color: var(--muted); font-size: 12px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }

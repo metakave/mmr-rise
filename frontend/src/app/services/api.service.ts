@@ -55,6 +55,9 @@ export interface CourseItem {
   price: number;
   currency: string;
   originalPrice: number;
+  discountPrice?: number;
+  showPrice?: boolean;
+  showFree?: boolean;
   rating: number;
   reviewCount: number;
   instructor: string;
@@ -62,6 +65,13 @@ export interface CourseItem {
   features: string[];
   upcomingBatch: string;
   platform: string;
+  image?: string;
+  youtubeUrl?: string;
+  showYoutube?: boolean;
+  youtubeThumbnail?: string;
+  useYoutubeThumbnail?: boolean;
+  published?: boolean;
+  views?: number;
 }
 
 export interface BookingPackage {
@@ -166,6 +176,12 @@ export class ApiService {
   getCourses(): Observable<CourseItem[]> {
     return this.http.get<CourseItem[]>(`${this.apiUrl}/courses`).pipe(
       catchError(() => of(FALLBACK_COURSES))
+    );
+  }
+
+  trackCourseView(id: string): Observable<{ id: string; views: number }> {
+    return this.http.post<{ id: string; views: number }>(`${this.apiUrl}/courses/${encodeURIComponent(id)}/view`, {}).pipe(
+      catchError(() => of({ id, views: 0 }))
     );
   }
 

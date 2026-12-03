@@ -183,6 +183,48 @@ function extractYoutubeId(url) {
   return '';
 }
 
+function normalizeCourses(items) {
+  const used = new Set();
+  return items.map((course, index) => {
+    const source = course && typeof course === 'object' ? course : {};
+    let id = slugify(source.id || source.title) || `course-${index + 1}`;
+    while (used.has(id)) id = `${id}-2`;
+    used.add(id);
+    const price = Math.max(0, Math.floor(Number(source.price) || 0));
+    const discountPrice = Math.max(0, Math.floor(Number(source.discountPrice) || 0));
+    const originalPrice = Math.max(0, Math.floor(Number(source.originalPrice) || 0));
+    return {
+      ...source,
+      id,
+      title: String(source.title || 'Untitled').trim(),
+      category: String(source.category || ''),
+      deliveryMode: String(source.deliveryMode || ''),
+      level: String(source.level || ''),
+      duration: String(source.duration || ''),
+      price,
+      discountPrice,
+      originalPrice: originalPrice || price,
+      currency: String(source.currency || 'BDT'),
+      showPrice: source.showPrice !== false,
+      showFree: source.showFree === true,
+      rating: Number(source.rating) || 0,
+      reviewCount: Math.max(0, Math.floor(Number(source.reviewCount) || 0)),
+      instructor: String(source.instructor || ''),
+      shortDescription: String(source.shortDescription || ''),
+      features: Array.isArray(source.features) ? source.features.map((line) => String(line || '')) : [],
+      upcomingBatch: String(source.upcomingBatch || ''),
+      platform: String(source.platform || ''),
+      image: String(source.image || ''),
+      youtubeUrl: String(source.youtubeUrl || '').trim(),
+      showYoutube: source.showYoutube === true,
+      youtubeThumbnail: String(source.youtubeThumbnail || ''),
+      useYoutubeThumbnail: source.useYoutubeThumbnail === true,
+      published: source.published !== false,
+      views: Math.max(0, Math.floor(Number(source.views) || 0))
+    };
+  });
+}
+
 async function downloadYoutubeThumbnail(videoId) {
   const candidates = [
     `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
@@ -350,6 +392,7 @@ export function registerCms(app, dataDir) {
     let stored = items;
     if (req.params.name === 'blogs') stored = normalizeBlogs(items);
     if (req.params.name === 'services') stored = normalizeServices(items);
+    if (req.params.name === 'courses') stored = normalizeCourses(items);
     writeJson(dataDir, meta.file, stored);
     res.json({ name: req.params.name, items: stored });
   });

@@ -234,40 +234,47 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           <div *ngFor="let course of courses.slice(0, 3)"
-               class="bg-white dark:bg-gradient-to-b dark:from-slate-900 dark:to-brand-navy rounded-2xl p-7 border border-slate-200 dark:border-slate-700/80 shadow-md dark:shadow-2xl flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between text-xs mb-3">
-                <span class="px-2.5 py-1 rounded-full bg-brand-accent/20 text-brand-accent font-semibold">{{ course.category }}</span>
-                <span class="text-slate-500 dark:text-slate-400">{{ course.deliveryMode }}</span>
-              </div>
-
-              <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2 leading-snug">{{ course.title }}</h3>
-              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-4 line-clamp-2">{{ course.shortDescription }}</p>
-
-              <div class="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 mb-6 bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-                <div class="flex justify-between">
-                  <span class="text-slate-500 dark:text-slate-400">Duration:</span>
-                  <span class="text-slate-900 dark:text-white font-medium">{{ course.duration }}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-500 dark:text-slate-400">Format:</span>
-                  <span class="text-brand-accent font-medium">{{ course.platform }}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-500 dark:text-slate-400">Upcoming Batch:</span>
-                  <span class="text-slate-900 dark:text-white font-medium">{{ course.upcomingBatch }}</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+               class="bg-white dark:bg-gradient-to-b dark:from-slate-900 dark:to-brand-navy rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80 shadow-md dark:shadow-2xl flex flex-col justify-between">
+            <img *ngIf="courseCardImage(course)" [src]="courseCardImage(course)" [alt]="course.title" class="w-full h-40 object-cover">
+            <div class="p-7 flex flex-col justify-between flex-1">
               <div>
-                <span class="text-xs text-slate-500 dark:text-slate-400 block">Investment</span>
-                <span class="text-xl font-extrabold text-brand-accent font-cinzel">৳{{ course.price | number }}</span>
-                <span class="text-xs line-through text-slate-400 dark:text-slate-500 ml-1">৳{{ course.originalPrice | number }}</span>
+                <div class="flex items-center justify-between text-xs mb-3">
+                  <span class="px-2.5 py-1 rounded-full bg-brand-accent/20 text-brand-accent font-semibold">{{ course.category }}</span>
+                  <span class="text-slate-500 dark:text-slate-400">{{ course.deliveryMode }}</span>
+                </div>
+
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2 leading-snug">{{ course.title }}</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-4 line-clamp-2">{{ course.shortDescription }}</p>
+
+                <div class="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 mb-6 bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div class="flex justify-between">
+                    <span class="text-slate-500 dark:text-slate-400">Duration:</span>
+                    <span class="text-slate-900 dark:text-white font-medium">{{ course.duration }}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500 dark:text-slate-400">Format:</span>
+                    <span class="text-brand-accent font-medium">{{ course.platform }}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500 dark:text-slate-400">Upcoming Batch:</span>
+                    <span class="text-slate-900 dark:text-white font-medium">{{ course.upcomingBatch }}</span>
+                  </div>
+                </div>
               </div>
-              <app-cms-link [path]="c.coursesSection?.enrollPath || '/courses'" [label]="c.coursesSection?.enrollLabel || 'Enroll Now'"
-                className="px-4 py-2 rounded-lg bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider hover:brightness-110 transition"></app-cms-link>
+
+              <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                <div *ngIf="showCoursePrice(course)">
+                  <span class="text-xs text-slate-500 dark:text-slate-400 block">Investment</span>
+                  <span *ngIf="course.showFree" class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-cinzel">FREE</span>
+                  <ng-container *ngIf="!course.showFree">
+                    <span class="text-xl font-extrabold text-brand-accent font-cinzel">৳{{ displayCoursePrice(course) | number }}</span>
+                    <span *ngIf="struckCoursePrice(course) as struck" class="text-xs line-through text-slate-400 dark:text-slate-500 ml-1">৳{{ struck | number }}</span>
+                  </ng-container>
+                </div>
+                <div *ngIf="!showCoursePrice(course)"></div>
+                <app-cms-link [path]="c.coursesSection?.enrollPath || '/courses'" [label]="c.coursesSection?.enrollLabel || 'Enroll Now'"
+                  className="px-4 py-2 rounded-lg bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider hover:brightness-110 transition"></app-cms-link>
+              </div>
             </div>
           </div>
         </div>
@@ -401,6 +408,30 @@ export class HomeComponent implements OnInit, OnDestroy {
   serviceCardImage(service: ServiceItem): string {
     if (service?.useYoutubeThumbnail && service.youtubeThumbnail) return service.youtubeThumbnail;
     return service?.image || '';
+  }
+
+  courseCardImage(course: CourseItem): string {
+    if (course?.useYoutubeThumbnail && course.youtubeThumbnail) return course.youtubeThumbnail;
+    return course?.image || '';
+  }
+
+  showCoursePrice(course: CourseItem): boolean {
+    return course.showPrice !== false || course.showFree === true;
+  }
+
+  displayCoursePrice(course: CourseItem): number {
+    const discount = Math.max(0, Number(course.discountPrice) || 0);
+    if (discount > 0) return discount;
+    return Math.max(0, Number(course.price) || 0);
+  }
+
+  struckCoursePrice(course: CourseItem): number | null {
+    const discount = Math.max(0, Number(course.discountPrice) || 0);
+    const price = Math.max(0, Number(course.price) || 0);
+    const original = Math.max(0, Number(course.originalPrice) || 0);
+    if (discount > 0 && price > discount) return price;
+    if (!discount && original > price && price > 0) return original;
+    return null;
   }
 
   scrollServices(direction: number, fromAuto = false): void {

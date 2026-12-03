@@ -6,7 +6,7 @@
     "deliveryMode": "Hybrid (Online + In-Person Workshops)",
     "level": "Intermediate to Advanced",
     "duration": "8 Weeks (32 Hours)",
-    "price": 25000,
+    "price": 35000,
     "currency": "BDT",
     "originalPrice": 35000,
     "rating": 4.9,
@@ -21,7 +21,17 @@
       "Accredited MMR Rise Certificate"
     ],
     "upcomingBatch": "Starting 15th December 2026",
-    "platform": "Both Online & Offline (Dhaka Hub)"
+    "platform": "Both Online & Offline (Dhaka Hub)",
+    "discountPrice": 25000,
+    "showPrice": true,
+    "showFree": true,
+    "image": "",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "id": "executive-leadership-accelerator",
@@ -30,10 +40,10 @@
     "deliveryMode": "Online Executive Cohort",
     "level": "Senior Leaders & C-Suite",
     "duration": "6 Weeks (Live Virtual Labs)",
-    "price": 40000,
+    "price": 65000,
     "currency": "BDT",
     "originalPrice": 55000,
-    "rating": 5.0,
+    "rating": 5,
     "reviewCount": 88,
     "instructor": "Mukhlesur Rahman, PMP, PgMP, PfMP, PCC, DTM",
     "shortDescription": "An intensive closed-door leadership lab for senior executives looking to master board-level influence, strategic agility, and visionary leadership.",
@@ -45,7 +55,17 @@
       "One 1-on-1 Private Coaching Session Included"
     ],
     "upcomingBatch": "Starting 5th January 2027",
-    "platform": "Online Virtual Executive Lab"
+    "platform": "Online Virtual Executive Lab",
+    "discountPrice": 40000,
+    "showPrice": true,
+    "showFree": false,
+    "image": "",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "id": "corporate-trainer-cert",
@@ -54,7 +74,7 @@
     "deliveryMode": "Offline Hands-on Immersion",
     "level": "All Levels",
     "duration": "3-Day Intensive Bootcamp",
-    "price": 30000,
+    "price": 42000,
     "currency": "BDT",
     "originalPrice": 42000,
     "rating": 4.8,
@@ -69,7 +89,17 @@
       "Corporate Certification & Empanelment Opportunities"
     ],
     "upcomingBatch": "Starting 22nd December 2026",
-    "platform": "Offline In-Person (Executive Convention Center, Dhaka)"
+    "platform": "Offline In-Person (Executive Convention Center, Dhaka)",
+    "discountPrice": 30000,
+    "showPrice": true,
+    "showFree": false,
+    "image": "",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "id": "organizational-culture-mastery",
@@ -78,7 +108,7 @@
     "deliveryMode": "Self-Paced Online + Weekly Q&A",
     "level": "HR Leaders & Team Managers",
     "duration": "4 Weeks Self-Paced",
-    "price": 15000,
+    "price": 22000,
     "currency": "BDT",
     "originalPrice": 22000,
     "rating": 4.9,
@@ -93,7 +123,16 @@
       "Verified Certificate of Completion"
     ],
     "upcomingBatch": "Immediate Lifetime Access",
-    "platform": "Online Learning Portal"
+    "platform": "Online Learning Portal",
+    "discountPrice": 15000,
+    "showPrice": true,
+    "showFree": false,
+    "image": "",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   }
 ]
-
