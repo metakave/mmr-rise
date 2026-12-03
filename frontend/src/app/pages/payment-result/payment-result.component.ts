@@ -88,7 +88,7 @@ import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
             <app-cms-link *ngIf="status !== 'success'" [path]="c.retryButton?.path || '/checkout'" [label]="c.retryButton?.label || 'Return to Checkout'"
                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-sm uppercase tracking-wider shadow-gold-glow hover:brightness-110 transition"></app-cms-link>
             <app-cms-link [path]="c.backButton?.path || '/coaching-sessions'" [label]="c.backButton?.label || 'Back to Coaching Store'"
-               className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition"></app-cms-link>
+               className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-sm transition shadow-blue-glow"></app-cms-link>
           </div>
 
         </div>

@@ -30,7 +30,7 @@ import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
             <app-cms-link [path]="c.hero?.whatsappButton?.path || 'https://wa.me/8801714113030'" [label]="c.hero?.whatsappButton?.label || 'WhatsApp +880 1714 113030'"
               className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider transition"></app-cms-link>
             <app-cms-link [path]="c.hero?.emailButton?.path || 'mailto:contact@mmrrise.com'" [label]="c.hero?.emailButton?.label || 'Email contact@mmrrise.com'"
-              className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold text-xs uppercase tracking-wider hover:bg-slate-200 dark:hover:bg-slate-700 transition"></app-cms-link>
+              className="px-5 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-xs uppercase tracking-wider transition shadow-blue-glow"></app-cms-link>
           </div>
         </div>
       </div>

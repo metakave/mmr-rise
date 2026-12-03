@@ -15,8 +15,10 @@ import { CmsLinkComponent } from '../cms-link/cms-link.component';
           <p *ngIf="block.text" class="text-lg text-slate-600 dark:text-slate-300">{{ block.text }}</p>
           <img *ngIf="block.image" [src]="block.image" [alt]="block.alt || block.title" class="max-w-sm rounded-2xl">
           <div class="flex flex-wrap gap-3">
-            <app-cms-link *ngFor="let button of block.buttons || []" [path]="button.path" [label]="button.label"
-              className="px-6 py-3 rounded-xl bg-brand-accent text-brand-dark font-bold text-xs uppercase tracking-wider"></app-cms-link>
+            <app-cms-link *ngFor="let button of block.buttons || []; let i = index" [path]="button.path" [label]="button.label"
+              [className]="i % 2 === 0
+                ? 'px-6 py-3 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider shadow-gold-glow'
+                : 'px-6 py-3 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-xs uppercase tracking-wider shadow-blue-glow'"></app-cms-link>
           </div>
         </div>
       </section>
@@ -54,8 +56,10 @@ import { CmsLinkComponent } from '../cms-link/cms-link.component';
           <h2 class="text-3xl font-extrabold text-slate-900 dark:text-white">{{ block.title }}</h2>
           <p class="text-slate-600 dark:text-slate-300">{{ block.text }}</p>
           <div class="flex flex-wrap justify-center gap-3">
-            <app-cms-link *ngFor="let button of block.buttons || []" [path]="button.path" [label]="button.label"
-              className="px-6 py-3 rounded-xl bg-brand-accent text-brand-dark font-bold text-xs uppercase tracking-wider"></app-cms-link>
+            <app-cms-link *ngFor="let button of block.buttons || []; let i = index" [path]="button.path" [label]="button.label"
+              [className]="i % 2 === 0
+                ? 'px-6 py-3 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider shadow-gold-glow'
+                : 'px-6 py-3 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-xs uppercase tracking-wider shadow-blue-glow'"></app-cms-link>
           </div>
         </div>
       </section>

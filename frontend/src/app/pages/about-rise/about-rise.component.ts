@@ -91,7 +91,7 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
               <app-cms-link [path]="c.why?.primaryButton?.path || '/booking'" [label]="c.why?.primaryButton?.label || 'Schedule An Enterprise Consultation'"
                 className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider hover:brightness-110 transition shadow-gold-glow"></app-cms-link>
               <app-cms-link [path]="c.why?.secondaryButton?.path || '/contact'" [label]="c.why?.secondaryButton?.label || 'Contact Our Corporate Desk'"
-                className="px-6 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-white font-semibold text-xs tracking-wide hover:bg-slate-300 dark:hover:bg-slate-700 transition"></app-cms-link>
+                className="px-6 py-3 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-xs tracking-wide transition shadow-blue-glow"></app-cms-link>
             </div>
           </div>
         </div>

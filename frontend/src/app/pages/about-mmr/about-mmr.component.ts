@@ -57,11 +57,11 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
                 </div>
               </div>
 
-              <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-3">
                 <app-cms-link [path]="c.primaryButton?.path || '/booking'" [label]="c.primaryButton?.label || 'Book Initial Discovery Call'"
                   className="w-full block text-center py-3 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider hover:brightness-110 transition shadow-gold-glow"></app-cms-link>
                 <app-cms-link [path]="c.secondaryButton?.path || contact.linkedin || 'https://www.linkedin.com/in/coachmmr'" [label]="c.secondaryButton?.label || 'Connect on LinkedIn →'"
-                  className="w-full block text-center py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs transition border border-slate-300 dark:border-slate-700"></app-cms-link>
+                  className="w-full block text-center py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-xs transition shadow-blue-glow"></app-cms-link>
               </div>
             </div>
 
@@ -172,9 +172,9 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
 
             <div class="flex gap-4 pt-4">
               <app-cms-link [path]="c.servicesButton?.path || '/services'" [label]="c.servicesButton?.label || 'Explore Consulting Services'"
-                className="px-6 py-3 rounded-xl bg-brand-dark dark:bg-slate-800 text-white font-semibold text-xs tracking-wider uppercase hover:bg-slate-800 dark:hover:bg-slate-700 transition"></app-cms-link>
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs tracking-wider uppercase hover:brightness-110 transition shadow-gold-glow"></app-cms-link>
               <app-cms-link [path]="c.coursesButton?.path || '/courses'" [label]="c.coursesButton?.label || 'View Courses & Workshops'"
-                className="px-6 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold text-xs tracking-wider uppercase hover:bg-slate-200 dark:hover:bg-slate-700 transition"></app-cms-link>
+                className="px-6 py-3 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-xs tracking-wider uppercase transition shadow-blue-glow"></app-cms-link>
             </div>
 
           </div>

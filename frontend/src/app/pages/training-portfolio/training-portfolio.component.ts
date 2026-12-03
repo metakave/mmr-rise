@@ -28,7 +28,7 @@ import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
             <app-cms-link [path]="c.hero?.primaryButton?.path || '/contact?interest=Training'" [label]="c.hero?.primaryButton?.label || 'Request a Training Proposal →'"
                className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider shadow-gold-glow hover:brightness-110 transition"></app-cms-link>
             <app-cms-link [path]="c.hero?.secondaryButton?.path || '/booking'" [label]="c.hero?.secondaryButton?.label || 'Book Needs Diagnostic Call'"
-               className="px-6 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold text-xs uppercase tracking-wider hover:bg-slate-200 dark:hover:bg-slate-700 transition"></app-cms-link>
+               className="px-6 py-3 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-xs uppercase tracking-wider transition shadow-blue-glow"></app-cms-link>
           </div>
         </div>
       </div>

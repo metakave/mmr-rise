@@ -143,7 +143,7 @@ export interface FAQEntry {
               <app-cms-link [path]="c.banner?.primaryButton?.path || '/contact'" [label]="c.banner?.primaryButton?.label || 'Send An Inquiry Form'"
                 className="px-6 py-3 rounded-xl bg-brand-accent text-brand-dark font-bold text-xs uppercase tracking-wider hover:opacity-90 transition shadow-lg inline-flex items-center gap-2"></app-cms-link>
               <app-cms-link [path]="c.banner?.secondaryButton?.path || 'mailto:contact@mmrrise.com'" [label]="c.banner?.secondaryButton?.label || 'contact@mmrrise.com'"
-                className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs tracking-wider transition border border-white/20 inline-flex items-center gap-2"></app-cms-link>
+                className="px-6 py-3 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-xs tracking-wider transition shadow-blue-glow inline-flex items-center gap-2"></app-cms-link>
             </div>
           </div>
         </div>

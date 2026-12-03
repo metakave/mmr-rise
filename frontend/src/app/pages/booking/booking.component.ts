@@ -107,18 +107,18 @@ interface DayOption {
           </div>
 
           <!-- Calendar Add & Download Buttons -->
-          <div class="space-y-3 pt-2">
+          <div class="flex flex-col gap-3 pt-2">
             <a *ngIf="confirmedBooking.googleCalendarUrl"
                [href]="confirmedBooking.googleCalendarUrl"
                target="_blank"
                rel="noopener noreferrer"
-               class="w-full py-4 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2">
+               class="w-full py-4 px-6 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-bold text-xs uppercase tracking-wider shadow-blue-glow hover:shadow-xl transition flex items-center justify-center gap-2">
               <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 002 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5z"/></svg>
               <span>Add to Google Calendar</span>
             </a>
 
             <a [href]="getIcsDownloadUrl(confirmedBooking.id)"
-               class="w-full py-3 px-6 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs transition border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-2">
+               class="w-full py-3 px-6 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight hover:brightness-110 text-brand-dark font-bold text-xs transition shadow-gold-glow flex items-center justify-center gap-2">
               <svg class="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               <span>Download .ICS Calendar File (Apple / Outlook)</span>
             </a>

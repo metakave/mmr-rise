@@ -103,11 +103,11 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
                 </div>
               </div>
 
-              <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-3">
                 <app-cms-link [path]="bookPath(s)" [label]="c.bookButton?.label || 'Book Initial Discovery Call'"
                    className="w-full block text-center py-3.5 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider hover:brightness-110 shadow-gold-glow transition"></app-cms-link>
                 <app-cms-link [path]="c.proposalButton?.path || '/contact'" [label]="c.proposalButton?.label || 'Request Custom Proposal / In-House Cohort'"
-                   className="w-full block text-center py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium text-xs transition"></app-cms-link>
+                   className="w-full block text-center py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-xs transition shadow-blue-glow mt-3"></app-cms-link>
               </div>
             </div>
 

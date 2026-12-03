@@ -40,7 +40,7 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
               <app-cms-link [path]="c.hero?.primaryButton?.path || '/booking'" [label]="c.hero?.primaryButton?.label || 'Book a 20-Minute Clarity Call'"
                  className="px-8 py-4 rounded-xl text-sm font-bold uppercase tracking-wider bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark shadow-gold-glow hover:brightness-110 transition active:scale-95 text-center"></app-cms-link>
               <app-cms-link [path]="c.hero?.secondaryButton?.path || '/services'" [label]="c.hero?.secondaryButton?.label || 'Explore Services'"
-                 className="px-8 py-4 rounded-xl text-sm font-semibold tracking-wide bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 transition active:scale-95 text-center"></app-cms-link>
+                 className="px-8 py-4 rounded-xl text-sm font-semibold tracking-wide bg-brand-blue hover:bg-brand-blueLight text-white transition active:scale-95 text-center shadow-blue-glow"></app-cms-link>
             </div>
 
             <div class="pt-6 border-t border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400 justify-center lg:justify-start">
@@ -190,7 +190,7 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
 
         <div class="mt-12 text-center">
           <app-cms-link [path]="c.servicesSection?.browsePath || '/services'" [label]="c.servicesSection?.browseLabel || 'Browse All Consulting Delivery Information & Frameworks →'"
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-brand-dark dark:bg-slate-800 text-white hover:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-sm transition"></app-cms-link>
+            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-sm transition shadow-blue-glow"></app-cms-link>
         </div>
       </div>
     </section>
@@ -297,7 +297,7 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
               <app-cms-link [path]="c.speakingSection?.primaryButton?.path || '/speaking'" [label]="c.speakingSection?.primaryButton?.label || 'View Keynote Topics & Speaker Kit'"
                 className="px-6 py-3 rounded-xl bg-brand-accent text-brand-dark font-bold text-xs uppercase tracking-wider hover:brightness-110 transition"></app-cms-link>
               <app-cms-link [path]="c.speakingSection?.secondaryButton?.path || '/media'" [label]="c.speakingSection?.secondaryButton?.label || 'Watch Video Speeches & Podcasts'"
-                className="px-6 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-white font-semibold text-xs tracking-wide hover:bg-slate-300 dark:hover:bg-slate-700 transition"></app-cms-link>
+                className="px-6 py-3 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-semibold text-xs tracking-wide transition shadow-blue-glow"></app-cms-link>
             </div>
           </div>
         </div>
