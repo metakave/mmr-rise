@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ApiService, ServiceItem, CourseItem, BlogPost } from '../../services/api.service';
@@ -135,55 +135,68 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
     <!-- CORE CONSULTING SERVICES OVERVIEW -->
     <section class="py-20 bg-white dark:bg-brand-dark transition-colors duration-200">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-3xl mx-auto mb-16 space-y-4">
+        <div class="max-w-3xl space-y-4 mb-10">
           <span class="text-xs font-bold uppercase tracking-widest text-brand-blue bg-blue-50 dark:bg-brand-blue/10 px-3 py-1 rounded-full border border-blue-200 dark:border-brand-blue/30">
             {{ c.servicesSection?.eyebrow || 'Three Integrated Service Lines • MMR Rise' }}
           </span>
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight font-cinzel">
-            {{ c.servicesSection?.title || 'Coaching, Training & Strategic Consulting' }}
-          </h2>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight font-cinzel">
+              {{ c.servicesSection?.title || 'Coaching, Training & Strategic Consulting' }}
+            </h2>
+            <app-cms-link [path]="c.servicesSection?.browsePath || '/services'" [label]="c.servicesSection?.viewAllLabel || 'View All →'"
+              className="text-xs font-bold uppercase tracking-wider text-brand-blue hover:text-brand-blueLight transition whitespace-nowrap"></app-cms-link>
+          </div>
           <p class="text-slate-600 dark:text-slate-300 text-base leading-relaxed">
             {{ c.servicesSection?.intro || 'Partnering with CXOs, rising managers, and HR leaders to build leadership that performs and earns trust.' }}
           </p>
         </div>
 
-        <!-- 5 Services Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <div *ngFor="let s of services"
-               class="bg-white dark:bg-slate-900/90 rounded-2xl p-7 border border-slate-200 dark:border-slate-800 shadow-executive hover:shadow-xl hover:border-brand-accent dark:hover:border-brand-accent transition duration-300 flex flex-col justify-between group">
-            <div>
-              <div class="flex items-center justify-between mb-4">
-                <span class="text-xs font-semibold px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 group-hover:bg-amber-50 group-hover:text-amber-800 transition">
-                  {{ s.badge }}
-                </span>
-                <span class="text-xs text-slate-400 font-medium">{{ s.duration }}</span>
-              </div>
+        <div class="relative" (mouseenter)="pauseServicesAutoScroll()" (mouseleave)="resumeServicesAutoScroll()">
+          <button type="button" (click)="scrollServices(-1)" aria-label="Previous services"
+            class="absolute left-1 md:-left-4 top-1/2 z-20 w-10 h-10 md:w-11 md:h-11 -mt-5 md:-mt-[22px] rounded-full border border-slate-300 dark:border-slate-600 bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 hover:border-brand-blue hover:text-brand-blue transition flex items-center justify-center shadow-md">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button type="button" (click)="scrollServices(1)" aria-label="Next services"
+            class="absolute right-1 md:-right-4 top-1/2 z-20 w-10 h-10 md:w-11 md:h-11 -mt-5 md:-mt-[22px] rounded-full border border-slate-300 dark:border-slate-600 bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 hover:border-brand-blue hover:text-brand-blue transition flex items-center justify-center shadow-md">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
 
-              <h3 class="text-xl font-bold text-slate-900 dark:text-white group-hover:text-brand-blue transition mb-2">
-                {{ s.title }}
-              </h3>
-              <p class="text-xs text-brand-blue font-medium mb-3">
-                {{ s.subtitle }}
-              </p>
-              <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3 mb-6">
-                {{ s.description }}
-              </p>
+          <div #servicesTrack class="flex gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 px-8 md:px-10 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div *ngFor="let s of services"
+                 class="service-card snap-start shrink-0 w-[min(100%,300px)] sm:w-[calc(50%-0.75rem)] lg:w-[calc((100%-3rem)/3)] bg-white dark:bg-slate-900/90 rounded-2xl p-7 border border-slate-200 dark:border-slate-800 shadow-executive hover:shadow-xl hover:border-brand-accent dark:hover:border-brand-accent transition duration-300 flex flex-col justify-between group">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 group-hover:bg-amber-50 group-hover:text-amber-800 transition">
+                    {{ s.badge }}
+                  </span>
+                  <span class="text-xs text-slate-400 font-medium">{{ s.duration }}</span>
+                </div>
 
-              <!-- Deliverable bullets preview -->
-              <div class="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-4 mb-6">
-                <div *ngFor="let d of s.deliverables.slice(0, 3)" class="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
-                  <span class="text-brand-accent font-bold mt-0.5">&#10003;</span>
-                  <span>{{ d }}</span>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white group-hover:text-brand-blue transition mb-2">
+                  {{ s.title }}
+                </h3>
+                <p class="text-xs text-brand-blue font-medium mb-3">
+                  {{ s.subtitle }}
+                </p>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3 mb-6">
+                  {{ s.description }}
+                </p>
+
+                <div class="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-4 mb-6">
+                  <div *ngFor="let d of s.deliverables.slice(0, 3)" class="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <span class="text-brand-accent font-bold mt-0.5">&#10003;</span>
+                    <span>{{ d }}</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <a [routerLink]="['/services']" [fragment]="s.id" class="text-xs font-bold text-slate-900 dark:text-slate-200 hover:text-brand-blue flex items-center gap-1">
-                {{ c.servicesSection?.viewLabel || 'View Full Delivery Scope →' }}
-              </a>
-              <app-cms-link [path]="c.servicesSection?.bookPath || '/booking'" [label]="c.servicesSection?.bookLabel || 'Book'"
-                className="text-xs px-3 py-1.5 rounded-lg bg-brand-dark dark:bg-slate-800 text-white hover:bg-brand-blue transition font-medium"></app-cms-link>
+              <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                <a [routerLink]="['/services']" [fragment]="s.id" class="text-xs font-bold text-slate-900 dark:text-slate-200 hover:text-brand-blue flex items-center gap-1">
+                  {{ c.servicesSection?.viewLabel || 'View Full Delivery Scope →' }}
+                </a>
+                <app-cms-link [path]="c.servicesSection?.bookPath || '/booking'" [label]="c.servicesSection?.bookLabel || 'Book'"
+                  className="text-xs px-3 py-1.5 rounded-lg bg-brand-dark dark:bg-slate-800 text-white hover:bg-brand-blue transition font-medium"></app-cms-link>
+              </div>
             </div>
           </div>
         </div>
@@ -322,11 +335,14 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
     <app-cms-blocks [blocks]="c.extraBlocks"></app-cms-blocks>
   `
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, OnDestroy {
+  @ViewChild('servicesTrack') servicesTrack?: ElementRef<HTMLDivElement>;
   services: ServiceItem[] = [];
   courses: CourseItem[] = [];
   blogs: BlogPost[] = [];
   c: any = {};
+  private servicesAutoTimer: ReturnType<typeof setInterval> | null = null;
+  private servicesResumeTimer: ReturnType<typeof setTimeout> | null = null;
   defaultBadges = ['ICF Certified Executive Coaching', 'PMI PMP, PgMP & PfMP Certified', '20+ Years Corporate Leadership'];
   defaultHighlights = [
     { label: 'Corporate Track', value: '20+ Years Leadership' },
@@ -360,7 +376,10 @@ export class HomeComponent implements OnInit {
       if (page) this.c = page;
     });
     this.api.getServices().subscribe({
-      next: (data) => this.services = data,
+      next: (data) => {
+        this.services = data;
+        setTimeout(() => this.resumeServicesAutoScroll(), 50);
+      },
       error: (err) => console.error(err)
     });
 
@@ -369,6 +388,44 @@ export class HomeComponent implements OnInit {
       error: (err) => console.error(err)
     });
     this.api.getBlogs().subscribe((posts) => this.blogs = posts.slice(0, 3));
+  }
+
+  ngOnDestroy(): void {
+    this.pauseServicesAutoScroll();
+    if (this.servicesResumeTimer) clearTimeout(this.servicesResumeTimer);
+  }
+
+  scrollServices(direction: number, fromAuto = false): void {
+    const track = this.servicesTrack?.nativeElement;
+    if (!track) return;
+    const card = track.querySelector('.service-card') as HTMLElement | null;
+    const step = card ? card.offsetWidth + 24 : Math.max(track.clientWidth * 0.8, 280);
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    if (direction > 0 && track.scrollLeft >= maxScroll - 8) {
+      track.scrollTo({ left: 0, behavior: 'smooth' });
+    } else if (direction < 0 && track.scrollLeft <= 8) {
+      track.scrollTo({ left: maxScroll, behavior: 'smooth' });
+    } else {
+      track.scrollBy({ left: direction * step, behavior: 'smooth' });
+    }
+    if (!fromAuto) {
+      this.pauseServicesAutoScroll();
+      if (this.servicesResumeTimer) clearTimeout(this.servicesResumeTimer);
+      this.servicesResumeTimer = setTimeout(() => this.resumeServicesAutoScroll(), 8000);
+    }
+  }
+
+  pauseServicesAutoScroll(): void {
+    if (this.servicesAutoTimer) {
+      clearInterval(this.servicesAutoTimer);
+      this.servicesAutoTimer = null;
+    }
+  }
+
+  resumeServicesAutoScroll(): void {
+    this.pauseServicesAutoScroll();
+    if (this.services.length < 2) return;
+    this.servicesAutoTimer = setInterval(() => this.scrollServices(1, true), 4000);
   }
 }
 
