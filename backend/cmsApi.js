@@ -14,6 +14,7 @@ import {
 const COLLECTIONS = {
   services: { file: 'services.json', kind: 'list' },
   courses: { file: 'courses.json', kind: 'list' },
+  'course-categories': { file: 'course-categories.json', kind: 'list' },
   faqs: { file: 'faqs.json', kind: 'list' },
   media: { file: 'media.json', kind: 'list' },
   speaking: { file: 'speaking.json', kind: 'list' },
@@ -393,6 +394,13 @@ export function registerCms(app, dataDir) {
     if (req.params.name === 'blogs') stored = normalizeBlogs(items);
     if (req.params.name === 'services') stored = normalizeServices(items);
     if (req.params.name === 'courses') stored = normalizeCourses(items);
+    if (req.params.name === 'course-categories') {
+      stored = (Array.isArray(items) ? items : [])
+        .map((item) => (typeof item === 'string' ? item : item?.name || item?.title || ''))
+        .map((name) => String(name || '').trim())
+        .filter(Boolean)
+        .filter((name, index, all) => all.findIndex((entry) => entry.toLowerCase() === name.toLowerCase()) === index);
+    }
     writeJson(dataDir, meta.file, stored);
     res.json({ name: req.params.name, items: stored });
   });

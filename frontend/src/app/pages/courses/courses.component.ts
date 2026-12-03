@@ -28,8 +28,37 @@ import { SiteContentService } from '../../services/site-content.service';
 
     <section class="py-16 bg-white dark:bg-brand-dark min-h-screen transition-colors duration-200">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-wrap items-center justify-between gap-4 mb-12 pb-6 border-b border-slate-200 dark:border-slate-800">
-          <div class="inline-flex p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 space-x-1 text-xs font-semibold">
+        <div class="flex flex-col gap-4 mb-12 pb-6 border-b border-slate-200 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="inline-flex flex-wrap p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 gap-1 text-xs font-semibold">
+              <button (click)="categoryFilter = 'all'"
+                      [class.bg-white]="categoryFilter === 'all'"
+                      [class.dark:bg-slate-700]="categoryFilter === 'all'"
+                      [class.shadow-sm]="categoryFilter === 'all'"
+                      [class.text-slate-900]="categoryFilter === 'all'"
+                      [class.dark:text-white]="categoryFilter === 'all'"
+                      [class.text-slate-600]="categoryFilter !== 'all'"
+                      [class.dark:text-slate-400]="categoryFilter !== 'all'"
+                      class="px-4 py-2 rounded-lg transition">
+                All Categories
+              </button>
+              <button *ngFor="let cat of courseCategories" (click)="categoryFilter = cat"
+                      [class.bg-white]="categoryFilter === cat"
+                      [class.dark:bg-slate-700]="categoryFilter === cat"
+                      [class.shadow-sm]="categoryFilter === cat"
+                      [class.text-slate-900]="categoryFilter === cat"
+                      [class.dark:text-white]="categoryFilter === cat"
+                      [class.text-slate-600]="categoryFilter !== cat"
+                      [class.dark:text-slate-400]="categoryFilter !== cat"
+                      class="px-4 py-2 rounded-lg transition">
+                {{ cat }}
+              </button>
+            </div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+              Showing <strong class="text-slate-800 dark:text-slate-200">{{ filteredCourses.length }}</strong> professional programs
+            </div>
+          </div>
+          <div class="inline-flex flex-wrap p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 gap-1 text-xs font-semibold self-start">
             <button (click)="filterMode = 'all'"
                     [class.bg-white]="filterMode === 'all'"
                     [class.dark:bg-slate-700]="filterMode === 'all'"
@@ -39,7 +68,7 @@ import { SiteContentService } from '../../services/site-content.service';
                     [class.text-slate-600]="filterMode !== 'all'"
                     [class.dark:text-slate-400]="filterMode !== 'all'"
                     class="px-4 py-2 rounded-lg transition">
-              All Programs ({{ courses.length }})
+              All Formats ({{ courses.length }})
             </button>
             <button (click)="filterMode = 'online'"
                     [class.bg-white]="filterMode === 'online'"
@@ -64,82 +93,85 @@ import { SiteContentService } from '../../services/site-content.service';
               Offline / In-Person (Dhaka)
             </button>
           </div>
-
-          <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            Showing <strong class="text-slate-800 dark:text-slate-200">{{ filteredCourses.length }}</strong> professional programs
-          </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div *ngFor="let course of filteredCourses"
-               #courseBlock [attr.data-course-id]="course.id"
-               class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-executive overflow-hidden flex flex-col justify-between hover:border-brand-accent/70 transition duration-300">
+        <div class="space-y-10">
+          <div *ngFor="let group of groupedCourses" class="space-y-4">
+            <h2 *ngIf="categoryFilter === 'all'" class="text-lg font-extrabold text-slate-900 dark:text-white font-cinzel">
+              {{ group.name }} <span class="text-sm font-semibold text-slate-400">({{ group.courses.length }})</span>
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div *ngFor="let course of group.courses"
+                   #courseBlock [attr.data-course-id]="course.id"
+                   class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-executive overflow-hidden flex flex-col justify-between hover:border-brand-accent/70 transition duration-300">
 
-            <div *ngIf="youtubeEmbed(course) as embed" class="relative w-full aspect-video bg-slate-900">
-              <iframe [src]="embed" [title]="course.title + ' video'"
-                class="absolute inset-0 w-full h-full border-0"
-                loading="lazy"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerpolicy="strict-origin-when-cross-origin"
-                allowfullscreen></iframe>
-            </div>
-            <img *ngIf="!youtubeEmbed(course) && courseCardImage(course)" [src]="courseCardImage(course)" [alt]="course.title" class="w-full h-48 object-cover">
-
-            <div class="p-8 flex flex-col justify-between flex-1">
-              <div>
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                  <span class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-brand-blue border border-blue-200 dark:border-blue-700/50">
-                    {{ course.category }}
-                  </span>
-                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full"
-                        [ngClass]="course.deliveryMode.includes('Offline') ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300' : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'">
-                    {{ course.deliveryMode }}
-                  </span>
+                <div *ngIf="youtubeEmbed(course) as embed" class="relative w-full aspect-video bg-slate-900">
+                  <iframe [src]="embed" [title]="course.title + ' video'"
+                    class="absolute inset-0 w-full h-full border-0"
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allowfullscreen></iframe>
                 </div>
+                <img *ngIf="!youtubeEmbed(course) && courseCardImage(course)" [src]="courseCardImage(course)" [alt]="course.title" class="w-full h-48 object-cover">
 
-                <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2 font-cinzel">{{ course.title }}</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 font-medium">Instructor: <strong class="text-slate-700 dark:text-slate-300">{{ course.instructor }}</strong> &bull; Level: {{ course.level }}</p>
-
-                <p class="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
-                  {{ course.shortDescription }}
-                </p>
-
-                <div class="space-y-2 mb-6 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60">
-                  <div class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-2">Curriculum Highlights:</div>
-                  <div *ngFor="let f of course.features" class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
-                    <span class="text-emerald-600 dark:text-emerald-400 font-bold">&#10003;</span>
-                    <span>{{ f }}</span>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-4 text-xs py-3 border-t border-b border-slate-100 dark:border-slate-800 mb-6">
+                <div class="p-8 flex flex-col justify-between flex-1">
                   <div>
-                    <span class="text-slate-500 dark:text-slate-400 block">Duration</span>
-                    <span class="font-bold text-slate-800 dark:text-slate-200">{{ course.duration }}</span>
-                  </div>
-                  <div>
-                    <span class="text-slate-500 dark:text-slate-400 block">Batch Timing</span>
-                    <span class="font-bold text-brand-blue">{{ course.upcomingBatch }}</span>
-                  </div>
-                </div>
-              </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                      <span class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-brand-blue border border-blue-200 dark:border-blue-700/50">
+                        {{ course.category }}
+                      </span>
+                      <span class="text-xs font-semibold px-2.5 py-1 rounded-full"
+                            [ngClass]="course.deliveryMode.includes('Offline') ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300' : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'">
+                        {{ course.deliveryMode }}
+                      </span>
+                    </div>
 
-              <div class="flex items-center justify-between pt-2 gap-3">
-                <div *ngIf="showCoursePrice(course)">
-                  <span class="text-xs text-slate-500 dark:text-slate-400 block">Total Investment</span>
-                  <div class="flex items-baseline gap-2 flex-wrap">
-                    <span *ngIf="course.showFree" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 font-cinzel">FREE</span>
-                    <ng-container *ngIf="!course.showFree">
-                      <span class="text-2xl font-extrabold text-slate-900 dark:text-white font-cinzel">৳{{ displayCoursePrice(course) | number }}</span>
-                      <span *ngIf="struckCoursePrice(course) as struck" class="text-sm line-through text-slate-400 dark:text-slate-500">৳{{ struck | number }}</span>
-                    </ng-container>
+                    <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2 font-cinzel">{{ course.title }}</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 font-medium">Instructor: <strong class="text-slate-700 dark:text-slate-300">{{ course.instructor }}</strong> &bull; Level: {{ course.level }}</p>
+
+                    <p class="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
+                      {{ course.shortDescription }}
+                    </p>
+
+                    <div class="space-y-2 mb-6 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60">
+                      <div class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-2">Curriculum Highlights:</div>
+                      <div *ngFor="let f of course.features" class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
+                        <span class="text-emerald-600 dark:text-emerald-400 font-bold">&#10003;</span>
+                        <span>{{ f }}</span>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 text-xs py-3 border-t border-b border-slate-100 dark:border-slate-800 mb-6">
+                      <div>
+                        <span class="text-slate-500 dark:text-slate-400 block">Duration</span>
+                        <span class="font-bold text-slate-800 dark:text-slate-200">{{ course.duration }}</span>
+                      </div>
+                      <div>
+                        <span class="text-slate-500 dark:text-slate-400 block">Batch Timing</span>
+                        <span class="font-bold text-brand-blue">{{ course.upcomingBatch }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between pt-2 gap-3">
+                    <div *ngIf="showCoursePrice(course)">
+                      <span class="text-xs text-slate-500 dark:text-slate-400 block">Total Investment</span>
+                      <div class="flex items-baseline gap-2 flex-wrap">
+                        <span *ngIf="course.showFree" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 font-cinzel">FREE</span>
+                        <ng-container *ngIf="!course.showFree">
+                          <span class="text-2xl font-extrabold text-slate-900 dark:text-white font-cinzel">৳{{ displayCoursePrice(course) | number }}</span>
+                          <span *ngIf="struckCoursePrice(course) as struck" class="text-sm line-through text-slate-400 dark:text-slate-500">৳{{ struck | number }}</span>
+                        </ng-container>
+                      </div>
+                    </div>
+                    <div *ngIf="!showCoursePrice(course)"></div>
+                    <button (click)="openEnrollModal(course)"
+                            class="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-extrabold text-xs uppercase tracking-wider shadow-gold-glow hover:brightness-110 transition active:scale-95">
+                      {{ c.enrollButton || 'Enroll / Reserve Seat' }}
+                    </button>
                   </div>
                 </div>
-                <div *ngIf="!showCoursePrice(course)"></div>
-                <button (click)="openEnrollModal(course)"
-                        class="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-extrabold text-xs uppercase tracking-wider shadow-gold-glow hover:brightness-110 transition active:scale-95">
-                  {{ c.enrollButton || 'Enroll / Reserve Seat' }}
-                </button>
               </div>
             </div>
           </div>
@@ -224,6 +256,7 @@ export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
   courses: CourseItem[] = [];
   c: any = {};
   filterMode: 'all' | 'online' | 'offline' = 'all';
+  categoryFilter = 'all';
   selectedCourse: CourseItem | null = null;
   enrolling = false;
   enrollmentSuccess = false;
@@ -268,15 +301,36 @@ export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
     this.blocksSub?.unsubscribe();
   }
 
+  get courseCategories(): string[] {
+    return [...new Set(this.courses.map((course) => String(course.category || '').trim()).filter(Boolean))];
+  }
+
   get filteredCourses(): CourseItem[] {
-    if (this.filterMode === 'all') return this.courses;
+    let list = this.courses;
+    if (this.categoryFilter !== 'all') {
+      list = list.filter((course) => course.category === this.categoryFilter);
+    }
     if (this.filterMode === 'online') {
-      return this.courses.filter(c => c.deliveryMode.toLowerCase().includes('online') || c.platform.toLowerCase().includes('online'));
+      list = list.filter((course) => course.deliveryMode.toLowerCase().includes('online') || course.platform.toLowerCase().includes('online'));
+    } else if (this.filterMode === 'offline') {
+      list = list.filter((course) => course.deliveryMode.toLowerCase().includes('offline') || course.platform.toLowerCase().includes('offline') || course.platform.toLowerCase().includes('dhaka'));
     }
-    if (this.filterMode === 'offline') {
-      return this.courses.filter(c => c.deliveryMode.toLowerCase().includes('offline') || c.platform.toLowerCase().includes('offline') || c.platform.toLowerCase().includes('dhaka'));
+    return list;
+  }
+
+  get groupedCourses(): { name: string; courses: CourseItem[] }[] {
+    const list = this.filteredCourses;
+    if (this.categoryFilter !== 'all') {
+      return [{ name: this.categoryFilter, courses: list }];
     }
-    return this.courses;
+    const order = this.courseCategories;
+    const groups = order.map((name) => ({
+      name,
+      courses: list.filter((course) => course.category === name)
+    })).filter((group) => group.courses.length);
+    const uncategorized = list.filter((course) => !String(course.category || '').trim());
+    if (uncategorized.length) groups.push({ name: 'Uncategorized', courses: uncategorized });
+    return groups;
   }
 
   courseCardImage(course: CourseItem): string {

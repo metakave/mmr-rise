@@ -13,7 +13,8 @@ const state = {
   busy: false,
   password: '',
   scrollToEnd: false,
-  openEditors: new Set()
+  openEditors: new Set(),
+  courseCategories: []
 };
 
 function removeButton(label, target, index, message, className = 'btn danger small') {
@@ -153,6 +154,9 @@ async function hydrateDraft() {
   } else if (state.view === 'collection') {
     const raw = clone(await ensureCollection(state.collection));
     state.draft = Array.isArray(raw) ? { items: raw } : raw;
+    if (state.collection === 'courses') {
+      state.courseCategories = normalizeCourseCategoryList(await ensureCollection('course-categories'));
+    }
   } else if (state.view === 'inbox') {
     const box = await api(`/api/cms/inbox/${state.inbox}`);
     state.inboxItems = box.items || [];
@@ -482,7 +486,85 @@ function courseFields(item, index) {
   delete rest.showPrice;
   delete rest.showFree;
   delete rest.currency;
+  delete rest.category;
   return editorHtml(rest, `items.${index}`, String(index));
+}
+
+function normalizeCourseCategoryList(items) {
+  return (Array.isArray(items) ? items : [])
+    .map((item) => (typeof item === 'string' ? item : item?.name || item?.title || ''))
+    .map((name) => String(name || '').trim())
+    .filter(Boolean);
+}
+
+function courseCategorySelect(index, selected) {
+  const categories = normalizeCourseCategoryList(state.courseCategories);
+  const current = String(selected || '').trim();
+  const options = [...categories];
+  if (current && !options.some((name) => name.toLowerCase() === current.toLowerCase())) {
+    options.unshift(current);
+  }
+  const optionHtml = [
+    `<option value="">Select category</option>`,
+    ...options.map((name) => `<option value="${esc(name)}" ${name === current ? 'selected' : ''}>${esc(name)}</option>`)
+  ].join('');
+  return `<label>Category
+    <span class="muted">Create categories at the top of this page, then select one here.</span>
+    <select class="field" data-path="items.${index}.category">${optionHtml}</select>
+  </label>`;
+}
+
+function courseCategoryManager() {
+  const categories = normalizeCourseCategoryList(state.courseCategories);
+  const rows = categories.map((name, index) => `<div class="row" style="align-items:center">
+    <input class="field" data-course-category-name="${index}" value="${esc(name)}" placeholder="Category name">
+    <button type="button" class="btn danger small" data-action="remove-course-category" data-index="${index}" data-confirm-message="Remove this category from the list? Courses already using it keep the old value until you change them." data-confirm-label="Remove category">Remove</button>
+  </div>`).join('');
+  return `<div class="card stack" style="padding:12px;margin-bottom:12px">
+    <strong>Course categories</strong>
+    <p class="muted">Add the categories you need, then pick one on each course. List view is grouped by these categories.</p>
+    <div class="stack">${rows || '<p class="note">No categories yet. Click Add category.</p>'}</div>
+    <div class="row">
+      <button type="button" class="btn ghost small" data-action="add-course-category">Add category</button>
+    </div>
+  </div>`;
+}
+
+function courseCardHtml(item, index) {
+  const published = item.published !== false;
+  const views = Math.max(0, Math.floor(Number(item.views) || 0));
+  const priceLabel = courseListPriceLabel(item);
+  return `<div class="card blog-card">
+    <div class="blog-list-row course-list-row">
+      <div class="blog-list-main">
+        <strong>${esc(item.title || 'Untitled')}</strong>
+        <span class="muted">${esc(item.category || 'Uncategorized')}${item.id ? ` · #${esc(item.id)}` : ''}</span>
+      </div>
+      <div class="course-list-price" title="Course price on the website">${esc(priceLabel)}</div>
+      <label class="blog-toggle" title="Published courses appear on the website">
+        <input type="checkbox" data-path="items.${index}.published" data-course-published="${index}" ${published ? 'checked' : ''}>
+        <span>${published ? 'Published' : 'Unpublished'}</span>
+      </label>
+      <div class="blog-views" title="Times this course was viewed on the website">${views} view${views === 1 ? '' : 's'}</div>
+    </div>
+    <details data-open-key="course-${index}" ${state.openEditors.has(`course-${index}`) ? 'open' : ''}>
+      <summary>Edit course</summary>
+      <div class="stack" style="margin-top:10px">
+        <div class="blog-form-meta">
+          <label class="blog-toggle">
+            <input type="checkbox" data-path="items.${index}.published" data-course-published="${index}" ${published ? 'checked' : ''}>
+            <span>Published on website</span>
+          </label>
+          <div class="muted">Total views: <strong>${views}</strong> (updates when a visitor views this course on the website)</div>
+        </div>
+        ${courseCategorySelect(index, item.category)}
+        ${coursePriceInputs(index, item)}
+        ${courseMediaInputs(index, item)}
+        ${courseFields(item, index)}
+        ${removeButton('Remove record', 'items', index, 'Remove this course? Click Save afterwards to update the website.')}
+      </div>
+    </details>
+  </div>`;
 }
 
 function youtubeMediaInputs(index, item, kind) {
@@ -680,47 +762,35 @@ function courseListPriceLabel(item) {
 
 function coursesCollectionEditor() {
   const list = Array.isArray(state.draft?.items) ? state.draft.items : [];
-  const cards = list.map((item, index) => {
-    const published = item.published !== false;
-    const views = Math.max(0, Math.floor(Number(item.views) || 0));
-    const priceLabel = courseListPriceLabel(item);
-    return `<div class="card blog-card">
-      <div class="blog-list-row course-list-row">
-        <div class="blog-list-main">
-          <strong>${esc(item.title || 'Untitled')}</strong>
-          <span class="muted">${esc(item.category || '')}${item.id ? ` · #${esc(item.id)}` : ''}</span>
-        </div>
-        <div class="course-list-price" title="Course price on the website">${esc(priceLabel)}</div>
-        <label class="blog-toggle" title="Published courses appear on the website">
-          <input type="checkbox" data-path="items.${index}.published" data-course-published="${index}" ${published ? 'checked' : ''}>
-          <span>${published ? 'Published' : 'Unpublished'}</span>
-        </label>
-        <div class="blog-views" title="Times this course was viewed on the website">${views} view${views === 1 ? '' : 's'}</div>
-      </div>
-      <details data-open-key="course-${index}" ${state.openEditors.has(`course-${index}`) ? 'open' : ''}>
-        <summary>Edit course</summary>
-        <div class="stack" style="margin-top:10px">
-          <div class="blog-form-meta">
-            <label class="blog-toggle">
-              <input type="checkbox" data-path="items.${index}.published" data-course-published="${index}" ${published ? 'checked' : ''}>
-              <span>Published on website</span>
-            </label>
-            <div class="muted">Total views: <strong>${views}</strong> (updates when a visitor views this course on the website)</div>
-          </div>
-          ${coursePriceInputs(index, item)}
-          ${courseMediaInputs(index, item)}
-          ${courseFields(item, index)}
-          ${removeButton('Remove record', 'items', index, 'Remove this course? Click Save afterwards to update the website.')}
-        </div>
-      </details>
+  const indexed = list.map((item, index) => ({ item, index }));
+  const categories = normalizeCourseCategoryList(state.courseCategories);
+  const groupKeys = [...categories];
+  indexed.forEach(({ item }) => {
+    const name = String(item.category || '').trim();
+    if (name && !groupKeys.some((entry) => entry.toLowerCase() === name.toLowerCase())) {
+      groupKeys.push(name);
+    }
+  });
+  if (indexed.some(({ item }) => !String(item.category || '').trim())) {
+    groupKeys.push('Uncategorized');
+  }
+  const groups = groupKeys.map((key) => {
+    const rows = key === 'Uncategorized'
+      ? indexed.filter(({ item }) => !String(item.category || '').trim())
+      : indexed.filter(({ item }) => String(item.category || '').trim() === key);
+    if (!rows.length) return '';
+    return `<div class="course-category-group">
+      <h3 class="course-category-heading">${esc(key)} <span class="muted">(${rows.length})</span></h3>
+      <div class="stack">${rows.map(({ item, index }) => courseCardHtml(item, index)).join('')}</div>
     </div>`;
   }).join('');
-  return `${toolbar('Courses', 'Publish toggles website visibility. Set price, FREE, and discount price. Paste a YouTube link and optionally extract a thumbnail for course cards. Save, then refresh the website.')}
+  return `${toolbar('Courses', 'Create categories, select one on each course, and manage publish/price/YouTube. List view is grouped by category. Save, then refresh the website.')}
+    ${courseCategoryManager()}
     <div class="row" style="margin-bottom:12px">
       <button class="btn accent" data-action="save-collection">Save Courses</button>
       <button class="btn ghost" data-action="add-collection-item">Add record</button>
     </div>
-    <div class="stack">${cards || '<p class="note">No courses yet. Click Add record.</p>'}</div>`;
+    <div class="stack">${groups || '<p class="note">No courses yet. Click Add record.</p>'}</div>`;
 }
 
 function collectionEditor() {
@@ -836,6 +906,14 @@ function readInputs(scope) {
   });
 }
 
+function readCourseCategories(scope) {
+  const names = [...scope.querySelectorAll('[data-course-category-name]')]
+    .sort((a, b) => Number(a.dataset.courseCategoryName) - Number(b.dataset.courseCategoryName))
+    .map((input) => String(input.value || '').trim())
+    .filter(Boolean);
+  state.courseCategories = names;
+}
+
 function moveItem(list, index, direction) {
   const next = index + direction;
   if (!list || next < 0 || next >= list.length) return;
@@ -933,8 +1011,9 @@ document.addEventListener('click', async (event) => {
   if (!node || !state.bundle) return;
   if (node.tagName === 'FORM') return;
   const action = node.dataset.action;
-  if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down', 'extract-youtube-thumb'].includes(action)) {
+  if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down', 'extract-youtube-thumb', 'add-course-category', 'remove-course-category'].includes(action)) {
     readInputs(document);
+    if (state.collection === 'courses') readCourseCategories(document);
   }
   try {
     if (action === 'nav') {
@@ -946,6 +1025,9 @@ document.addEventListener('click', async (event) => {
         state.view = 'collection';
         const raw = clone(await ensureCollection(state.collection));
         state.draft = Array.isArray(raw) ? { items: raw } : raw;
+        if (state.collection === 'courses') {
+          state.courseCategories = normalizeCourseCategoryList(clone(await ensureCollection('course-categories')));
+        }
       } else if (view === 'images') {
         state.view = 'images';
         state.media = await api('/api/cms/media');
@@ -986,6 +1068,15 @@ document.addEventListener('click', async (event) => {
     }
     if (action === 'save-collection') {
       const items = Array.isArray(state.draft?.items) ? state.draft.items : state.draft;
+      if (state.collection === 'courses') {
+        const savedCategories = await api('/api/cms/collections/course-categories', {
+          method: 'PUT',
+          body: JSON.stringify({ items: normalizeCourseCategoryList(state.courseCategories) })
+        });
+        state.courseCategories = normalizeCourseCategoryList(savedCategories.items);
+        if (!state.bundle.collections) state.bundle.collections = {};
+        state.bundle.collections['course-categories'] = clone(state.courseCategories);
+      }
       const saved = await api(`/api/cms/collections/${state.collection}`, {
         method: 'PUT',
         body: JSON.stringify({ items })
@@ -993,7 +1084,23 @@ document.addEventListener('click', async (event) => {
       if (!state.bundle.collections) state.bundle.collections = {};
       state.bundle.collections[state.collection] = saved.items;
       state.draft = Array.isArray(saved.items) ? { items: clone(saved.items) } : clone(saved.items);
-      state.notice = 'Catalog saved.';
+      state.notice = state.collection === 'courses' ? 'Courses and categories saved.' : 'Catalog saved.';
+    }
+    if (action === 'add-course-category') {
+      state.courseCategories = normalizeCourseCategoryList(state.courseCategories);
+      state.courseCategories.push('New category');
+      state.notice = 'Category added. Rename it, assign it on courses, then click Save Courses.';
+      state.scrollToEnd = false;
+    }
+    if (action === 'remove-course-category') {
+      const message = node.dataset.confirmMessage || 'Remove this category?';
+      const label = node.dataset.confirmLabel || 'Remove';
+      const ok = await confirmRemove(message, label);
+      if (!ok) return;
+      const index = Number(node.dataset.index);
+      state.courseCategories = normalizeCourseCategoryList(state.courseCategories);
+      state.courseCategories.splice(index, 1);
+      state.notice = 'Category removed from the list. Click Save Courses to keep the change.';
     }
     if (action === 'open-page') {
       state.pageSlug = node.dataset.slug;

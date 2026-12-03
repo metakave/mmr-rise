@@ -182,6 +182,13 @@ code { font-size: 12px; background: #eef3f9; padding: 1px 6px; border-radius: 6p
   padding: 6px 10px;
   white-space: nowrap;
 }
+.course-category-group { margin-bottom: 8px; }
+.course-category-heading {
+  margin: 8px 0 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+}
 .blog-form-meta {
   display: flex;
   flex-wrap: wrap;
