@@ -34,6 +34,7 @@ export interface BlogPost {
   image: string;
   content: string;
   published?: boolean;
+  views?: number;
 }
 
 export interface CourseItem {
@@ -286,6 +287,12 @@ export class ApiService {
   getBlogs(): Observable<BlogPost[]> {
     return this.http.get<BlogPost[]>(`${this.apiUrl}/blogs`).pipe(
       catchError(() => of([]))
+    );
+  }
+
+  trackBlogView(slug: string): Observable<{ slug: string; views: number }> {
+    return this.http.post<{ slug: string; views: number }>(`${this.apiUrl}/blogs/${encodeURIComponent(slug)}/view`, {}).pipe(
+      catchError(() => of({ slug, views: 0 }))
     );
   }
 

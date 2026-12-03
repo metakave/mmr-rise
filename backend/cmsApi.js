@@ -126,7 +126,8 @@ function normalizeBlogs(items) {
       excerpt: String(source.excerpt || ''),
       image: String(source.image || ''),
       content: String(source.content || ''),
-      published: source.published !== false
+      published: source.published !== false,
+      views: Math.max(0, Math.floor(Number(source.views) || 0))
     };
   });
 }
@@ -137,13 +138,23 @@ export function registerCms(app, dataDir) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 
   app.use('/uploads', express.static(uploadsDir, { maxAge: '7d', index: false }));
-  app.use('/cms', express.static(cmsDir, { index: 'index.html', maxAge: '5m' }));
+  app.use('/cms', express.static(cmsDir, { index: 'index.html', maxAge: 0, etag: true, lastModified: true }));
 
   app.get('/api/blogs', (req, res) => {
     const posts = readJson(dataDir, 'blogs.json', [])
       .filter((post) => post && post.published !== false)
       .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     res.json(posts);
+  });
+
+  app.post('/api/blogs/:slug/view', (req, res) => {
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    const posts = readJson(dataDir, 'blogs.json', []);
+    const post = posts.find((item) => item && item.slug === slug && item.published !== false);
+    if (!post) return res.status(404).json({ error: 'Post not found.' });
+    post.views = Math.max(0, Math.floor(Number(post.views) || 0)) + 1;
+    writeJson(dataDir, 'blogs.json', posts);
+    res.json({ slug: post.slug, views: post.views });
   });
 
   app.get('/api/site', (req, res) => {
@@ -175,16 +186,12 @@ export function registerCms(app, dataDir) {
 
   app.get('/api/cms/bundle', requireAuth, (req, res) => {
     const state = fullState(dataDir);
-    const collections = {};
-    for (const [name, meta] of Object.entries(COLLECTIONS)) {
-      collections[name] = readJson(dataDir, meta.file, meta.kind === 'list' ? [] : {});
-    }
     res.json({
       revision: state.revision,
       site: state.site,
       menus: state.menus,
       pages: state.pages,
-      collections,
+      collections: {},
       publicSiteUrl: process.env.PUBLIC_SITE_URL || 'http://localhost:4200',
       usingDefaultPassword: !process.env.CMS_PASSWORD
     });
@@ -220,8 +227,16 @@ export function registerCms(app, dataDir) {
   app.post('/api/cms/pages', requireAuth, (req, res) => {
     const slug = String(req.body?.slug || '').trim().toLowerCase();
     if (!safeSlug(slug)) return res.status(400).json({ error: 'Use a short lowercase slug, such as leadership-notes.' });
-    if (fullState(dataDir).pages[slug]) return res.status(409).json({ error: 'A page with that address already exists.' });
-    const title = String(req.body?.title || 'New page').trim();
+    const reserved = new Set([
+      'api', 'cms', 'uploads', 'blog', 'booking', 'checkout', 'payment', 'courses', 'services',
+      'speaking', 'media', 'contact', 'faq', 'about-mmr', 'about-rise', 'techrise',
+      'coaching-sessions', 'training-portfolio', 'home'
+    ]);
+    if (reserved.has(slug) || fullState(dataDir).pages[slug]) {
+      return res.status(409).json({ error: 'A page with that address already exists.' });
+    }
+    const title = String(req.body?.title || '').trim();
+    if (!title) return res.status(400).json({ error: 'Enter a page title.' });
     const page = {
       builtin: false,
       layout: 'blocks',

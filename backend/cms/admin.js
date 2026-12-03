@@ -15,8 +15,50 @@ const state = {
   scrollToEnd: false
 };
 
-function confirmRemove(message) {
-  return window.confirm(message || 'Remove this item? You still need to click Save for the website to update.');
+function removeButton(label, target, index, message, className = 'btn danger small') {
+  return `<button type="button" class="${className}" data-action="remove" data-target="${esc(target)}" data-index="${index}" data-confirm-message="${esc(message)}" data-confirm-label="${esc(label)}">${esc(label)}</button>`;
+}
+
+function confirmRemove(message, confirmLabel = 'Remove') {
+  const text = message || 'Remove this item? Click Save afterwards to update the website.';
+  return new Promise((resolve) => {
+    const existing = document.getElementById('cms-confirm');
+    if (existing) existing.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'cms-confirm';
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="cms-confirm-title">
+      <h3 id="cms-confirm-title">Please confirm</h3>
+      <p>${esc(text)}</p>
+      <div class="row" style="justify-content:flex-end;margin-top:14px">
+        <button type="button" class="btn ghost" data-confirm="no">Cancel</button>
+        <button type="button" class="btn danger" data-confirm="yes">${esc(confirmLabel)}</button>
+      </div>
+    </div>`;
+    const finish = (value) => {
+      overlay.remove();
+      document.removeEventListener('keydown', onKey, true);
+      resolve(value);
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        finish(false);
+      }
+    };
+    overlay.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const choice = event.target.closest('[data-confirm]');
+      if (!choice) {
+        if (event.target === overlay) finish(false);
+        return;
+      }
+      finish(choice.getAttribute('data-confirm') === 'yes');
+    });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(overlay);
+    overlay.querySelector('[data-confirm="no"]')?.focus();
+  });
 }
 
 function afterRender() {
@@ -33,10 +75,78 @@ function afterRender() {
   last.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+const NAV_KEY = 'mmr_cms_nav';
+const RESERVED_SLUGS = new Set([
+  'api', 'cms', 'uploads', 'blog', 'booking', 'checkout', 'payment', 'courses', 'services',
+  'speaking', 'media', 'contact', 'faq', 'about-mmr', 'about-rise', 'techrise',
+  'coaching-sessions', 'training-portfolio', 'home'
+]);
+
+function slugify(value) {
+  return String(value || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+function isSafeSlug(slug) {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+}
+
+function saveNav() {
+  sessionStorage.setItem(NAV_KEY, JSON.stringify({
+    view: state.view,
+    collection: state.collection,
+    pageSlug: state.pageSlug,
+    inbox: state.inbox
+  }));
+}
+
+function restoreNav() {
+  try {
+    const raw = sessionStorage.getItem(NAV_KEY);
+    if (!raw) return;
+    const nav = JSON.parse(raw);
+    if (nav.view) state.view = nav.view;
+    if (nav.collection) state.collection = nav.collection;
+    if (nav.pageSlug) state.pageSlug = nav.pageSlug;
+    if (nav.inbox) state.inbox = nav.inbox;
+  } catch {
+    sessionStorage.removeItem(NAV_KEY);
+  }
+}
+
+async function ensureCollection(name) {
+  if (!state.bundle.collections) state.bundle.collections = {};
+  if (state.bundle.collections[name] != null) return state.bundle.collections[name];
+  const box = await api(`/api/cms/collections/${name}`);
+  state.bundle.collections[name] = box.items;
+  return box.items;
+}
+
+async function hydrateDraft() {
+  if (state.view === 'menus') state.draft = clone(state.bundle.menus);
+  else if (state.view === 'site') state.draft = clone(state.bundle.site);
+  else if (state.view === 'page') {
+    if (!state.bundle.pages?.[state.pageSlug]) {
+      state.view = 'pages';
+      state.draft = null;
+    } else {
+      state.draft = clone(state.bundle.pages[state.pageSlug]);
+    }
+  } else if (state.view === 'collection') {
+    const raw = clone(await ensureCollection(state.collection));
+    state.draft = Array.isArray(raw) ? { items: raw } : raw;
+  } else if (state.view === 'inbox') {
+    const box = await api(`/api/cms/inbox/${state.inbox}`);
+    state.inboxItems = box.items || [];
+  } else if (state.view === 'images') {
+    state.media = await api('/api/cms/media');
+  }
+}
+
 const VIEWS = [
   ['content', 'Menus', 'menus'],
   ['content', 'Site & buttons', 'site'],
   ['content', 'Pages', 'pages'],
+  ['content', 'Blogs', 'collection:blogs'],
   ['catalog', 'Services', 'collection:services'],
   ['catalog', 'Courses', 'collection:courses'],
   ['catalog', 'Speaking topics', 'collection:speaking'],
@@ -45,7 +155,6 @@ const VIEWS = [
   ['catalog', 'Coaching products', 'collection:products'],
   ['catalog', 'Training programs', 'collection:training-portfolio'],
   ['catalog', 'Founder profile', 'collection:profile'],
-  ['content', 'Blogs', 'collection:blogs'],
   ['library', 'Images', 'images'],
   ['inbox', 'Messages & bookings', 'inbox']
 ];
@@ -145,7 +254,7 @@ function editorHtml(value, path, key) {
     if (value.every((item) => typeof item === 'string')) {
       const rows = value.map((item, index) => `<div class="row">
         <input class="field" data-path="${esc(path)}.${index}" value="${esc(item)}">
-        <button class="btn ghost small" data-action="remove" data-target="${esc(path)}" data-index="${index}">Remove</button>
+        ${removeButton('Remove', path, index, 'Remove this line? Click Save afterwards to update the website.', 'btn ghost small')}
       </div>`).join('');
       return `<div class="stack"><div class="muted">${esc(labelOf(key))}</div>${rows}
         <button class="btn ghost small" data-action="add-string" data-target="${esc(path)}">Add line</button></div>`;
@@ -155,9 +264,9 @@ function editorHtml(value, path, key) {
       <div class="stack" style="margin-top:10px">
         ${editorHtml(item, `${path}.${index}`, String(index))}
         <div class="row">
-          <button class="btn ghost small" data-action="up" data-target="${esc(path)}" data-index="${index}">Up</button>
-          <button class="btn ghost small" data-action="down" data-target="${esc(path)}" data-index="${index}">Down</button>
-          <button class="btn danger small" data-action="remove" data-target="${esc(path)}" data-index="${index}">Remove</button>
+          <button type="button" class="btn ghost small" data-action="up" data-target="${esc(path)}" data-index="${index}">Up</button>
+          <button type="button" class="btn ghost small" data-action="down" data-target="${esc(path)}" data-index="${index}">Down</button>
+          ${removeButton('Remove', path, index, 'Remove this item? Click Save afterwards to update the website.')}
         </div>
       </div>
     </details>`).join('');
@@ -186,7 +295,7 @@ function blockEditor(blocks, path) {
         </select>
       </label>
       ${editorHtml(Object.fromEntries(Object.entries(block).filter(([key]) => key !== 'type')), `${path}.${index}`, 'content')}
-      <button class="btn danger small" data-action="remove" data-target="${esc(path)}" data-index="${index}">Remove section</button>
+      ${removeButton('Remove section', path, index, 'Remove this section from the page? Click Save page afterwards to update the website.')}
     </div>
   </details>`).join('');
   return `<div class="stack"><strong>Extra sections</strong><p class="note">These sections appear on the page under the designed layout. Use them for a new story, image, or button row.</p>${cards}
@@ -226,14 +335,14 @@ function menuEditor() {
         </div>
         <label>Short description<input class="field" data-path="header.${index}.children.${childIndex}.description" value="${esc(child.description || '')}"></label>
         <div class="row" style="margin-top:8px">
-          <button class="btn danger small" data-action="remove" data-target="header.${index}.children" data-index="${childIndex}">Remove link</button>
+          ${removeButton('Remove link', `header.${index}.children`, childIndex, 'Remove this dropdown link? Click Save menus afterwards to update the website.')}
         </div>
       </div>`).join('')}
       <div class="row">
-        <button class="btn ghost small" data-action="add-child" data-index="${index}">Add dropdown link</button>
-        <button class="btn ghost small" data-action="up" data-target="header" data-index="${index}">Up</button>
-        <button class="btn ghost small" data-action="down" data-target="header" data-index="${index}">Down</button>
-        <button class="btn danger small" data-action="remove" data-target="header" data-index="${index}">Remove</button>
+        <button type="button" class="btn ghost small" data-action="add-child" data-index="${index}">Add dropdown link</button>
+        <button type="button" class="btn ghost small" data-action="up" data-target="header" data-index="${index}">Up</button>
+        <button type="button" class="btn ghost small" data-action="down" data-target="header" data-index="${index}">Down</button>
+        ${removeButton('Remove', 'header', index, 'Remove this header menu item? Click Save menus afterwards to update the website.')}
       </div>
     </div>
   </details>`).join('');
@@ -245,11 +354,11 @@ function menuEditor() {
       ${(col.links || []).map((link, linkIndex) => `<div class="row">
         <input class="field" data-path="footer.${index}.links.${linkIndex}.label" value="${esc(link.label || '')}" placeholder="Label">
         <input class="field" data-path="footer.${index}.links.${linkIndex}.path" value="${esc(link.path || '')}" placeholder="/page">
-        <button class="btn danger small" type="button" data-action="remove" data-target="footer.${index}.links" data-index="${linkIndex}">Remove</button>
+        ${removeButton('Remove', `footer.${index}.links`, linkIndex, 'Remove this footer link? Click Save menus afterwards to update the website.')}
       </div>`).join('')}
       <div class="row">
-        <button class="btn ghost small" data-action="add-footer-link" data-index="${index}">Add link</button>
-        <button class="btn danger small" data-action="remove" data-target="footer" data-index="${index}">Remove column</button>
+        <button type="button" class="btn ghost small" data-action="add-footer-link" data-index="${index}">Add link</button>
+        ${removeButton('Remove column', 'footer', index, 'Remove this footer column and all of its links? Click Save menus afterwards to update the website.')}
       </div>
     </div>
   </details>`).join('');
@@ -271,18 +380,26 @@ function pageHref(slug) {
 
 function pagesHome() {
   const pages = state.bundle.pages || {};
-  const cards = Object.keys(pages).map((slug) => {
+  const cards = Object.keys(pages).sort((a, b) => {
+    const pa = pages[a]?.builtin ? 1 : 0;
+    const pb = pages[b]?.builtin ? 1 : 0;
+    if (pa !== pb) return pa - pb;
+    return a.localeCompare(b);
+  }).map((slug) => {
     const page = pages[slug];
-    return `<button class="page-card" data-action="open-page" data-slug="${esc(slug)}">
+    return `<button class="page-card" type="button" data-action="open-page" data-slug="${esc(slug)}">
       <strong>${esc(page.hero?.title || page.title || page.seoTitle || slug)}</strong>
       <span class="muted">${esc(pageHref(slug))} · ${page.builtin ? 'Designed page' : 'Custom page'}</span>
     </button>`;
   }).join('');
   return `${toolbar('Pages', 'Each page has its own text, images, and buttons. Designed pages keep their layout. Custom pages are built from sections.')}
-    <form class="card row" data-action="create-page">
-      <input class="field" name="title" placeholder="New page title" required style="max-width:280px">
-      <input class="field" name="slug" placeholder="address-slug" required style="max-width:220px">
-      <button class="btn accent" type="submit">Create page</button>
+    <form class="card stack" id="create-page-form">
+      <p class="note" style="margin:0">Type a title and a short address slug (example: <code>leadership-notes</code> → website path <code>/leadership-notes</code>). Then click Create page. Add the page to Menus if you want it in the header.</p>
+      <div class="row">
+        <input class="field" name="title" placeholder="New page title" required style="max-width:280px" autocomplete="off">
+        <input class="field" name="slug" placeholder="address-slug" required style="max-width:220px" autocomplete="off">
+        <button class="btn accent" type="submit">Create page</button>
+      </div>
     </form>
     <div class="pages">${cards}</div>`;
 }
@@ -299,7 +416,7 @@ function pageEditor() {
       <button class="btn accent" data-action="save-page">Save page</button>
       <a class="btn ghost" href="${esc((state.bundle.publicSiteUrl || 'http://localhost:4200') + pageHref(slug))}" target="_blank" rel="noopener">Open on website</a>
       <button class="btn ghost" data-action="back-pages">All pages</button>
-      ${page.builtin ? '' : '<button class="btn danger" data-action="delete-page">Delete page</button>'}
+      ${page.builtin ? '' : '<button type="button" class="btn danger" data-action="delete-page" data-confirm-message="Delete this custom page permanently? This cannot be undone." data-confirm-label="Delete page">Delete page</button>'}
     </div>
     <div class="card stack">
       <label>Browser title<input class="field" data-path="seoTitle" value="${esc(page.seoTitle || '')}"></label>
@@ -310,11 +427,60 @@ function pageEditor() {
     ${page.layout === 'blocks' ? '' : blockEditor(page.extraBlocks || [], 'extraBlocks')}`;
 }
 
+function blogFields(item, index) {
+  const rest = { ...item };
+  delete rest.published;
+  delete rest.views;
+  return editorHtml(rest, `items.${index}`, String(index));
+}
+
+function blogCollectionEditor() {
+  const list = Array.isArray(state.draft?.items) ? state.draft.items : [];
+  const cards = list.map((item, index) => {
+    const published = item.published !== false;
+    const views = Math.max(0, Math.floor(Number(item.views) || 0));
+    return `<div class="card blog-card">
+      <div class="blog-list-row">
+        <div class="blog-list-main">
+          <strong>${esc(item.title || 'Untitled')}</strong>
+          <span class="muted">${esc(item.date || '')}${item.slug ? ` · /blog/${esc(item.slug)}` : ''}</span>
+        </div>
+        <label class="blog-toggle" title="Published posts appear on the website">
+          <input type="checkbox" data-path="items.${index}.published" data-blog-published="${index}" ${published ? 'checked' : ''}>
+          <span>${published ? 'Published' : 'Unpublished'}</span>
+        </label>
+        <div class="blog-views" title="Times this post was opened on the website">${views} view${views === 1 ? '' : 's'}</div>
+      </div>
+      <details>
+        <summary>Edit post</summary>
+        <div class="stack" style="margin-top:10px">
+          <div class="blog-form-meta">
+            <label class="blog-toggle">
+              <input type="checkbox" data-path="items.${index}.published" data-blog-published="${index}" ${published ? 'checked' : ''}>
+              <span>Published on website</span>
+            </label>
+            <div class="muted">Total views: <strong>${views}</strong> (updates when a visitor opens the post)</div>
+          </div>
+          ${blogFields(item, index)}
+          ${removeButton('Remove record', 'items', index, 'Remove this blog post? Click Save afterwards to update the website.')}
+        </div>
+      </details>
+    </div>`;
+  }).join('');
+  return `${toolbar('Blogs', 'Publish toggles whether a post appears on the website. View count rises when someone opens the post. Save, then refresh the website.')}
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn accent" data-action="save-collection">Save Blogs</button>
+      <button class="btn ghost" data-action="add-collection-item">Add record</button>
+    </div>
+    <div class="stack">${cards || '<p class="note">No blog posts yet. Click Add record.</p>'}</div>`;
+}
+
 function collectionEditor() {
+  if (state.collection === 'blogs') return blogCollectionEditor();
   const name = state.collection;
   const list = Array.isArray(state.draft?.items) ? state.draft.items : null;
   const title = VIEWS.find((item) => item[2] === `collection:${name}`)?.[1] || name;
-  const cards = list ? list.map((item, index) => `<details class="card"><summary>${esc(summaryOf(item, index))}</summary><div class="stack" style="margin-top:10px">${editorHtml(item, `items.${index}`, String(index))}<button class="btn danger small" data-action="remove" data-target="items" data-index="${index}">Remove record</button></div></details>`).join('') : editorHtml(state.draft, '', name);
+  const cards = list ? list.map((item, index) => `<details class="card"><summary>${esc(summaryOf(item, index))}</summary><div class="stack" style="margin-top:10px">${editorHtml(item, `items.${index}`, String(index))}${removeButton('Remove record', 'items', index, 'Remove this catalog record? Click Save afterwards to update the website.')}</div></details>`).join('') : editorHtml(state.draft, '', name);
   return `${toolbar(title, 'These records fill the matching page. Save, then refresh the website.')}
     <div class="row" style="margin-bottom:12px">
       <button class="btn accent" data-action="save-collection">Save ${esc(title)}</button>
@@ -354,7 +520,9 @@ function shell(body) {
   const nav = ['content', 'catalog', 'library', 'inbox'].map((group) => {
     const title = { content: 'Website', catalog: 'Catalogs', library: 'Library', inbox: 'Inbox' }[group];
     const buttons = VIEWS.filter((item) => item[0] === group).map((item) => {
-      const active = state.view === item[2] || (item[2].startsWith('collection:') && state.view === 'collection' && state.collection === item[2].split(':')[1]);
+      const active = state.view === item[2]
+        || (item[2] === 'pages' && state.view === 'page')
+        || (item[2].startsWith('collection:') && state.view === 'collection' && state.collection === item[2].split(':')[1]);
       return `<button class="${active ? 'active' : ''}" data-action="nav" data-view="${esc(item[2])}">${esc(item[1])}</button>`;
     }).join('');
     return `<div class="group">${title}</div>${buttons}`;
@@ -390,19 +558,22 @@ function render() {
 
 async function loadBundle() {
   state.bundle = await api('/api/cms/bundle');
-  if (state.view === 'menus') state.draft = clone(state.bundle.menus);
-  if (state.view === 'site') state.draft = clone(state.bundle.site);
+  if (!state.bundle.collections) state.bundle.collections = {};
+  await hydrateDraft();
 }
 
 async function boot() {
+  restoreNav();
   if (!state.token) return render();
   try {
     await loadBundle();
     state.error = '';
+    saveNav();
   } catch (error) {
     if (error.message !== 'unauthorized') state.error = error.message;
   }
   render();
+  afterRender();
 }
 
 function readInputs(scope) {
@@ -443,36 +614,74 @@ document.addEventListener('submit', async (event) => {
       const result = await api('/api/cms/login', { method: 'POST', body: JSON.stringify({ password: new FormData(form).get('password') }) });
       state.token = result.token;
       sessionStorage.setItem('mmr_cms_token', result.token);
+      restoreNav();
       await loadBundle();
-      state.view = 'menus';
-      state.draft = clone(state.bundle.menus);
+      if (!['menus', 'site', 'pages', 'page', 'collection', 'images', 'inbox'].includes(state.view)) {
+        state.view = 'menus';
+        state.draft = clone(state.bundle.menus);
+      }
+      saveNav();
     } catch (error) {
       state.error = error.message;
     } finally {
       state.busy = false;
       render();
+      afterRender();
     }
   }
-  if (form.dataset.action === 'create-page') {
+  if (form.id === 'create-page-form') {
     event.preventDefault();
     const data = new FormData(form);
+    const title = String(data.get('title') || '').trim();
+    let slug = String(data.get('slug') || '').trim().toLowerCase() || slugify(title);
+    state.error = '';
+    state.notice = '';
+    if (!title) {
+      state.error = 'Enter a page title first.';
+      render();
+      return;
+    }
+    if (!isSafeSlug(slug)) {
+      state.error = 'Use a short lowercase slug with hyphens only, such as leadership-notes.';
+      render();
+      return;
+    }
+    if (RESERVED_SLUGS.has(slug) || state.bundle.pages[slug]) {
+      state.error = `The address /${slug} is already used. Choose another slug.`;
+      render();
+      return;
+    }
     try {
-      const created = await api('/api/cms/pages', { method: 'POST', body: JSON.stringify({ title: data.get('title'), slug: data.get('slug') }) });
+      const created = await api('/api/cms/pages', { method: 'POST', body: JSON.stringify({ title, slug }) });
       await loadBundle();
       state.pageSlug = created.slug;
       state.draft = clone(state.bundle.pages[created.slug]);
       state.view = 'page';
-      state.notice = 'Page created. Add it to the menu when you want it in the header.';
+      state.notice = 'Page created. Edit the sections below, Save page, then add it under Menus if you want it in the header.';
+      saveNav();
     } catch (error) {
       state.error = error.message;
     }
     render();
+    afterRender();
   }
 });
 
+document.addEventListener('input', (event) => {
+  const form = event.target.closest('#create-page-form');
+  if (!form) return;
+  if (event.target.name === 'title') {
+    const slugInput = form.elements.namedItem('slug');
+    if (slugInput && !slugInput.dataset.touched) slugInput.value = slugify(event.target.value);
+  }
+  if (event.target.name === 'slug') event.target.dataset.touched = '1';
+});
+
 document.addEventListener('click', async (event) => {
+  if (document.getElementById('cms-confirm')) return;
   const node = event.target.closest('[data-action]');
   if (!node || !state.bundle) return;
+  if (node.tagName === 'FORM') return;
   const action = node.dataset.action;
   if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down'].includes(action)) {
     readInputs(document);
@@ -485,7 +694,7 @@ document.addEventListener('click', async (event) => {
       if (view.startsWith('collection:')) {
         state.collection = view.split(':')[1];
         state.view = 'collection';
-        const raw = clone(state.bundle.collections[state.collection]);
+        const raw = clone(await ensureCollection(state.collection));
         state.draft = Array.isArray(raw) ? { items: raw } : raw;
       } else if (view === 'images') {
         state.view = 'images';
@@ -499,10 +708,12 @@ document.addEventListener('click', async (event) => {
         if (view === 'menus') state.draft = clone(state.bundle.menus);
         if (view === 'site') state.draft = clone(state.bundle.site);
       }
+      saveNav();
     }
     if (action === 'logout') {
       state.token = '';
       sessionStorage.removeItem('mmr_cms_token');
+      sessionStorage.removeItem(NAV_KEY);
       state.bundle = null;
     }
     if (action === 'save-menus') {
@@ -529,6 +740,7 @@ document.addEventListener('click', async (event) => {
         method: 'PUT',
         body: JSON.stringify({ items })
       });
+      if (!state.bundle.collections) state.bundle.collections = {};
       state.bundle.collections[state.collection] = saved.items;
       state.draft = Array.isArray(saved.items) ? { items: clone(saved.items) } : clone(saved.items);
       state.notice = 'Catalog saved.';
@@ -538,14 +750,23 @@ document.addEventListener('click', async (event) => {
       state.draft = clone(state.bundle.pages[state.pageSlug]);
       state.view = 'page';
       state.notice = '';
+      saveNav();
     }
-    if (action === 'back-pages') state.view = 'pages';
+    if (action === 'back-pages') {
+      state.view = 'pages';
+      saveNav();
+    }
     if (action === 'delete-page') {
-      if (!confirmRemove('Delete this custom page permanently? This cannot be undone.')) return;
+      const ok = await confirmRemove(
+        node.dataset.confirmMessage || 'Delete this custom page permanently? This cannot be undone.',
+        node.dataset.confirmLabel || 'Delete page'
+      );
+      if (!ok) return;
       await api(`/api/cms/pages/${state.pageSlug}`, { method: 'DELETE' });
       delete state.bundle.pages[state.pageSlug];
       state.view = 'pages';
       state.notice = 'Page deleted.';
+      saveNav();
     }
     if (action === 'add-header') {
       if (!Array.isArray(state.draft.header)) state.draft.header = [];
@@ -594,7 +815,7 @@ document.addEventListener('click', async (event) => {
       const list = Array.isArray(state.draft.items) ? state.draft.items : state.draft;
       if (state.collection === 'blogs') {
         const stamp = new Date().toISOString().slice(0, 10);
-        list.push({ title: 'New blog', slug: `new-blog-${Date.now()}`, date: stamp, excerpt: 'A short summary for the homepage card.', image: '', content: 'Write the full blog here.', published: true });
+        list.push({ title: 'New blog', slug: `new-blog-${Date.now()}`, date: stamp, excerpt: 'A short summary for the homepage card.', image: '', content: 'Write the full blog here.', published: true, views: 0 });
         state.notice = 'Blog post added at the bottom. Edit it, then click Save.';
       } else {
         const sample = list[0] ? clone(list[0]) : { id: `item-${Date.now()}`, title: 'New record' };
@@ -606,16 +827,15 @@ document.addEventListener('click', async (event) => {
       state.scrollToEnd = true;
     }
     if (action === 'remove') {
-      const buttonLabel = (node.textContent || 'this item').trim().toLowerCase();
-      const messages = {
-        'remove link': 'Remove this link? Click Save menus afterwards to update the website.',
-        'remove column': 'Remove this footer column? Click Save menus afterwards to update the website.',
-        'remove section': 'Remove this section? Click Save page afterwards to update the website.',
-        'remove record': 'Remove this record? Click Save afterwards to update the website.',
-        remove: 'Remove this menu item? Click Save menus afterwards to update the website.'
-      };
-      if (!confirmRemove(messages[buttonLabel] || 'Remove this item? Click Save afterwards to update the website.')) return;
+      const message = node.dataset.confirmMessage || 'Remove this item? Click Save afterwards to update the website.';
+      const label = node.dataset.confirmLabel || 'Remove';
+      const ok = await confirmRemove(message, label);
+      if (!ok) return;
       const list = getPath(state.draft, node.dataset.target);
+      if (!Array.isArray(list)) {
+        state.error = 'Could not remove that item. Refresh the CMS and try again.';
+        return;
+      }
       const index = Number(node.dataset.index);
       list.splice(index, 1);
       state.notice = 'Item removed from the editor. Click Save to publish the change.';
@@ -630,6 +850,7 @@ document.addEventListener('click', async (event) => {
       state.inbox = node.dataset.box;
       const box = await api(`/api/cms/inbox/${state.inbox}`);
       state.inboxItems = box.items || [];
+      saveNav();
     }
     if (action === 'copy') {
       await navigator.clipboard.writeText(node.dataset.url);
@@ -644,6 +865,20 @@ document.addEventListener('click', async (event) => {
 
 document.addEventListener('change', async (event) => {
   const input = event.target;
+  if (input.dataset.blogPublished != null && state.draft) {
+    readInputs(document);
+    const index = Number(input.dataset.blogPublished);
+    const item = state.draft.items?.[index];
+    if (item) {
+      item.published = input.checked;
+      state.notice = input.checked
+        ? 'Post marked Published. Click Save Blogs to update the website.'
+        : 'Post marked Unpublished. Click Save Blogs to hide it on the website.';
+    }
+    render();
+    afterRender();
+    return;
+  }
   if (input.dataset.upload && state.draft && input.files?.[0]) {
     try {
       const uploaded = await upload(input.files[0]);

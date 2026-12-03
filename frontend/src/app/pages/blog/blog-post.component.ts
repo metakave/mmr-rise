@@ -42,6 +42,9 @@ export class BlogPostComponent implements OnInit {
             description: this.post.excerpt || this.post.title,
             url: `https://mmrrise.com/blog/${this.post.slug}`
           });
+          this.api.trackBlogView(this.post.slug).subscribe((result) => {
+            if (this.post && result?.views != null) this.post.views = result.views;
+          });
         }
       });
     });
