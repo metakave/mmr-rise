@@ -11,8 +11,27 @@ const state = {
   notice: '',
   error: '',
   busy: false,
-  password: ''
+  password: '',
+  scrollToEnd: false
 };
+
+function confirmRemove(message) {
+  return window.confirm(message || 'Remove this item? You still need to click Save for the website to update.');
+}
+
+function afterRender() {
+  const notice = document.querySelector('.main .ok');
+  if (notice) notice.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (!state.scrollToEnd) return;
+  state.scrollToEnd = false;
+  const main = document.querySelector('.main');
+  if (!main) return;
+  const cards = main.querySelectorAll('details.card');
+  const last = cards[cards.length - 1];
+  if (!last) return;
+  last.open = true;
+  last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 
 const VIEWS = [
   ['content', 'Menus', 'menus'],
@@ -522,27 +541,38 @@ document.addEventListener('click', async (event) => {
     }
     if (action === 'back-pages') state.view = 'pages';
     if (action === 'delete-page') {
-      if (!confirm('Delete this custom page?')) return;
+      if (!confirmRemove('Delete this custom page permanently? This cannot be undone.')) return;
       await api(`/api/cms/pages/${state.pageSlug}`, { method: 'DELETE' });
       delete state.bundle.pages[state.pageSlug];
       state.view = 'pages';
       state.notice = 'Page deleted.';
     }
     if (action === 'add-header') {
+      if (!Array.isArray(state.draft.header)) state.draft.header = [];
       state.draft.header.push({ id: `item-${Date.now()}`, label: 'New menu', path: '/', visible: true, children: [] });
+      state.notice = 'Header item added at the bottom of the Header list. Edit it, then click Save menus.';
+      state.scrollToEnd = true;
     }
     if (action === 'add-footer') {
+      if (!Array.isArray(state.draft.footer)) state.draft.footer = [];
       state.draft.footer.push({ id: `col-${Date.now()}`, title: 'New column', links: [{ label: 'New link', path: '/', visible: true }] });
+      state.notice = 'Footer column added at the bottom of the Footer list. Edit it, then click Save menus.';
+      state.scrollToEnd = true;
     }
     if (action === 'add-child') {
       const item = state.draft.header[Number(node.dataset.index)];
       item.children = item.children || [];
       item.children.push({ label: 'New link', path: '/', description: '', visible: true });
+      state.notice = 'Dropdown link added. Edit it, then click Save menus.';
     }
     if (action === 'add-footer-link') {
       state.draft.footer[Number(node.dataset.index)].links.push({ label: 'New link', path: '/', visible: true });
+      state.notice = 'Footer link added. Edit it, then click Save menus.';
     }
-    if (action === 'add-string') getPath(state.draft, node.dataset.target).push('New line');
+    if (action === 'add-string') {
+      getPath(state.draft, node.dataset.target).push('New line');
+      state.notice = 'Line added. Click Save when you are done.';
+    }
     if (action === 'add-object') {
       const list = getPath(state.draft, node.dataset.target);
       const sample = list[0] ? clone(list[0]) : { title: 'New item', text: '' };
@@ -550,28 +580,49 @@ document.addEventListener('click', async (event) => {
       if (sample.title) sample.title = 'New item';
       if (sample.label) sample.label = 'New item';
       list.push(sample);
+      state.notice = 'Item added. Edit it, then click Save.';
+      state.scrollToEnd = true;
     }
     if (action === 'add-block') {
       const list = getPath(state.draft, node.dataset.target);
       if (!Array.isArray(list)) setPath(state.draft, node.dataset.target, [blankBlock(node.dataset.type)]);
       else list.push(blankBlock(node.dataset.type));
+      state.notice = 'Section added at the bottom. Edit it, then click Save page.';
+      state.scrollToEnd = true;
     }
     if (action === 'add-collection-item') {
       const list = Array.isArray(state.draft.items) ? state.draft.items : state.draft;
       if (state.collection === 'blogs') {
         const stamp = new Date().toISOString().slice(0, 10);
         list.push({ title: 'New blog', slug: `new-blog-${Date.now()}`, date: stamp, excerpt: 'A short summary for the homepage card.', image: '', content: 'Write the full blog here.', published: true });
+        state.notice = 'Blog post added at the bottom. Edit it, then click Save.';
       } else {
         const sample = list[0] ? clone(list[0]) : { id: `item-${Date.now()}`, title: 'New record' };
         sample.id = `item-${Date.now()}`;
         if (sample.title) sample.title = 'New record';
         list.push(sample);
+        state.notice = 'Record added at the bottom. Edit it, then click Save.';
       }
+      state.scrollToEnd = true;
     }
-    if (action === 'remove' || action === 'up' || action === 'down') {
+    if (action === 'remove') {
+      const buttonLabel = (node.textContent || 'this item').trim().toLowerCase();
+      const messages = {
+        'remove link': 'Remove this link? Click Save menus afterwards to update the website.',
+        'remove column': 'Remove this footer column? Click Save menus afterwards to update the website.',
+        'remove section': 'Remove this section? Click Save page afterwards to update the website.',
+        'remove record': 'Remove this record? Click Save afterwards to update the website.',
+        remove: 'Remove this menu item? Click Save menus afterwards to update the website.'
+      };
+      if (!confirmRemove(messages[buttonLabel] || 'Remove this item? Click Save afterwards to update the website.')) return;
       const list = getPath(state.draft, node.dataset.target);
       const index = Number(node.dataset.index);
-      if (action === 'remove') list.splice(index, 1);
+      list.splice(index, 1);
+      state.notice = 'Item removed from the editor. Click Save to publish the change.';
+    }
+    if (action === 'up' || action === 'down') {
+      const list = getPath(state.draft, node.dataset.target);
+      const index = Number(node.dataset.index);
       if (action === 'up') moveItem(list, index, -1);
       if (action === 'down') moveItem(list, index, 1);
     }
@@ -588,6 +639,7 @@ document.addEventListener('click', async (event) => {
     if (error.message !== 'unauthorized') state.error = error.message;
   }
   render();
+  afterRender();
 });
 
 document.addEventListener('change', async (event) => {
