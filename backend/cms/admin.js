@@ -636,10 +636,13 @@ function editorHtml(value, path, key) {
   if (value == null) return '';
   if (isButton(value)) {
     const hrefKey = 'path' in value ? 'path' : 'href';
-    return `<div class="card"><div class="muted">${esc(labelOf(key))}</div><div class="grid-2">
+    return `<div class="card stack"><div class="muted">${esc(labelOf(key))}</div>
       <label>Button text<input class="field" data-path="${esc(path)}.label" value="${esc(value.label)}"></label>
-      <label>Link<input class="field" data-path="${esc(path)}.${hrefKey}" value="${esc(value[hrefKey] || '')}" placeholder="/contact or https://"></label>
-    </div></div>`;
+      ${pageLinkField(`${path}.${hrefKey}`, value[hrefKey] || '', {
+        labelPath: `${path}.label`,
+        hint: 'Choose from existing pages or enter a custom URL.'
+      })}
+    </div>`;
   }
   if (Array.isArray(value)) {
     if (value.every((item) => typeof item === 'string')) {
@@ -708,22 +711,116 @@ function blankBlock(type) {
   return { type: 'hero', eyebrow: 'MMR Rise', title: 'New heading', text: 'Supporting sentence.', image: '', buttons: [{ label: 'Contact', path: '/contact' }] };
 }
 
+function pageHref(slug) {
+  if (slug === 'home') return '/';
+  if (slug === 'payment') return '/payment/success';
+  return `/${slug}`;
+}
+
+function pageTitleOf(slug, page) {
+  return page?.hero?.title || page?.title || page?.seoTitle || slug;
+}
+
+function listSelectablePages() {
+  const revision = state.bundle?.revision || 0;
+  if (state._pageChoices && state._pageChoicesRev === revision) return state._pageChoices;
+  const pages = state.bundle?.pages || {};
+  const fromCms = Object.keys(pages).map((slug) => ({
+    slug,
+    path: pageHref(slug),
+    title: pageTitleOf(slug, pages[slug]),
+    builtin: !!pages[slug]?.builtin
+  }));
+  const extras = [
+    { slug: 'blog', path: '/blog', title: 'Blog', builtin: true }
+  ].filter((extra) => !fromCms.some((page) => page.path === extra.path || page.slug === extra.slug));
+  const list = [...fromCms, ...extras].sort((a, b) => {
+    if (a.path === '/') return -1;
+    if (b.path === '/') return 1;
+    return a.title.localeCompare(b.title);
+  });
+  state._pageChoices = list;
+  state._pageChoicesRev = revision;
+  return list;
+}
+
+function pageLinkField(path, value, options = {}) {
+  const current = String(value || '');
+  const labelPath = options.labelPath || '';
+  const allowEmpty = options.allowEmpty === true;
+  const hint = options.hint || 'Pick an existing page, or keep a custom URL below.';
+  const pages = listSelectablePages();
+  const matched = pages.find((page) => page.path === current);
+  const optionsHtml = [
+    allowEmpty
+      ? `<option value="" ${current === '' ? 'selected' : ''}>No link (dropdown parent)</option>`
+      : `<option value="" ${!matched && current === '' ? 'selected' : ''} disabled>Choose a page…</option>`,
+    ...pages.map((page) => `<option value="${esc(page.path)}" ${matched && matched.path === page.path ? 'selected' : ''}>${esc(page.title)} — ${esc(page.path)}</option>`),
+    `<option value="__custom__" ${current && !matched ? 'selected' : ''}>Custom URL…</option>`
+  ].join('');
+  return `<div class="page-link-field stack">
+    <label>Select page
+      <span class="muted">${esc(hint)}</span>
+      <select class="field" data-page-link-select data-target-path="${esc(path)}" ${labelPath ? `data-label-path="${esc(labelPath)}"` : ''}>
+        ${optionsHtml}
+      </select>
+    </label>
+    <label>Link URL
+      <input class="field" data-path="${esc(path)}" value="${esc(current)}" placeholder="/services or https://example.com">
+    </label>
+  </div>`;
+}
+
+function applyPageLinkSelection(select) {
+  if (!select || !state.draft) return;
+  const targetPath = select.getAttribute('data-target-path');
+  const labelPath = select.getAttribute('data-label-path');
+  if (!targetPath) return;
+  readInputs(document);
+  const choice = select.value;
+  if (choice === '__custom__') {
+    const input = document.querySelector(`[data-path="${CSS.escape(targetPath)}"]`);
+    if (input && input.tagName === 'INPUT') {
+      input.focus();
+      input.select?.();
+    }
+    showNotice('Enter a custom URL in the Link URL field, then Save.');
+    return;
+  }
+  setPath(state.draft, targetPath, choice);
+  if (labelPath) {
+    const currentLabel = String(getPath(state.draft, labelPath) || '').trim();
+    const placeholderLabels = new Set(['', 'New link', 'New menu', 'New menu item']);
+    if (placeholderLabels.has(currentLabel)) {
+      const page = listSelectablePages().find((item) => item.path === choice);
+      if (page?.title) setPath(state.draft, labelPath, page.title);
+    }
+  }
+  render();
+  showNotice(choice
+    ? `Linked to ${choice}. Click Save to publish.`
+    : 'Link cleared for dropdown parent. Click Save to publish.');
+}
+
 function menuEditor() {
   const menus = state.draft;
   const header = (menus.header || []).map((item, index) => `<details class="card" open>
     <summary>${esc(item.label || 'Menu item')}</summary>
     <div class="stack" style="margin-top:10px">
-      <div class="grid-2">
-        <label>Label<input class="field" data-path="header.${index}.label" value="${esc(item.label || '')}"></label>
-        <label>Link<input class="field" data-path="header.${index}.path" value="${esc(item.path || '')}" placeholder="/services or leave empty for a dropdown"></label>
-      </div>
+      <label>Label<input class="field" data-path="header.${index}.label" value="${esc(item.label || '')}"></label>
+      ${pageLinkField(`header.${index}.path`, item.path || '', {
+        labelPath: `header.${index}.label`,
+        allowEmpty: true,
+        hint: 'Choose a page, leave empty for a dropdown parent, or use a custom URL.'
+      })}
       <label class="row"><input type="checkbox" data-path="header.${index}.visible" ${item.visible !== false ? 'checked' : ''}> Show in the menu</label>
       <div class="muted">Dropdown links</div>
       ${(item.children || []).map((child, childIndex) => `<div class="card">
-        <div class="grid-2">
-          <label>Label<input class="field" data-path="header.${index}.children.${childIndex}.label" value="${esc(child.label || '')}"></label>
-          <label>Link<input class="field" data-path="header.${index}.children.${childIndex}.path" value="${esc(child.path || '')}"></label>
-        </div>
+        <label>Label<input class="field" data-path="header.${index}.children.${childIndex}.label" value="${esc(child.label || '')}"></label>
+        ${pageLinkField(`header.${index}.children.${childIndex}.path`, child.path || '', {
+          labelPath: `header.${index}.children.${childIndex}.label`,
+          hint: 'Choose from existing pages or enter a custom URL.'
+        })}
         <label>Short description<input class="field" data-path="header.${index}.children.${childIndex}.description" value="${esc(child.description || '')}"></label>
         <div class="row" style="margin-top:8px">
           ${removeButton('Remove link', `header.${index}.children`, childIndex, 'Remove this dropdown link? Click Save menus afterwards to update the website.')}
@@ -742,10 +839,15 @@ function menuEditor() {
     <summary>${esc(col.title || 'Footer column')}</summary>
     <div class="stack" style="margin-top:10px">
       <label>Column title<input class="field" data-path="footer.${index}.title" value="${esc(col.title || '')}"></label>
-      ${(col.links || []).map((link, linkIndex) => `<div class="row">
-        <input class="field" data-path="footer.${index}.links.${linkIndex}.label" value="${esc(link.label || '')}" placeholder="Label">
-        <input class="field" data-path="footer.${index}.links.${linkIndex}.path" value="${esc(link.path || '')}" placeholder="/page">
-        ${removeButton('Remove', `footer.${index}.links`, linkIndex, 'Remove this footer link? Click Save menus afterwards to update the website.')}
+      ${(col.links || []).map((link, linkIndex) => `<div class="card stack">
+        <label>Label<input class="field" data-path="footer.${index}.links.${linkIndex}.label" value="${esc(link.label || '')}" placeholder="Label"></label>
+        ${pageLinkField(`footer.${index}.links.${linkIndex}.path`, link.path || '', {
+          labelPath: `footer.${index}.links.${linkIndex}.label`,
+          hint: 'Choose from existing pages or enter a custom URL.'
+        })}
+        <div class="row">
+          ${removeButton('Remove', `footer.${index}.links`, linkIndex, 'Remove this footer link? Click Save menus afterwards to update the website.')}
+        </div>
       </div>`).join('')}
       <div class="row">
         <button type="button" class="btn ghost small" data-action="add-footer-link" data-index="${index}">Add link</button>
@@ -754,19 +856,13 @@ function menuEditor() {
     </div>
   </details>`).join('');
 
-  return `${toolbar('Menus', 'Change the header and footer. Hidden items stay saved but do not show on the website.')}
+  return `${toolbar('Menus', 'Change the header and footer. Pick pages from the dropdown, or use a custom URL. Hidden items stay saved but do not show on the website.')}
     <div class="row" style="margin-bottom:12px">
       <button class="btn accent" data-action="save-menus">Save menus</button>
       <button class="btn ghost" data-action="add-header">Add header item</button>
       <button class="btn ghost" data-action="add-footer">Add footer column</button>
     </div>
     <h3>Header</h3>${header}<h3>Footer</h3>${footer}`;
-}
-
-function pageHref(slug) {
-  if (slug === 'home') return '/';
-  if (slug === 'payment') return '/payment/success';
-  return `/${slug}`;
 }
 
 function pagesHome() {
@@ -779,7 +875,7 @@ function pagesHome() {
   }).map((slug) => {
     const page = pages[slug];
     return `<button class="page-card" type="button" data-action="open-page" data-slug="${esc(slug)}">
-      <strong>${esc(page.hero?.title || page.title || page.seoTitle || slug)}</strong>
+      <strong>${esc(pageTitleOf(slug, page))}</strong>
       <span class="muted">${esc(pageHref(slug))} · ${page.builtin ? 'Designed page' : 'Custom page'}</span>
     </button>`;
   }).join('');
@@ -2354,6 +2450,10 @@ document.addEventListener('toggle', (event) => {
 
 document.addEventListener('change', async (event) => {
   const input = event.target;
+  if (input.hasAttribute('data-page-link-select')) {
+    applyPageLinkSelection(input);
+    return;
+  }
   if (input.dataset.profileStatVisible != null && state.draft) {
     readInputs(document);
     ensureProfileDraftShape();

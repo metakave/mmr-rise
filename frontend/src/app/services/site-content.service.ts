@@ -39,7 +39,7 @@ export class SiteContentService {
   private etag = '';
   private loadedAt = 0;
   private pending: Observable<any> | null = null;
-  private readonly ttlMs = 15000;
+  private readonly ttlMs = 30000;
 
   constructor(private http: HttpClient) {}
 

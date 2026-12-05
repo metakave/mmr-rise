@@ -35,7 +35,7 @@ import { SeoService } from '../../services/seo.service';
                   {{ course.category }}
                 </span>
                 <span class="text-xs font-semibold px-2.5 py-1 rounded-full"
-                      [ngClass]="course.deliveryMode.includes('Offline') ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300' : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'">
+                      [ngClass]="(course.deliveryMode || '').includes('Offline') ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300' : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'">
                   {{ course.deliveryMode }}
                 </span>
                 <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Level: {{ course.level }}</span>

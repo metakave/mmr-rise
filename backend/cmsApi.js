@@ -13,6 +13,7 @@ import {
 import { toIsoDate } from './dateFormat.js';
 import { getConnectStats } from './connectAnalytics.js';
 import { sendCmsOutboundEmail } from './emailService.js';
+import { readJsonCached, writeJsonCached, flushJsonCache } from './jsonCache.js';
 
 const COLLECTIONS = {
   services: { file: 'services.json', kind: 'list' },
@@ -267,16 +268,11 @@ function verify(token) {
 }
 
 function readJson(dataDir, filename, fallback) {
-  const filePath = path.join(dataDir, filename);
-  if (!fs.existsSync(filePath)) return fallback;
-  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  return readJsonCached(dataDir, filename, fallback);
 }
 
-function writeJson(dataDir, filename, data) {
-  const filePath = path.join(dataDir, filename);
-  const tmp = `${filePath}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
-  fs.renameSync(tmp, filePath);
+function writeJson(dataDir, filename, data, options = {}) {
+  writeJsonCached(dataDir, filename, data, options);
 }
 
 function clientIp(req) {
@@ -540,6 +536,10 @@ async function downloadYoutubeThumbnail(videoId) {
   throw new Error('Could not download a YouTube thumbnail for that link.');
 }
 
+export function cmsRequireAuth(req, res, next) {
+  return requireAuth(req, res, next);
+}
+
 export function registerCms(app, dataDir) {
   const uploadsDir = path.join(path.dirname(dataDir), 'uploads');
   const cmsDir = path.join(path.dirname(dataDir), 'cms');
@@ -561,14 +561,14 @@ export function registerCms(app, dataDir) {
     const post = posts.find((item) => item && item.slug === slug && item.published !== false);
     if (!post) return res.status(404).json({ error: 'Post not found.' });
     post.views = Math.max(0, Math.floor(Number(post.views) || 0)) + 1;
-    writeJson(dataDir, 'blogs.json', posts);
+    writeJson(dataDir, 'blogs.json', posts, { deferMs: 750 });
     res.json({ slug: post.slug, views: post.views });
   });
 
   app.get('/api/site', (req, res) => {
     const payload = publicPayload(dataDir);
     res.set('ETag', payload.etag);
-    res.set('Cache-Control', 'public, max-age=10');
+    res.set('Cache-Control', 'public, max-age=15');
     if (req.get('if-none-match') === payload.etag) return res.status(304).end();
     res.json(payload.body);
   });

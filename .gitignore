@@ -9,6 +9,9 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 backend/data/cms.json
 backend/data/cms.json.tmp
+backend/data/*.tmp
+backend/data/connect-analytics.json
+backend/data/email-logs.json
 
 # Angular cache
 .angular/

@@ -267,10 +267,10 @@ export class TrainingPortfolioComponent implements OnInit, AfterViewInit, OnDest
     return this.programs.filter(p => {
       const matchesArea = this.selectedArea === 'All' || p.area === this.selectedArea;
       const matchesQuery = !q ||
-        p.title.toLowerCase().includes(q) ||
-        p.overview.toLowerCase().includes(q) ||
-        p.bestFor.toLowerCase().includes(q) ||
-        p.outcome.toLowerCase().includes(q);
+        String(p.title || '').toLowerCase().includes(q) ||
+        String(p.overview || '').toLowerCase().includes(q) ||
+        String(p.bestFor || '').toLowerCase().includes(q) ||
+        String(p.outcome || '').toLowerCase().includes(q);
       return matchesArea && matchesQuery;
     });
   }

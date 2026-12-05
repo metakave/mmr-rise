@@ -470,8 +470,9 @@ export class FaqComponent implements OnInit {
       const matchCat = this.selectedCategory === 'All' || item.category === this.selectedCategory;
       if (!matchCat) return false;
       if (!query) return true;
-      const questionMatch = item.question.toLowerCase().includes(query);
-      const answerMatch = item.answer.some(a => a.toLowerCase().includes(query));
+      const questionMatch = String(item.question || '').toLowerCase().includes(query);
+      const answers = Array.isArray(item.answer) ? item.answer : [item.answer];
+      const answerMatch = answers.some((a) => String(a || '').toLowerCase().includes(query));
       return questionMatch || answerMatch;
     });
     // Open the first result automatically if searching or filtering

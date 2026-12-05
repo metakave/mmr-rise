@@ -218,6 +218,17 @@ th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line
   padding: 12px;
   background: #f8fbff;
 }
+.page-link-field {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8fbff;
+}
+.page-link-field .muted {
+  display: block;
+  font-weight: 500;
+  margin: 2px 0 6px;
+}
 .email-compose-card {
   width: min(640px, 100%);
   text-align: left;

@@ -13,9 +13,10 @@ import {
 } from './bookingService.js';
 import { sendBookingEmails, sendContactNotification } from './emailService.js';
 import { initSslCommerzPayment, validateSslCommerzTransaction } from './sslcommerzService.js';
-import { registerCms } from './cmsApi.js';
+import { registerCms, cmsRequireAuth } from './cmsApi.js';
 import { formatDisplayDate } from './dateFormat.js';
 import { trackConnectEvent, getConnectStats } from './connectAnalytics.js';
+import { readJsonCached, writeJsonCached, flushJsonCache } from './jsonCache.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,28 +45,59 @@ app.use(cors({
 app.use(express.json({ limit: '8mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+app.use((req, res, next) => {
+  const privateGet = (
+    req.path === '/api/contacts'
+    || req.path === '/api/bookings'
+    || req.path === '/api/bookings/emails'
+  );
+  if (
+    req.method === 'GET'
+    && req.path.startsWith('/api/')
+    && !req.path.startsWith('/api/cms')
+    && !req.path.startsWith('/api/analytics')
+    && req.path !== '/api/health'
+    && !privateGet
+  ) {
+    res.set('Cache-Control', 'public, max-age=15');
+  }
+  next();
+});
+
 registerCms(app, DATA_DIR);
 
-// Helper to read JSON file safely
-const readJson = (filename) => {
-  const filePath = path.join(DATA_DIR, filename);
-  if (!fs.existsSync(filePath)) return null;
-  const content = fs.readFileSync(filePath, 'utf-8');
-  return JSON.parse(content);
-};
+const readJson = (filename) => readJsonCached(DATA_DIR, filename, null);
 
-// Helper to write JSON file safely (handles serverless read-only filesystems gracefully)
-const writeJson = (filename, data) => {
+const writeJson = (filename, data, options = {}) => {
   try {
-    const filePath = path.join(DATA_DIR, filename);
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+    writeJsonCached(DATA_DIR, filename, data, options);
   } catch (err) {
     console.warn(`Write to ${filename} skipped on read-only serverless filesystem:`, err.message);
   }
 };
 
+const bumpViews = (filename, predicate) => {
+  const rows = readJson(filename) || [];
+  const item = rows.find(predicate);
+  if (!item) return null;
+  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
+  writeJson(filename, rows, { deferMs: 750 });
+  return item;
+};
+
+process.on('exit', () => flushJsonCache(DATA_DIR));
+process.on('SIGINT', () => {
+  flushJsonCache(DATA_DIR);
+  process.exit(0);
+});
+process.on('SIGTERM', () => {
+  flushJsonCache(DATA_DIR);
+  process.exit(0);
+});
+
 // 1. Health check & Root
 app.get('/api/health', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.json({ status: 'ok', service: 'MMR Rise API', timestamp: new Date().toISOString() });
 });
 
@@ -112,11 +144,8 @@ app.get('/api/services/:id', (req, res) => {
 
 app.post('/api/services/:id/view', (req, res) => {
   const id = String(req.params.id || '').trim();
-  const services = readJson('services.json') || [];
-  const service = services.find((item) => item && item.id === id && item.published !== false);
+  const service = bumpViews('services.json', (item) => item && item.id === id && item.published !== false);
   if (!service) return res.status(404).json({ error: 'Service not found' });
-  service.views = Math.max(0, Math.floor(Number(service.views) || 0)) + 1;
-  writeJson('services.json', services);
   res.json({ id: service.id, views: service.views });
 });
 
@@ -134,11 +163,8 @@ app.get('/api/training-portfolio', (req, res) => {
 
 app.post('/api/training-portfolio/:id/view', (req, res) => {
   const id = String(req.params.id || '').trim();
-  const programs = readJson('training-portfolio.json') || [];
-  const item = programs.find((entry) => entry && entry.id === id && entry.published !== false);
+  const item = bumpViews('training-portfolio.json', (entry) => entry && entry.id === id && entry.published !== false);
   if (!item) return res.status(404).json({ error: 'Training program not found' });
-  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
-  writeJson('training-portfolio.json', programs);
   res.json({ id: item.id, views: item.views });
 });
 
@@ -151,11 +177,8 @@ app.get('/api/courses/:id', (req, res) => {
 
 app.post('/api/courses/:id/view', (req, res) => {
   const id = String(req.params.id || '').trim();
-  const courses = readJson('courses.json') || [];
-  const course = courses.find((item) => item && item.id === id && item.published !== false);
+  const course = bumpViews('courses.json', (item) => item && item.id === id && item.published !== false);
   if (!course) return res.status(404).json({ error: 'Course not found' });
-  course.views = Math.max(0, Math.floor(Number(course.views) || 0)) + 1;
-  writeJson('courses.json', courses);
   res.json({ id: course.id, views: course.views });
 });
 
@@ -165,8 +188,8 @@ app.post('/api/courses/enroll', (req, res) => {
     return res.status(400).json({ error: 'Missing required enrollment details (courseId, studentName, email, phone)' });
   }
 
-  const courses = readJson('courses.json');
-  const course = courses.find(c => c.id === courseId);
+  const courses = readJson('courses.json') || [];
+  const course = courses.find((c) => c && c.id === courseId);
   if (!course) return res.status(404).json({ error: 'Course not found' });
 
   const enrollmentsFile = 'enrollments.json';
@@ -426,13 +449,14 @@ app.get('/api/bookings/confirm/:id', (req, res) => {
   `);
 });
 
-// View recorded email logs
-app.get('/api/bookings/emails', (req, res) => {
+app.get('/api/bookings/emails', cmsRequireAuth, (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const emailLogs = readJson('email-logs.json') || [];
   res.json(emailLogs);
 });
 
-app.get('/api/bookings', (req, res) => {
+app.get('/api/bookings', cmsRequireAuth, (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const bookings = readJson('bookings.json') || [];
   res.json(bookings);
 });
@@ -445,11 +469,8 @@ app.get('/api/speaking', (req, res) => {
 
 app.post('/api/speaking/:id/view', (req, res) => {
   const id = String(req.params.id || '').trim();
-  const speaking = readJson('speaking.json') || [];
-  const item = speaking.find((entry) => entry && entry.id === id && entry.published !== false);
+  const item = bumpViews('speaking.json', (entry) => entry && entry.id === id && entry.published !== false);
   if (!item) return res.status(404).json({ error: 'Speaking topic not found' });
-  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
-  writeJson('speaking.json', speaking);
   res.json({ id: item.id, views: item.views });
 });
 
@@ -494,11 +515,8 @@ app.get('/api/media', (req, res) => {
 
 app.post('/api/media/:id/view', (req, res) => {
   const id = String(req.params.id || '').trim();
-  const media = readJson('media.json') || [];
-  const item = media.find((entry) => entry && entry.id === id && entry.published !== false);
+  const item = bumpViews('media.json', (entry) => entry && entry.id === id && entry.published !== false);
   if (!item) return res.status(404).json({ error: 'Media item not found' });
-  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
-  writeJson('media.json', media);
   res.json({ id: item.id, views: item.views });
 });
 
@@ -510,16 +528,14 @@ app.get('/api/faqs', (req, res) => {
 
 app.post('/api/faqs/:id/view', (req, res) => {
   const id = String(req.params.id || '').trim();
-  const faqs = readJson('faqs.json') || [];
-  const item = faqs.find((entry) => entry && entry.id === id && entry.published !== false);
+  const item = bumpViews('faqs.json', (entry) => entry && entry.id === id && entry.published !== false);
   if (!item) return res.status(404).json({ error: 'FAQ not found' });
-  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
-  writeJson('faqs.json', faqs);
   res.json({ id: item.id, views: item.views });
 });
 
 // 9. Contact Inquiries
-app.get('/api/contacts', (req, res) => {
+app.get('/api/contacts', cmsRequireAuth, (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const contacts = readJson('contacts.json') || [];
   res.json(contacts);
 });
@@ -582,11 +598,8 @@ app.post('/api/contact', (req, res) => {
 // ==========================================
 app.post('/api/products/:id/view', (req, res) => {
   const id = String(req.params.id || '').trim();
-  const products = readJson('products.json') || [];
-  const item = products.find((entry) => entry && entry.id === id && entry.published !== false);
+  const item = bumpViews('products.json', (entry) => entry && entry.id === id && entry.published !== false);
   if (!item) return res.status(404).json({ error: 'Product not found' });
-  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
-  writeJson('products.json', products);
   res.json({ id: item.id, views: item.views });
 });
 

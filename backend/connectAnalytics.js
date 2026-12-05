@@ -13,6 +13,9 @@ const ALLOWED_EVENTS = new Set([
   'booking_submit'
 ]);
 
+let memory = null;
+let writeTimer = null;
+
 function emptyState() {
   return {
     totals: {
@@ -28,24 +31,48 @@ function emptyState() {
 }
 
 function readState() {
+  if (memory) return memory;
   try {
-    if (!fs.existsSync(DATA_FILE)) return emptyState();
+    if (!fs.existsSync(DATA_FILE)) {
+      memory = emptyState();
+      return memory;
+    }
     const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     const base = emptyState();
-    return {
+    memory = {
       totals: { ...base.totals, ...(raw.totals || {}) },
       daily: raw.daily && typeof raw.daily === 'object' ? raw.daily : {},
       recent: Array.isArray(raw.recent) ? raw.recent : []
     };
+    return memory;
   } catch {
-    return emptyState();
+    memory = emptyState();
+    return memory;
   }
 }
 
-function writeState(state) {
+function flushState() {
+  if (!memory) return;
+  if (writeTimer) {
+    clearTimeout(writeTimer);
+    writeTimer = null;
+  }
   const tmp = `${DATA_FILE}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(state, null, 2));
+  fs.writeFileSync(tmp, JSON.stringify(memory, null, 2));
   fs.renameSync(tmp, DATA_FILE);
+}
+
+function scheduleWrite() {
+  if (writeTimer) clearTimeout(writeTimer);
+  writeTimer = setTimeout(() => {
+    writeTimer = null;
+    try {
+      flushState();
+    } catch (err) {
+      console.warn('connect-analytics write skipped:', err.message);
+    }
+  }, 500);
+  if (typeof writeTimer.unref === 'function') writeTimer.unref();
 }
 
 function dayKey(date = new Date()) {
@@ -80,8 +107,8 @@ export function trackConnectEvent(event, meta = {}) {
     source: String(meta.source || 'connect').trim() || 'connect',
     label: String(meta.label || '').trim()
   });
-  state.recent = state.recent.slice(0, 40);
-  writeState(state);
+  if (state.recent.length > 40) state.recent.length = 40;
+  scheduleWrite();
   return { ok: true, totals: state.totals };
 }
 
@@ -113,3 +140,13 @@ export function getConnectStats() {
     recent: state.recent
   };
 }
+
+process.on('exit', () => {
+  try { flushState(); } catch {}
+});
+process.on('SIGINT', () => {
+  try { flushState(); } catch {}
+});
+process.on('SIGTERM', () => {
+  try { flushState(); } catch {}
+});

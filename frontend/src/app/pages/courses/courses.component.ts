@@ -124,7 +124,7 @@ import { SiteContentService } from '../../services/site-content.service';
                         {{ course.category }}
                       </span>
                       <span class="text-xs font-semibold px-2.5 py-1 rounded-full"
-                            [ngClass]="course.deliveryMode.includes('Offline') ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300' : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'">
+                            [ngClass]="(course.deliveryMode || '').includes('Offline') ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300' : 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'">
                         {{ course.deliveryMode }}
                       </span>
                     </div>
@@ -318,9 +318,17 @@ export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
       list = list.filter((course) => course.category === this.categoryFilter);
     }
     if (this.filterMode === 'online') {
-      list = list.filter((course) => course.deliveryMode.toLowerCase().includes('online') || course.platform.toLowerCase().includes('online'));
+      list = list.filter((course) => {
+        const mode = String(course.deliveryMode || '').toLowerCase();
+        const platform = String(course.platform || '').toLowerCase();
+        return mode.includes('online') || platform.includes('online');
+      });
     } else if (this.filterMode === 'offline') {
-      list = list.filter((course) => course.deliveryMode.toLowerCase().includes('offline') || course.platform.toLowerCase().includes('offline') || course.platform.toLowerCase().includes('dhaka'));
+      list = list.filter((course) => {
+        const mode = String(course.deliveryMode || '').toLowerCase();
+        const platform = String(course.platform || '').toLowerCase();
+        return mode.includes('offline') || platform.includes('offline') || platform.includes('dhaka');
+      });
     }
     return list;
   }
