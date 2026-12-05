@@ -386,13 +386,46 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+const UPLOADS_DIR = path.join(__dirname, 'uploads');
+const MAX_ATTACHMENTS = 8;
+const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
+
+export function resolveUploadAttachments(rawList = []) {
+  const list = Array.isArray(rawList) ? rawList : [];
+  const resolved = [];
+  const seen = new Set();
+  for (const entry of list) {
+    if (resolved.length >= MAX_ATTACHMENTS) break;
+    const source = typeof entry === 'string'
+      ? entry
+      : (entry?.url || entry?.path || entry?.name || '');
+    const requestedName = String(source || '').trim();
+    if (!requestedName) continue;
+    const name = path.basename(requestedName.replace(/^\/uploads\//, ''));
+    if (!name || name.startsWith('.') || name.includes('..') || seen.has(name)) continue;
+    const full = path.join(UPLOADS_DIR, name);
+    if (!full.startsWith(UPLOADS_DIR) || !fs.existsSync(full) || !fs.statSync(full).isFile()) continue;
+    const size = fs.statSync(full).size;
+    if (size > MAX_ATTACHMENT_BYTES) continue;
+    seen.add(name);
+    resolved.push({
+      filename: name,
+      path: full,
+      url: `/uploads/${name}`,
+      size
+    });
+  }
+  return resolved;
+}
+
 export async function sendCmsOutboundEmail({
   to,
   subject,
   body,
   recipientName = '',
   relatedBox = '',
-  relatedId = ''
+  relatedId = '',
+  attachments = []
 }) {
   const email = String(to || '').trim();
   const mailSubject = String(subject || '').trim();
@@ -406,6 +439,17 @@ export async function sendCmsOutboundEmail({
   if (!mailBody) {
     return { success: false, error: 'Message body is required.' };
   }
+
+  const files = resolveUploadAttachments(attachments);
+  const resourceLines = files.map((file) => `- ${file.filename}`).join('\n');
+  const resourceHtml = files.length
+    ? `<div style="margin-top:20px;padding:14px 16px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;">
+        <div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#f4951d;margin-bottom:8px;">Attached resources</div>
+        <ul style="margin:0;padding-left:18px;color:#334155;font-size:13px;line-height:1.6;">
+          ${files.map((file) => `<li>${escapeHtml(file.filename)}</li>`).join('')}
+        </ul>
+      </div>`
+    : '';
 
   const safeName = escapeHtml(recipientName || 'there');
   const safeBody = escapeHtml(mailBody).replace(/\n/g, '<br>');
@@ -422,6 +466,7 @@ export async function sendCmsOutboundEmail({
         <div style="padding:28px;">
           <p style="margin:0 0 16px;font-size:14px;">Dear ${safeName},</p>
           <div style="font-size:14px;line-height:1.7;color:#334155;">${safeBody}</div>
+          ${resourceHtml}
           <p style="margin:24px 0 0;font-size:13px;color:#64748b;">
             Warm regards,<br>
             <strong style="color:#0a1931;">${OWNER_NAME}</strong><br>
@@ -439,21 +484,25 @@ export async function sendCmsOutboundEmail({
     success: false,
     simulated: false,
     to: email,
-    subject: mailSubject
+    subject: mailSubject,
+    attachments: files.map((file) => ({ filename: file.filename, url: file.url, size: file.size }))
+  };
+
+  const mailOptions = {
+    from: `"Mukhlesur Rahman (MMR Rise)" <${fromAddress}>`,
+    to: email,
+    replyTo: getSiteOwnerEmail(),
+    subject: mailSubject,
+    text: files.length ? `${mailBody}\n\nAttached resources:\n${resourceLines}` : mailBody,
+    html,
+    attachments: files.map((file) => ({ filename: file.filename, path: file.path }))
   };
 
   if (transporter) {
     try {
-      await transporter.sendMail({
-        from: `"Mukhlesur Rahman (MMR Rise)" <${fromAddress}>`,
-        to: email,
-        replyTo: getSiteOwnerEmail(),
-        subject: mailSubject,
-        text: mailBody,
-        html
-      });
+      await transporter.sendMail(mailOptions);
       result.success = true;
-      console.log(`[Email Service] CMS outbound email sent to ${email}: ${mailSubject}`);
+      console.log(`[Email Service] CMS outbound email sent to ${email}: ${mailSubject} (${files.length} attachment(s))`);
     } catch (err) {
       console.error('[Email Service] CMS outbound email failed:', err.message);
       return { success: false, error: err.message };
@@ -461,7 +510,7 @@ export async function sendCmsOutboundEmail({
   } else {
     result.success = true;
     result.simulated = true;
-    console.log(`[Email Service] SMTP not configured. Simulated CMS email -> ${email} | ${mailSubject}`);
+    console.log(`[Email Service] SMTP not configured. Simulated CMS email -> ${email} | ${mailSubject} | attachments=${files.map((f) => f.filename).join(',') || 'none'}`);
   }
 
   logEmail({
@@ -470,6 +519,7 @@ export async function sendCmsOutboundEmail({
     to: email,
     subject: mailSubject,
     body: mailBody,
+    attachments: result.attachments,
     relatedBox: relatedBox || '',
     relatedId: relatedId || '',
     simulated: result.simulated,

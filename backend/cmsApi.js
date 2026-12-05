@@ -12,8 +12,17 @@ import {
 } from './cmsStore.js';
 import { toIsoDate } from './dateFormat.js';
 import { getConnectStats } from './connectAnalytics.js';
-import { sendCmsOutboundEmail } from './emailService.js';
-import { readJsonCached, writeJsonCached, flushJsonCache } from './jsonCache.js';
+import { sendCmsOutboundEmail, resolveUploadAttachments } from './emailService.js';
+import { readJsonCached, writeJsonCached } from './jsonCache.js';
+import {
+  listCampaigns,
+  createCampaign,
+  updateCampaign,
+  deleteCampaign,
+  sendCampaignNow,
+  processDueCampaigns,
+  startCampaignScheduler
+} from './campaigns.js';
 
 const COLLECTIONS = {
   services: { file: 'services.json', kind: 'list' },
@@ -711,18 +720,35 @@ export function registerCms(app, dataDir) {
   app.post('/api/cms/upload', requireAuth, (req, res) => {
     const filename = String(req.body?.filename || 'image.png');
     const data = String(req.body?.data || '');
-    const match = data.match(/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,(.+)$/i);
+    const match = data.match(/^data:((?:image\/(?:png|jpe?g|webp|gif|svg\+xml))|(?:application\/(?:pdf|msword|vnd\.openxmlformats-officedocument\.(?:wordprocessingml\.document|presentationml\.presentation|spreadsheetml\.sheet)|zip)|(?:text\/plain)));base64,(.+)$/i);
     const raw = match ? match[2] : data;
-    if (!/^[A-Za-z0-9+/=\s]+$/.test(raw) || raw.length < 32 || raw.length > 6_000_000) {
-      return res.status(400).json({ error: 'Upload a PNG, JPG, WEBP, GIF, or SVG under 4 MB.' });
+    if (!/^[A-Za-z0-9+/=\s]+$/.test(raw) || raw.length < 32 || raw.length > 10_000_000) {
+      return res.status(400).json({ error: 'Upload an image, PDF, DOC/DOCX, PPT/PPTX, XLSX, TXT, or ZIP under 7 MB.' });
     }
-    const extFromMime = match ? match[1].replace('jpeg', 'jpg').replace('+xml', '') : '';
+    const mime = match ? match[1].toLowerCase() : '';
+    const mimeExt = ({
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/webp': 'webp',
+      'image/gif': 'gif',
+      'image/svg+xml': 'svg',
+      'application/pdf': 'pdf',
+      'application/msword': 'doc',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+      'application/zip': 'zip',
+      'text/plain': 'txt'
+    })[mime] || '';
     const cleaned = filename.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^\.+/, '');
-    const ext = extFromMime || path.extname(cleaned).replace('.', '') || 'png';
-    if (!['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) {
+    const ext = mimeExt || path.extname(cleaned).replace('.', '') || 'bin';
+    const allowed = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'pdf', 'doc', 'docx', 'ppt', 'pptx', 'xlsx', 'txt', 'zip'];
+    if (!allowed.includes(ext)) {
       return res.status(400).json({ error: 'That file type is not allowed.' });
     }
-    const stored = `${Date.now()}-${cleaned.replace(/\.[a-z0-9]+$/, '') || 'image'}.${ext === 'jpeg' ? 'jpg' : ext}`;
+    const safeExt = ext === 'jpeg' ? 'jpg' : ext;
+    const stored = `${Date.now()}-${cleaned.replace(/\.[a-z0-9]+$/, '') || 'file'}.${safeExt}`;
     fs.writeFileSync(path.join(uploadsDir, stored), Buffer.from(raw, 'base64'));
     res.status(201).json({ url: `/uploads/${stored}`, name: stored });
   });
@@ -743,14 +769,18 @@ export function registerCms(app, dataDir) {
   function listMediaLibrary() {
     const files = fs.readdirSync(uploadsDir)
       .filter((name) => !name.startsWith('.'))
-      .map((name) => ({
-        id: `file-${name}`,
-        kind: 'file',
-        type: 'image',
-        url: `/uploads/${name}`,
-        name,
-        title: name
-      }));
+      .map((name) => {
+        const ext = path.extname(name).replace('.', '').toLowerCase();
+        const isImage = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext);
+        return {
+          id: `file-${name}`,
+          kind: 'file',
+          type: isImage ? 'image' : 'resource',
+          url: `/uploads/${name}`,
+          name,
+          title: name
+        };
+      });
     const links = (readJson(dataDir, 'media-links.json', []) || [])
       .filter((item) => item && item.url)
       .map((item) => ({
@@ -903,13 +933,15 @@ export function registerCms(app, dataDir) {
     const recipientName = String(req.body?.recipientName || '').trim();
     const relatedBox = String(req.body?.box || '').trim();
     const relatedId = String(req.body?.id || '').trim();
+    const attachments = resolveUploadAttachments(req.body?.attachments || []).map((file) => file.url);
     const result = await sendCmsOutboundEmail({
       to,
       subject,
       body,
       recipientName,
       relatedBox,
-      relatedId
+      relatedId,
+      attachments
     });
     if (!result.success) {
       return res.status(400).json({ error: result.error || 'Could not send email.' });
@@ -929,6 +961,7 @@ export function registerCms(app, dataDir) {
           to: result.to,
           subject: result.subject,
           body,
+          attachments: result.attachments || [],
           at: new Date().toISOString(),
           simulated: !!result.simulated
         });
@@ -950,10 +983,54 @@ export function registerCms(app, dataDir) {
       message: result.simulated
         ? 'SMTP is not configured, so the email was recorded as simulated.'
         : 'Email sent successfully.',
+      attachments: result.attachments || [],
       box: relatedBox || undefined,
       item,
       items,
       statuses
     });
   });
+
+  app.get('/api/cms/campaigns', requireAuth, (req, res) => {
+    res.json({ items: listCampaigns() });
+  });
+
+  app.post('/api/cms/campaigns', requireAuth, (req, res) => {
+    const result = createCampaign(req.body || {});
+    if (result.error) return res.status(400).json({ error: result.error });
+    res.status(201).json(result);
+  });
+
+  app.put('/api/cms/campaigns/:id', requireAuth, (req, res) => {
+    const result = updateCampaign(req.params.id, req.body || {});
+    if (result.error) return res.status(result.status || 400).json({ error: result.error });
+    res.json(result);
+  });
+
+  app.delete('/api/cms/campaigns/:id', requireAuth, (req, res) => {
+    const result = deleteCampaign(req.params.id);
+    if (result.error) return res.status(result.status || 400).json({ error: result.error });
+    res.json(result);
+  });
+
+  app.post('/api/cms/campaigns/:id/send', requireAuth, async (req, res) => {
+    const result = await sendCampaignNow(req.params.id);
+    if (result.error) return res.status(result.status || 400).json({ error: result.error, campaign: result.campaign, items: result.items });
+    res.json({
+      ok: true,
+      campaign: result.campaign,
+      items: result.items,
+      failures: result.failures || [],
+      message: result.campaign?.stats?.simulated
+        ? 'Campaign processed (SMTP not configured — simulated).'
+        : 'Campaign sent.'
+    });
+  });
+
+  app.post('/api/cms/campaigns/process-due', requireAuth, async (req, res) => {
+    const results = await processDueCampaigns();
+    res.json({ ok: true, processed: results.length, results });
+  });
+
+  startCampaignScheduler();
 }

@@ -11,6 +11,9 @@ const state = {
   inboxCounts: {},
   connectStats: null,
   media: [],
+  campaigns: [],
+  campaignId: '',
+  campaignDraft: null,
   notice: '',
   error: '',
   busy: false,
@@ -184,7 +187,8 @@ function saveNav() {
     view: state.view,
     collection: state.collection,
     pageSlug: state.pageSlug,
-    inbox: state.inbox
+    inbox: state.inbox,
+    campaignId: state.campaignId || ''
   }));
 }
 
@@ -197,6 +201,7 @@ function restoreNav() {
     if (nav.collection) state.collection = nav.collection;
     if (nav.pageSlug) state.pageSlug = nav.pageSlug;
     if (nav.inbox) state.inbox = nav.inbox;
+    if (nav.campaignId) state.campaignId = nav.campaignId;
   } catch {
     sessionStorage.removeItem(NAV_KEY);
   }
@@ -235,7 +240,56 @@ async function hydrateDraft() {
     }
   } else if (state.view === 'images') {
     state.media = await api('/api/cms/media');
+  } else if (state.view === 'campaigns') {
+    const box = await api('/api/cms/campaigns');
+    state.campaigns = box.items || [];
+    if (!state.media) {
+      try { state.media = await api('/api/cms/media'); } catch { state.media = []; }
+    }
+    if (state.campaignId) {
+      state.campaignDraft = clone(state.campaigns.find((item) => item.id === state.campaignId) || emptyCampaign());
+      if (!state.campaigns.some((item) => item.id === state.campaignId)) state.campaignId = '';
+    }
   }
+}
+
+function emptyCampaign() {
+  return {
+    id: '',
+    name: '',
+    subject: '',
+    body: '',
+    audience: 'manual',
+    recipients: [],
+    attachments: [],
+    status: 'draft',
+    scheduledAt: '',
+    stats: { total: 0, sent: 0, failed: 0, simulated: 0 }
+  };
+}
+
+function attachmentFileOptions() {
+  return (state.media || []).filter((item) => item && item.kind === 'file' && item.url);
+}
+
+function attachmentPickerHtml(selected = [], name = 'attachments') {
+  const selectedSet = new Set((selected || []).map((item) => String(item)));
+  const files = attachmentFileOptions();
+  if (!files.length) {
+    return `<div class="card note">No uploaded files yet. Add PDFs or docs in <strong>Images &amp; videos</strong>, then return here to attach them.</div>`;
+  }
+  const rows = files.map((file) => {
+    const checked = selectedSet.has(file.url) || selectedSet.has(file.name) ? 'checked' : '';
+    const badge = file.type === 'resource' ? 'Resource' : 'Image';
+    return `<label class="attachment-chip">
+      <input type="checkbox" name="${esc(name)}" value="${esc(file.url)}" ${checked}>
+      <span class="attachment-chip-body">
+        <strong>${esc(file.title || file.name)}</strong>
+        <span class="muted">${esc(badge)} · ${esc(file.url)}</span>
+      </span>
+    </label>`;
+  }).join('');
+  return `<div class="attachment-grid">${rows}</div>`;
 }
 
 const VIEWS = [
@@ -252,7 +306,8 @@ const VIEWS = [
   ['catalog', 'Training programs', 'collection:training-portfolio'],
   ['catalog', 'Founder profile', 'collection:profile'],
   ['library', 'Images & videos', 'images'],
-  ['inbox', 'Messages & bookings', 'inbox']
+  ['inbox', 'Messages & bookings', 'inbox'],
+  ['inbox', 'Email campaigns', 'campaigns']
 ];
 
 function esc(value) {
@@ -1469,11 +1524,12 @@ function imagesView() {
   const tiles = (state.media || []).map((file) => {
     const thumb = mediaThumbUrl(file.url);
     const isLink = file.kind === 'link' || isVideoLink(file.url);
+    const badge = isLink ? 'Video / link' : (file.type === 'resource' ? 'Resource' : 'Image');
     return `<div class="card media-library-card">
-      ${thumb ? `<img src="${esc(thumb)}" alt="">` : '<div class="media-video-chip" style="margin-bottom:8px">Video link</div>'}
+      ${thumb ? `<img src="${esc(thumb)}" alt="">` : `<div class="media-video-chip" style="margin-bottom:8px">${esc(isLink ? 'Video link' : 'File')}</div>`}
       <div class="row" style="justify-content:space-between;gap:8px;margin-bottom:6px">
         <strong style="font-size:12px">${esc(file.title || file.name || 'Media')}</strong>
-        <span class="media-tile-badge">${isLink ? 'Video / link' : 'Image'}</span>
+        <span class="media-tile-badge">${esc(badge)}</span>
       </div>
       <div class="muted" style="word-break:break-all;margin-bottom:8px">${esc(file.url)}</div>
       <div class="row">
@@ -1484,11 +1540,11 @@ function imagesView() {
       </div>
     </div>`;
   }).join('');
-  return `${toolbar('Images & videos', 'Upload images, or save YouTube / video links here. Then use Choose media on any field across the CMS.')}
+  return `${toolbar('Images & videos', 'Upload images or resource files (PDF/DOC), or save YouTube links. Use them in page media fields and email attachments.')}
     <div class="grid-2" style="margin-bottom:12px">
-      <label class="card">Upload image
-        <span class="muted">PNG, JPG, WEBP, GIF, SVG</span>
-        <input type="file" accept="image/*" data-upload-library style="margin-top:8px">
+      <label class="card">Upload image or resource
+        <span class="muted">PNG, JPG, WEBP, GIF, SVG, PDF, DOC/DOCX, PPT/PPTX, XLSX, TXT, ZIP</span>
+        <input type="file" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xlsx,.txt,.zip,application/pdf" data-upload-library style="margin-top:8px">
       </label>
       <form class="card stack" id="media-link-form">
         <strong>Add YouTube / video link</strong>
@@ -1562,6 +1618,9 @@ function inboxCreateFieldHtml(field) {
 }
 
 async function openEmailComposer({ box = '', id = '', to = '', name = '', subject = '' } = {}) {
+  if (!state.media) {
+    try { state.media = await api('/api/cms/media'); } catch { state.media = []; }
+  }
   return new Promise((resolve) => {
     const existing = document.getElementById('cms-email-compose');
     if (existing) existing.remove();
@@ -1570,7 +1629,7 @@ async function openEmailComposer({ box = '', id = '', to = '', name = '', subjec
     overlay.className = 'confirm-overlay media-picker-overlay';
     overlay.innerHTML = `<div class="confirm-card email-compose-card" role="dialog" aria-modal="true">
       <h3>Send email</h3>
-      <p class="muted">This sends from the MMR Rise mailbox (or records a simulated send if SMTP is not configured).</p>
+      <p class="muted">Send from the MMR Rise mailbox. Attach uploaded resources (PDF, docs, images). If SMTP is not configured, the send is simulated and logged.</p>
       <form id="cms-email-form" class="stack" style="margin-top:12px">
         <input type="hidden" name="box" value="${esc(box || state.inbox || '')}">
         <input type="hidden" name="id" value="${esc(id || '')}">
@@ -1584,6 +1643,11 @@ async function openEmailComposer({ box = '', id = '', to = '', name = '', subjec
         <label>Message *
           <textarea class="field" name="body" rows="8" required placeholder="Write your message..."></textarea>
         </label>
+        <div class="stack">
+          <strong>Attachments / resources</strong>
+          <span class="muted">Select files from the media library to deliver with this email.</span>
+          ${attachmentPickerHtml([], 'attachments')}
+        </div>
         <div class="row" style="justify-content:flex-end;margin-top:8px;gap:8px">
           <button type="button" class="btn ghost" data-email-cancel>Cancel</button>
           <button type="submit" class="btn accent">Send email</button>
@@ -1614,13 +1678,15 @@ async function openEmailComposer({ box = '', id = '', to = '', name = '', subjec
       }
       try {
         const data = new FormData(form);
+        const attachments = [...form.querySelectorAll('input[name="attachments"]:checked')].map((input) => input.value);
         const payload = {
           to: String(data.get('to') || '').trim(),
           subject: String(data.get('subject') || '').trim(),
           body: String(data.get('body') || '').trim(),
           recipientName: String(data.get('recipientName') || '').trim(),
           box: String(data.get('box') || '').trim(),
-          id: String(data.get('id') || '').trim()
+          id: String(data.get('id') || '').trim(),
+          attachments
         };
         const result = await api('/api/cms/send-email', {
           method: 'POST',
@@ -1644,6 +1710,111 @@ async function openEmailComposer({ box = '', id = '', to = '', name = '', subjec
     document.body.appendChild(overlay);
     overlay.querySelector('textarea[name="body"]')?.focus();
   });
+}
+
+function toDatetimeLocalValue(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function campaignsView() {
+  if (state.campaignId || state.campaignDraft) {
+    const draft = state.campaignDraft || emptyCampaign();
+    const recipientsText = Array.isArray(draft.recipients) ? draft.recipients.join('\n') : '';
+    return `${toolbar(draft.id ? `Edit campaign` : 'New campaign', 'Attach resources, choose newsletter or manual recipients, send now or schedule.')}
+      <div class="row" style="margin-bottom:12px;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn accent" data-action="save-campaign">Save campaign</button>
+        ${draft.id ? `<button type="button" class="btn ghost" data-action="send-campaign-now" data-id="${esc(draft.id)}">Send now</button>` : ''}
+        <button type="button" class="btn ghost" data-action="back-campaigns">All campaigns</button>
+        ${draft.id ? `<button type="button" class="btn danger" data-action="delete-campaign" data-id="${esc(draft.id)}" data-confirm-message="Delete this campaign?" data-confirm-label="Delete">Delete</button>` : ''}
+      </div>
+      <div class="stack">
+        <div class="card stack">
+          <label>Campaign name<input class="field" data-campaign-field="name" value="${esc(draft.name || '')}" placeholder="March coaching resources"></label>
+          <label>Subject *<input class="field" data-campaign-field="subject" value="${esc(draft.subject || '')}" placeholder="Your requested resources from MMR Rise"></label>
+          <label>Message *<textarea class="field" data-campaign-field="body" rows="8" placeholder="Write the campaign message...">${esc(draft.body || '')}</textarea></label>
+        </div>
+        <div class="card stack">
+          <strong>Audience</strong>
+          <label>Send to
+            <select class="field" data-campaign-field="audience">
+              <option value="manual" ${draft.audience !== 'newsletter' ? 'selected' : ''}>Manual recipient list</option>
+              <option value="newsletter" ${draft.audience === 'newsletter' ? 'selected' : ''}>Newsletter subscribers</option>
+            </select>
+          </label>
+          <label>Recipients (one email per line)
+            <textarea class="field" data-campaign-field="recipients" rows="5" placeholder="leader@company.com">${esc(recipientsText)}</textarea>
+          </label>
+          <span class="muted">Newsletter mode ignores the manual list and uses active subscribers.</span>
+        </div>
+        <div class="card stack">
+          <strong>Attachments / resource delivery</strong>
+          <span class="muted">Select uploaded files to attach when this campaign sends.</span>
+          ${attachmentPickerHtml(draft.attachments || [], 'campaign-attachments')}
+        </div>
+        <div class="card stack">
+          <strong>Schedule</strong>
+          <label>Send at (local time)
+            <input class="field" type="datetime-local" data-campaign-field="scheduledAt" value="${esc(toDatetimeLocalValue(draft.scheduledAt))}">
+          </label>
+          <span class="muted">Leave empty to keep as draft. Set a future time to queue automatic send. Status: <strong>${esc(draft.status || 'draft')}</strong></span>
+          ${draft.stats?.total ? `<div class="muted">Last run: ${esc(draft.stats.sent || 0)} sent · ${esc(draft.stats.failed || 0)} failed · ${esc(draft.stats.simulated || 0)} simulated</div>` : ''}
+          ${draft.lastError ? `<div class="error">${esc(draft.lastError)}</div>` : ''}
+        </div>
+      </div>`;
+  }
+
+  const cards = (state.campaigns || []).map((item) => {
+    const when = item.scheduledAt ? formatDisplayDate(item.scheduledAt, true) : 'Not scheduled';
+    const attachCount = Array.isArray(item.attachments) ? item.attachments.length : 0;
+    return `<article class="card">
+      <div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start">
+        <div>
+          <strong>${esc(item.name || item.subject || item.id)}</strong>
+          <div class="muted">${esc(item.subject || '')}</div>
+          <div class="muted" style="margin-top:4px">${esc(item.status || 'draft')} · ${esc(item.audience || 'manual')} · ${attachCount} attachment(s) · ${esc(when)}</div>
+        </div>
+        <div class="row" style="gap:6px">
+          <button type="button" class="btn ghost small" data-action="edit-campaign" data-id="${esc(item.id)}">Edit</button>
+          <button type="button" class="btn accent small" data-action="send-campaign-now" data-id="${esc(item.id)}">Send now</button>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+
+  return `${toolbar('Email campaigns', 'Deliver resources by email, attach library files, and schedule campaign sends.')}
+    <div class="row" style="margin-bottom:12px;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn accent" data-action="new-campaign">New campaign</button>
+      <button type="button" class="btn ghost" data-action="process-due-campaigns">Process due now</button>
+    </div>
+    <div class="stack">${cards || '<div class="card note">No campaigns yet. Create one to send resources or schedule a newsletter blast.</div>'}</div>`;
+}
+
+function readCampaignDraftFromDom() {
+  const draft = state.campaignDraft || emptyCampaign();
+  const root = document.querySelector('main.main') || document;
+  root.querySelectorAll('[data-campaign-field]').forEach((input) => {
+    const key = input.getAttribute('data-campaign-field');
+    if (!key) return;
+    if (key === 'recipients') {
+      draft.recipients = String(input.value || '').split(/[\n,;]+/).map((item) => item.trim()).filter(Boolean);
+      return;
+    }
+    if (key === 'scheduledAt') {
+      const raw = String(input.value || '').trim();
+      draft.scheduledAt = raw ? new Date(raw).toISOString() : '';
+      return;
+    }
+    draft[key] = input.value;
+  });
+  draft.attachments = [...root.querySelectorAll('input[name="campaign-attachments"]:checked')].map((input) => input.value);
+  if (draft.scheduledAt && draft.status === 'draft') draft.status = 'scheduled';
+  if (!draft.scheduledAt && draft.status === 'scheduled') draft.status = 'draft';
+  state.campaignDraft = draft;
+  return draft;
 }
 
 function inboxCreateFormHtml() {
@@ -1842,6 +2013,7 @@ function render() {
   else if (state.view === 'collection') body = collectionEditor();
   else if (state.view === 'images') body = imagesView();
   else if (state.view === 'inbox') body = inboxView();
+  else if (state.view === 'campaigns') body = campaignsView();
   root.innerHTML = shell(body);
 }
 
@@ -1914,7 +2086,7 @@ document.addEventListener('submit', async (event) => {
       sessionStorage.setItem('mmr_cms_token', result.token);
       restoreNav();
       await loadBundle();
-      if (!['menus', 'site', 'pages', 'page', 'collection', 'images', 'inbox'].includes(state.view)) {
+      if (!['menus', 'site', 'pages', 'page', 'collection', 'images', 'inbox', 'campaigns'].includes(state.view)) {
         state.view = 'menus';
         state.draft = clone(state.bundle.menus);
       }
@@ -2064,6 +2236,13 @@ document.addEventListener('click', async (event) => {
         } catch {
           state.connectStats = null;
         }
+      } else if (view === 'campaigns') {
+        state.view = 'campaigns';
+        state.campaignId = '';
+        state.campaignDraft = null;
+        const box = await api('/api/cms/campaigns');
+        state.campaigns = box.items || [];
+        try { state.media = await api('/api/cms/media'); } catch { state.media = state.media || []; }
       } else {
         state.view = view;
         if (view === 'menus') state.draft = clone(state.bundle.menus);
@@ -2335,6 +2514,85 @@ document.addEventListener('click', async (event) => {
           }
         }
       }
+    }
+    if (action === 'new-campaign') {
+      state.campaignId = '';
+      state.campaignDraft = emptyCampaign();
+      saveNav();
+    }
+    if (action === 'edit-campaign') {
+      const item = (state.campaigns || []).find((entry) => entry.id === node.dataset.id);
+      state.campaignId = node.dataset.id || '';
+      state.campaignDraft = clone(item || emptyCampaign());
+      saveNav();
+    }
+    if (action === 'back-campaigns') {
+      state.campaignId = '';
+      state.campaignDraft = null;
+      saveNav();
+    }
+    if (action === 'save-campaign') {
+      const draft = readCampaignDraftFromDom();
+      const payload = {
+        name: draft.name,
+        subject: draft.subject,
+        body: draft.body,
+        audience: draft.audience,
+        recipients: draft.recipients,
+        attachments: draft.attachments,
+        scheduledAt: draft.scheduledAt,
+        status: draft.scheduledAt ? 'scheduled' : 'draft'
+      };
+      const result = draft.id
+        ? await api(`/api/cms/campaigns/${encodeURIComponent(draft.id)}`, { method: 'PUT', body: JSON.stringify(payload) })
+        : await api('/api/cms/campaigns', { method: 'POST', body: JSON.stringify(payload) });
+      state.campaigns = result.items || [];
+      state.campaignDraft = clone(result.campaign || emptyCampaign());
+      state.campaignId = result.campaign?.id || '';
+      state.notice = draft.scheduledAt ? 'Campaign saved and scheduled.' : 'Campaign saved as draft.';
+      state.error = '';
+      saveNav();
+    }
+    if (action === 'send-campaign-now') {
+      const id = node.dataset.id || state.campaignId;
+      if (!id) {
+        state.error = 'Save the campaign before sending.';
+      } else {
+        if (state.campaignDraft) readCampaignDraftFromDom();
+        const result = await api(`/api/cms/campaigns/${encodeURIComponent(id)}/send`, { method: 'POST', body: '{}' });
+        state.campaigns = result.items || state.campaigns;
+        if (result.campaign) {
+          state.campaignDraft = clone(result.campaign);
+          state.campaignId = result.campaign.id;
+        }
+        state.notice = result.message || 'Campaign sent.';
+        state.error = '';
+      }
+    }
+    if (action === 'delete-campaign') {
+      const id = node.dataset.id || state.campaignId;
+      if (id) {
+        const ok = await confirmRemove(
+          node.dataset.confirmMessage || 'Delete this campaign?',
+          node.dataset.confirmLabel || 'Delete'
+        );
+        if (ok) {
+          const result = await api(`/api/cms/campaigns/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          state.campaigns = result.items || [];
+          state.campaignId = '';
+          state.campaignDraft = null;
+          state.notice = 'Campaign deleted.';
+          state.error = '';
+          saveNav();
+        }
+      }
+    }
+    if (action === 'process-due-campaigns') {
+      const result = await api('/api/cms/campaigns/process-due', { method: 'POST', body: '{}' });
+      const box = await api('/api/cms/campaigns');
+      state.campaigns = box.items || [];
+      state.notice = `Processed ${result.processed || 0} due campaign(s).`;
+      state.error = '';
     }
     if (action === 'copy') {
       await navigator.clipboard.writeText(node.dataset.url);
@@ -2724,7 +2982,7 @@ document.addEventListener('change', async (event) => {
     try {
       await upload(input.files[0]);
       state.media = await api('/api/cms/media');
-      state.notice = 'Image uploaded.';
+      state.notice = 'File uploaded to the library. You can attach it in emails and campaigns.';
       render();
     } catch (error) {
       state.error = error.message;
