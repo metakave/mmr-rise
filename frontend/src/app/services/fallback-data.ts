@@ -8,12 +8,17 @@ export const FALLBACK_PROFILE = {
   title: "Executive Coach | Trainer | Strategic Advisor",
   tagline: "Organizations grow best when people grow with them.",
   experienceYears: 20,
-  stats: {
-    leadersCoached: "1,000+",
-    organizationsTransformed: "20+ Years",
-    trainingHours: "1,000+ Hours",
-    clientSatisfactionRate: "99.5%"
-  },
+  image: "mukhlasur-rahaman.jpg",
+  youtubeUrl: "",
+  showYoutube: false,
+  youtubeThumbnail: "",
+  useYoutubeThumbnail: false,
+  stats: [
+    { label: "Leaders Coached", value: "1,000+", visible: true },
+    { label: "Organizations Transformed", value: "20+ Years", visible: true },
+    { label: "Training Hours", value: "1,000+ Hours", visible: true },
+    { label: "Client Satisfaction Rate", value: "99.5%", visible: true }
+  ],
   bioShort: "Mukhlesur Rahman is an ICF Professional Certified Coach (PCC) and holder of PMP, PgMP, and PfMP certifications with over two decades of corporate leadership across telecom, technology, and strategic enterprise management.",
   bioFull: "Mukhlesur Rahman partners with CXOs, rising managers, and HR leaders to build leadership that performs and earns trust. Grounded in more than two decades of corporate leadership across telecom and technology, he has led regulatory strategy, stakeholder relations, sales and commercial organizations, and held full P&L accountability as Country Representative and General Manager for NEC Corporation in Bangladesh (managing ~US$40 million annual business) and senior leadership roles at Banglalink (delivering US$2 million in capex savings via fiber-exchange). He currently serves as Adviser to the Chairman and CEO of Betopia Group and sits on the Steering Committee (Board) of Good Neighbors Bangladesh. An alumnus of BUET and IBA (University of Dhaka), he completed executive leadership development at INSEAD and the Cornell University Senior Executive Leadership Program (CEO Track).",
   credentials: [

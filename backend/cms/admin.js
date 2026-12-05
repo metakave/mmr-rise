@@ -202,9 +202,9 @@ function restoreNav() {
   }
 }
 
-async function ensureCollection(name) {
+async function ensureCollection(name, force = false) {
   if (!state.bundle.collections) state.bundle.collections = {};
-  if (state.bundle.collections[name] != null) return state.bundle.collections[name];
+  if (!force && state.bundle.collections[name] != null) return state.bundle.collections[name];
   const box = await api(`/api/cms/collections/${name}`);
   state.bundle.collections[name] = box.items;
   return box.items;
@@ -289,9 +289,23 @@ function getPath(root, path) {
 
 function setPath(root, path, value) {
   const parts = path.split('.').filter(Boolean);
+  if (!parts.length || !root || typeof root !== 'object') return;
   let current = root;
-  for (let i = 0; i < parts.length - 1; i += 1) current = current[parts[i]];
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    const key = parts[i];
+    if (!current[key] || typeof current[key] !== 'object') current[key] = {};
+    current = current[key];
+  }
   current[parts[parts.length - 1]] = value;
+}
+
+function syncMediaPath(path, value) {
+  if (!state.draft || !path) return;
+  setPath(state.draft, path, value);
+  document.querySelectorAll(`[data-path="${CSS.escape(path)}"]`).forEach((input) => {
+    if (input.type === 'checkbox' || input.type === 'file') return;
+    input.value = String(value || '');
+  });
 }
 
 function labelOf(key) {
@@ -1211,10 +1225,129 @@ function coursesCollectionEditor() {
     <div class="stack">${groups || '<p class="note">No courses yet. Click Add record.</p>'}</div>`;
 }
 
+function ensureProfileDraftShape() {
+  if (!state.draft || typeof state.draft !== 'object' || Array.isArray(state.draft)) {
+    state.draft = {};
+  }
+  if (!Array.isArray(state.draft.stats) || state.draft.stats.length !== 8) {
+    const current = Array.isArray(state.draft.stats) ? state.draft.stats : [];
+    const next = [];
+    for (let i = 0; i < 8; i += 1) {
+      const source = current[i] && typeof current[i] === 'object' ? current[i] : {};
+      next.push({
+        label: String(source.label || `Stat ${i + 1}`),
+        value: String(source.value || ''),
+        visible: source.visible !== false
+      });
+    }
+    if (!Array.isArray(state.draft.stats) && state.draft.stats && typeof state.draft.stats === 'object') {
+      const legacy = state.draft.stats;
+      const pairs = [
+        ['leadersCoached', 'Leaders Coached'],
+        ['organizationsTransformed', 'Organizations Transformed'],
+        ['trainingHours', 'Training Hours'],
+        ['clientSatisfactionRate', 'Client Satisfaction Rate']
+      ];
+      pairs.forEach(([key, label], index) => {
+        next[index] = {
+          label,
+          value: String(legacy[key] || next[index].value || ''),
+          visible: true
+        };
+      });
+    }
+    state.draft.stats = next;
+  }
+  if (state.draft.image == null && state.draft.portrait) state.draft.image = state.draft.portrait;
+  if (state.draft.youtubeUrl == null) state.draft.youtubeUrl = '';
+  if (state.draft.youtubeThumbnail == null) state.draft.youtubeThumbnail = '';
+  if (state.draft.showYoutube == null) state.draft.showYoutube = false;
+  if (state.draft.useYoutubeThumbnail == null) state.draft.useYoutubeThumbnail = false;
+}
+
+function profileStatsEditor() {
+  ensureProfileDraftShape();
+  const rows = state.draft.stats.map((stat, index) => {
+    const visible = stat.visible !== false;
+    return `<div class="card profile-stat-row">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong>Stat ${index + 1}</strong>
+        <label class="blog-toggle">
+          <input type="checkbox" data-path="stats.${index}.visible" data-profile-stat-visible="${index}" ${visible ? 'checked' : ''}>
+          <span>${visible ? 'Shown on website' : 'Hidden on website'}</span>
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>Label
+          <input class="field" data-path="stats.${index}.label" value="${esc(stat.label || '')}" placeholder="e.g. Leaders Coached">
+        </label>
+        <label>Value
+          <input class="field" data-path="stats.${index}.value" value="${esc(stat.value || '')}" placeholder="e.g. 1,000+">
+        </label>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="card stack">
+    <strong>Stats</strong>
+    <span class="muted">Up to 8 stats. Edit the label text and value, then use Show/Hide for each one.</span>
+    <div class="stack">${rows}</div>
+  </div>`;
+}
+
+function profileMediaEditor() {
+  ensureProfileDraftShape();
+  const showYoutube = state.draft.showYoutube === true;
+  const useYoutubeThumbnail = state.draft.useYoutubeThumbnail === true;
+  return `<div class="card stack">
+    <strong>Founder media</strong>
+    <span class="muted">Choose an image from the library, upload a new one, or add a YouTube / video link.</span>
+    ${mediaField('image', String(state.draft.image || ''), 'Profile image', 'Used as the founder portrait on About MMR and related pages.')}
+    <label class="blog-toggle">
+      <input type="checkbox" data-path="showYoutube" data-profile-show-youtube ${showYoutube ? 'checked' : ''}>
+      <span>Show YouTube / video on About MMR page</span>
+    </label>
+    ${mediaField('youtubeUrl', String(state.draft.youtubeUrl || ''), 'YouTube or video link', 'Paste a YouTube URL or choose a saved video link from the media library.')}
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+      <button type="button" class="btn ghost small" data-action="extract-youtube-thumb-profile">Extract thumbnail</button>
+      <span class="muted">Stores the YouTube cover image in the library</span>
+    </div>
+    <label class="blog-toggle">
+      <input type="checkbox" data-path="useYoutubeThumbnail" data-profile-use-youtube-thumb ${useYoutubeThumbnail ? 'checked' : ''}>
+      <span>${useYoutubeThumbnail ? 'Prefer YouTube thumbnail when no profile image' : 'Do not auto-use YouTube thumbnail'}</span>
+    </label>
+    ${mediaField('youtubeThumbnail', String(state.draft.youtubeThumbnail || ''), 'Stored YouTube thumbnail', 'Extract from YouTube, or choose another image.')}
+  </div>`;
+}
+
+function profileCollectionEditor() {
+  ensureProfileDraftShape();
+  const rest = { ...state.draft };
+  delete rest.stats;
+  delete rest.image;
+  delete rest.portrait;
+  delete rest.youtubeUrl;
+  delete rest.showYoutube;
+  delete rest.youtubeThumbnail;
+  delete rest.useYoutubeThumbnail;
+  return `${toolbar('Founder profile', 'Edit founder details, media, and up to 8 show/hide stats. Save, then refresh the website.')}
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn accent" data-action="save-collection">Save Founder profile</button>
+    </div>
+    <div class="stack">
+      ${profileMediaEditor()}
+      ${profileStatsEditor()}
+      <div class="card stack">
+        <strong>Profile details</strong>
+        ${editorHtml(rest, '', 'profile')}
+      </div>
+    </div>`;
+}
+
 function collectionEditor() {
   if (state.collection === 'blogs') return blogCollectionEditor();
   if (state.collection === 'services') return servicesCollectionEditor();
   if (state.collection === 'courses') return coursesCollectionEditor();
+  if (state.collection === 'profile') return profileCollectionEditor();
   if (RICH_CATALOGS[state.collection]) return richCatalogEditor(state.collection);
   const name = state.collection;
   const list = Array.isArray(state.draft?.items) ? state.draft.items : null;
@@ -1639,6 +1772,7 @@ async function boot() {
 function readInputs(scope) {
   scope.querySelectorAll('[data-path]').forEach((input) => {
     const path = input.getAttribute('data-path');
+    if (!path || input.type === 'file' || input.tagName === 'BUTTON') return;
     if (input.type === 'checkbox') setPath(state.draft, path, input.checked);
     else if (input.type === 'number') setPath(state.draft, path, Number(input.value));
     else if (input.tagName === 'SELECT') setPath(state.draft, path, input.value);
@@ -1805,7 +1939,7 @@ document.addEventListener('click', async (event) => {
   if (!node || !state.bundle) return;
   if (node.tagName === 'FORM') return;
   const action = node.dataset.action;
-  if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down', 'extract-youtube-thumb', 'add-course-category', 'remove-course-category', 'open-media-picker', 'clear-media', 'remove-media-link', 'remove-media-file'].includes(action)) {
+  if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down', 'extract-youtube-thumb', 'extract-youtube-thumb-profile', 'add-course-category', 'remove-course-category', 'open-media-picker', 'clear-media', 'remove-media-link', 'remove-media-file'].includes(action)) {
     readInputs(document);
     if (state.collection === 'courses') readCourseCategories(document);
   }
@@ -1817,8 +1951,9 @@ document.addEventListener('click', async (event) => {
       if (view.startsWith('collection:')) {
         state.collection = view.split(':')[1];
         state.view = 'collection';
-        const raw = clone(await ensureCollection(state.collection));
+        const raw = clone(await ensureCollection(state.collection, state.collection === 'profile'));
         state.draft = Array.isArray(raw) ? { items: raw } : raw;
+        if (state.collection === 'profile') ensureProfileDraftShape();
         if (state.collection === 'courses') {
           state.courseCategories = normalizeCourseCategoryList(clone(await ensureCollection('course-categories')));
         }
@@ -1865,7 +2000,10 @@ document.addEventListener('click', async (event) => {
       state.notice = 'Page saved.';
     }
     if (action === 'save-collection') {
-      const items = Array.isArray(state.draft?.items) ? state.draft.items : state.draft;
+      if (state.collection === 'profile') ensureProfileDraftShape();
+      const items = state.collection === 'profile'
+        ? state.draft
+        : (Array.isArray(state.draft?.items) ? state.draft.items : state.draft);
       if (state.collection === 'courses') {
         const savedCategories = await api('/api/cms/collections/course-categories', {
           method: 'PUT',
@@ -1882,7 +2020,12 @@ document.addEventListener('click', async (event) => {
       if (!state.bundle.collections) state.bundle.collections = {};
       state.bundle.collections[state.collection] = saved.items;
       state.draft = Array.isArray(saved.items) ? { items: clone(saved.items) } : clone(saved.items);
-      state.notice = state.collection === 'courses' ? 'Courses and categories saved.' : 'Catalog saved.';
+      if (state.collection === 'profile') {
+        ensureProfileDraftShape();
+        state.notice = 'Founder profile saved. Refresh the website to see media and stats.';
+      } else {
+        state.notice = state.collection === 'courses' ? 'Courses and categories saved.' : 'Catalog saved.';
+      }
     }
     if (action === 'add-course-category') {
       state.courseCategories = normalizeCourseCategoryList(state.courseCategories);
@@ -2108,7 +2251,7 @@ document.addEventListener('click', async (event) => {
       } else {
         const selected = await openMediaPicker(path);
         if (selected) {
-          setPath(state.draft, path, selected);
+          syncMediaPath(path, selected);
           state.notice = 'Media selected. Click Save to publish it on the website.';
           state.error = '';
         }
@@ -2117,7 +2260,7 @@ document.addEventListener('click', async (event) => {
     if (action === 'clear-media') {
       const path = node.dataset.path;
       if (path && state.draft) {
-        setPath(state.draft, path, '');
+        syncMediaPath(path, '');
         state.notice = 'Media cleared. Click Save to publish the change.';
         state.error = '';
       }
@@ -2177,6 +2320,24 @@ document.addEventListener('click', async (event) => {
         }
       }
     }
+    if (action === 'extract-youtube-thumb-profile') {
+      ensureProfileDraftShape();
+      readInputs(document);
+      const url = String(state.draft.youtubeUrl || '').trim();
+      if (!url) {
+        state.error = 'Paste a YouTube link first, then extract the thumbnail.';
+      } else {
+        node.disabled = true;
+        const result = await api('/api/cms/youtube-thumbnail', {
+          method: 'POST',
+          body: JSON.stringify({ url })
+        });
+        state.draft.youtubeThumbnail = result.url;
+        state.notice = 'YouTube thumbnail extracted and stored. Click Save Founder profile to publish.';
+        state.error = '';
+        state.media = await api('/api/cms/media').catch(() => state.media);
+      }
+    }
   } catch (error) {
     if (error.message !== 'unauthorized') state.error = error.message;
   }
@@ -2193,6 +2354,40 @@ document.addEventListener('toggle', (event) => {
 
 document.addEventListener('change', async (event) => {
   const input = event.target;
+  if (input.dataset.profileStatVisible != null && state.draft) {
+    readInputs(document);
+    ensureProfileDraftShape();
+    const index = Number(input.dataset.profileStatVisible);
+    if (state.draft.stats?.[index]) {
+      state.draft.stats[index].visible = input.checked;
+      const span = input.closest('label')?.querySelector('span');
+      if (span) span.textContent = input.checked ? 'Shown on website' : 'Hidden on website';
+      showNotice(input.checked
+        ? 'Stat marked Shown. Click Save Founder profile to publish.'
+        : 'Stat marked Hidden. Click Save Founder profile to publish.');
+    }
+    return;
+  }
+  if (input.hasAttribute('data-profile-show-youtube') && state.draft) {
+    readInputs(document);
+    state.draft.showYoutube = input.checked;
+    showNotice(input.checked
+      ? 'YouTube will show on About MMR. Click Save Founder profile.'
+      : 'YouTube hidden on About MMR. Click Save Founder profile.');
+    return;
+  }
+  if (input.hasAttribute('data-profile-use-youtube-thumb') && state.draft) {
+    readInputs(document);
+    state.draft.useYoutubeThumbnail = input.checked;
+    const span = input.closest('label')?.querySelector('span');
+    if (span) {
+      span.textContent = input.checked
+        ? 'Prefer YouTube thumbnail when no profile image'
+        : 'Do not auto-use YouTube thumbnail';
+    }
+    showNotice('Thumbnail preference updated. Click Save Founder profile to publish.');
+    return;
+  }
   if (input.matches('select.inbox-status') || input.dataset.action === 'inbox-status') {
     const box = input.dataset.box || state.inbox;
     const id = input.dataset.id;
@@ -2417,7 +2612,7 @@ document.addEventListener('change', async (event) => {
   if (input.dataset.upload && state.draft && input.files?.[0]) {
     try {
       const uploaded = await upload(input.files[0]);
-      setPath(state.draft, input.dataset.upload, uploaded.url);
+      syncMediaPath(input.dataset.upload, uploaded.url);
       state.notice = 'Image uploaded. Save the page to publish it.';
       render();
     } catch (error) {

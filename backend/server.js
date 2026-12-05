@@ -71,9 +71,31 @@ app.get('/api/health', (req, res) => {
 
 // 2. Profile & About MMR
 app.get('/api/profile', (req, res) => {
-  const profile = readJson('profile.json');
-  res.json(profile);
+  const profile = readJson('profile.json') || {};
+  const stats = Array.isArray(profile.stats)
+    ? profile.stats
+      .filter((item) => item && item.visible !== false && String(item.value || '').trim())
+      .map((item) => ({
+        label: String(item.label || '').trim(),
+        value: String(item.value || '').trim(),
+        visible: true
+      }))
+    : Object.entries(profile.stats || {}).map(([key, value]) => ({
+      label: key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase()),
+      value: String(value || ''),
+      visible: true
+    }));
+  res.json({
+    ...profile,
+    image: profile.image || profile.portrait || '',
+    youtubeUrl: profile.youtubeUrl || '',
+    showYoutube: profile.showYoutube === true,
+    youtubeThumbnail: profile.youtubeThumbnail || '',
+    useYoutubeThumbnail: profile.useYoutubeThumbnail === true,
+    stats
+  });
 });
+
 
 // 3. Consulting Services
 app.get('/api/services', (req, res) => {

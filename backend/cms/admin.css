@@ -214,6 +214,10 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .inbox-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .inbox-connect-stats { margin-bottom: 12px; }
+.profile-stat-row {
+  padding: 12px;
+  background: #f8fbff;
+}
 .email-compose-card {
   width: min(640px, 100%);
   text-align: left;

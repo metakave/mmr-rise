@@ -6,27 +6,68 @@
   "title": "Executive Coach | Trainer | Strategic Advisor",
   "tagline": "Rise as a leader. Rise as an organization.",
   "experienceYears": 20,
-  "stats": {
-    "leadersCoached": "1,000+",
-    "organizationsTransformed": "20+ Years",
-    "trainingHours": "1,000+ Hours",
-    "clientSatisfactionRate": "99.5%"
-  },
+  "image": "/uploads/1796293719707-youtube-l_MjKbLdkpg.jpg",
+  "youtubeUrl": "https://www.youtube.com/watch?v=8eVXTyIZ1Hs",
+  "showYoutube": true,
+  "youtubeThumbnail": "",
+  "useYoutubeThumbnail": false,
+  "stats": [
+    {
+      "label": "Leaders Coached",
+      "value": "1,000+",
+      "visible": true
+    },
+    {
+      "label": "Organizations Transformed",
+      "value": "20+ Years",
+      "visible": true
+    },
+    {
+      "label": "Training Hours",
+      "value": "1,000+ Hours",
+      "visible": true
+    },
+    {
+      "label": "Client Satisfaction Rate",
+      "value": "99.5%",
+      "visible": true
+    },
+    {
+      "label": "Stat 5",
+      "value": "",
+      "visible": false
+    },
+    {
+      "label": "Stat 6",
+      "value": "",
+      "visible": false
+    },
+    {
+      "label": "Stat 7",
+      "value": "",
+      "visible": false
+    },
+    {
+      "label": "Stat 8",
+      "value": "",
+      "visible": false
+    }
+  ],
   "bioShort": "Mohammad Mukhlesur Rahman is an ICF Professional Certified Coach (PCC), corporate trainer, and strategic advisor with over 20 years of leadership across telecommunications, technology, and digital ecosystems.",
   "bioFull": "Mohammad Mukhlesur Rahman is an ICF-credentialed executive coach, corporate trainer and advisor with more than 20 years of leadership in telecommunications, technology and digital ecosystems. His career runs from pre-sales engineering, business development and sales, through country leadership, wholesale business, regulatory affairs, strategy, corporate communications, sustainability, public policy advocacy and stakeholder relations. Across these roles he led commercial teams, managed vendor and operator relationships, and worked with government and regulators on licensing, policy and investment matters. Through MMR Rise he helps leaders step up and helps organizations build leadership capability. His guiding idea: leadership is a practice, built through repeated, reflective action rather than a one-off workshop.",
   "careerHistory": [
     {
-      "period": "2026 – Present",
+      "period": "2026 \u2013 Present",
       "organization": "MMR Rise",
       "role": "Founder: Executive Coaching, Corporate Training, Advisory & TechRise"
     },
     {
-      "period": "2015 – 2026",
+      "period": "2015 \u2013 2026",
       "organization": "Banglalink (VEON)",
       "role": "Head of Wholesale Business; Head of Regulatory Affairs; Head of Corporate Communications & Sustainability; Head of Stakeholder Relations"
     },
     {
-      "period": "2007 – 2015",
+      "period": "2007 \u2013 2015",
       "organization": "NEC Corporation",
       "role": "Sales Manager; Country Representative / General Manager, Bangladesh (~US$40M P&L)"
     },
@@ -36,15 +77,15 @@
       "role": "Account Manager"
     },
     {
-      "period": "2005 – 2007",
+      "period": "2005 \u2013 2007",
       "organization": "ZTE Corporation",
       "role": "Pre-Sales Engineer; Account Manager"
     }
   ],
   "credentials": [
-    "ICF Professional Certified Coach (PCC) — 1,000+ Coaching Hours",
+    "ICF Professional Certified Coach (PCC) \u2014 1,000+ Coaching Hours",
     "PMI Certified: PMP, PgMP, PfMP (Project, Program & Portfolio Management)",
-    "CPOA — Certification in Product Ownership Analysis (IIBA)",
+    "CPOA \u2014 Certification in Product Ownership Analysis (IIBA)",
     "Distinguished Toastmaster (DTM)",
     "TEDxBUET & TEDxNSU Speaker; Keynote Speaker (PMI Bangladesh, AIUB)",
     "Steering Committee Member, Good Neighbors Bangladesh (International NGO)",

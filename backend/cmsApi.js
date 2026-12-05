@@ -416,6 +416,71 @@ function normalizeRichCatalog(items, name) {
   });
 }
 
+function normalizeProfileStats(stats) {
+  const defaults = [
+    { label: 'Leaders Coached', value: '1,000+', visible: true },
+    { label: 'Organizations Transformed', value: '20+ Years', visible: true },
+    { label: 'Training Hours', value: '1,000+ Hours', visible: true },
+    { label: 'Client Satisfaction Rate', value: '99.5%', visible: true }
+  ];
+  let list = [];
+  if (Array.isArray(stats)) {
+    list = stats.map((entry, index) => {
+      const source = entry && typeof entry === 'object' ? entry : {};
+      return {
+        label: String(source.label || `Stat ${index + 1}`).trim() || `Stat ${index + 1}`,
+        value: String(source.value || '').trim(),
+        visible: source.visible !== false
+      };
+    });
+  } else if (stats && typeof stats === 'object') {
+    const pairs = [
+      ['leadersCoached', 'Leaders Coached'],
+      ['organizationsTransformed', 'Organizations Transformed'],
+      ['trainingHours', 'Training Hours'],
+      ['clientSatisfactionRate', 'Client Satisfaction Rate']
+    ];
+    list = pairs.map(([key, label]) => ({
+      label,
+      value: String(stats[key] || '').trim(),
+      visible: true
+    }));
+  } else {
+    list = defaults.map((item) => ({ ...item }));
+  }
+  while (list.length < 8) {
+    list.push({ label: `Stat ${list.length + 1}`, value: '', visible: false });
+  }
+  return list.slice(0, 8);
+}
+
+function normalizeProfile(source) {
+  const profile = source && typeof source === 'object' && !Array.isArray(source) ? { ...source } : {};
+  return {
+    ...profile,
+    name: String(profile.name || '').trim(),
+    postNominals: String(profile.postNominals || '').trim(),
+    fullNameWithCredentials: String(profile.fullNameWithCredentials || '').trim(),
+    brand: String(profile.brand || '').trim(),
+    title: String(profile.title || '').trim(),
+    tagline: String(profile.tagline || '').trim(),
+    experienceYears: Number(profile.experienceYears) || 0,
+    image: String(profile.image || profile.portrait || '').trim(),
+    youtubeUrl: String(profile.youtubeUrl || '').trim(),
+    showYoutube: profile.showYoutube === true || (
+      String(profile.youtubeUrl || '').trim() !== '' && profile.showYoutube !== false && profile.showYoutube !== 'false'
+    ),
+    youtubeThumbnail: String(profile.youtubeThumbnail || '').trim(),
+    useYoutubeThumbnail: profile.useYoutubeThumbnail === true,
+    stats: normalizeProfileStats(profile.stats),
+    bioShort: String(profile.bioShort || ''),
+    bioFull: String(profile.bioFull || ''),
+    careerHistory: Array.isArray(profile.careerHistory) ? profile.careerHistory : [],
+    credentials: Array.isArray(profile.credentials) ? profile.credentials : [],
+    contact: profile.contact && typeof profile.contact === 'object' ? profile.contact : {}
+  };
+}
+
 function normalizeCourses(items) {
   const used = new Set();
   return items.map((course, index) => {
@@ -609,7 +674,9 @@ export function registerCms(app, dataDir) {
   app.get('/api/cms/collections/:name', requireAuth, (req, res) => {
     const meta = COLLECTIONS[req.params.name];
     if (!meta) return res.status(404).json({ error: 'Unknown collection.' });
-    res.json({ name: req.params.name, items: readJson(dataDir, meta.file, meta.kind === 'list' ? [] : {}) });
+    let items = readJson(dataDir, meta.file, meta.kind === 'list' ? [] : {});
+    if (req.params.name === 'profile') items = normalizeProfile(items);
+    res.json({ name: req.params.name, items });
   });
 
   app.put('/api/cms/collections/:name', requireAuth, (req, res) => {
@@ -626,6 +693,7 @@ export function registerCms(app, dataDir) {
     if (req.params.name === 'blogs') stored = normalizeBlogs(items);
     if (req.params.name === 'services') stored = normalizeServices(items);
     if (req.params.name === 'courses') stored = normalizeCourses(items);
+    if (req.params.name === 'profile') stored = normalizeProfile(items);
     if (['speaking', 'media', 'faqs', 'products', 'training-portfolio'].includes(req.params.name)) {
       stored = normalizeRichCatalog(items, req.params.name);
     }

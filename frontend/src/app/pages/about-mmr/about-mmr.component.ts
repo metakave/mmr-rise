@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiService } from '../../services/api.service';
 import { SeoService } from '../../services/seo.service';
 import { SiteContentService } from '../../services/site-content.service';
@@ -40,16 +41,16 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
           <div class="lg:col-span-5 space-y-6">
             <div class="bg-white dark:bg-brand-navy text-slate-900 dark:text-white rounded-3xl p-8 border border-slate-200 dark:border-slate-800 shadow-xl relative overflow-hidden">
               <div class="w-44 h-44 rounded-2xl overflow-hidden mx-auto mb-6 shadow-xl border-2 border-brand-accent/70 bg-slate-100 dark:bg-slate-900 ring-4 ring-brand-accent/20">
-                <img [src]="c.portrait || 'mukhlasur-rahaman.jpg'" [alt]="c.portraitAlt || 'Mukhlesur Rahman'" class="w-full h-full object-cover object-top">
+                <img [src]="portraitSrc" [alt]="c.portraitAlt || profile?.name || 'Mukhlesur Rahman'" class="w-full h-full object-cover object-top">
               </div>
-              <h3 class="text-2xl font-bold text-center font-cinzel text-slate-900 dark:text-white">{{ c.cardName || 'Mukhlesur Rahman' }}</h3>
-              <p class="text-xs text-brand-accent text-center font-semibold uppercase tracking-wider mt-1">{{ c.cardCredentials || 'PMP, PgMP, PfMP, PCC, DTM' }}</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center mt-0.5">{{ c.cardLocation || 'Dhaka, Bangladesh' }}</p>
+              <h3 class="text-2xl font-bold text-center font-cinzel text-slate-900 dark:text-white">{{ profile?.name || c.cardName || 'Mukhlesur Rahman' }}</h3>
+              <p class="text-xs text-brand-accent text-center font-semibold uppercase tracking-wider mt-1">{{ profile?.postNominals || c.cardCredentials || 'PMP, PgMP, PfMP, PCC, DTM' }}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center mt-0.5">{{ profile?.contact?.location || c.cardLocation || 'Dhaka, Bangladesh' }}</p>
               
               <div class="mt-8 space-y-4 text-xs">
-                <div *ngFor="let stat of c.cardStats || defaultStats" class="border-t border-slate-200 dark:border-slate-800 pt-4 flex justify-between">
+                <div *ngFor="let stat of visibleStats" class="border-t border-slate-200 dark:border-slate-800 pt-4 flex justify-between gap-3">
                   <span class="text-slate-500 dark:text-slate-400">{{ stat.label }}</span>
-                  <span class="text-slate-900 dark:text-white font-bold">{{ stat.value }}</span>
+                  <span class="text-slate-900 dark:text-white font-bold text-right">{{ stat.value }}</span>
                 </div>
                 <div class="border-t border-slate-200 dark:border-slate-800 pt-4 flex justify-between">
                   <span class="text-slate-500 dark:text-slate-400">Direct Contact:</span>
@@ -90,6 +91,21 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
                 <p>
                   {{ c.storyExtra || 'MMR Rise combines four integrated service lines: Executive Coaching, Corporate Training, Strategic Advisory, and TechRise. Grounded in more than two decades of corporate leadership across telecom and technology, Mohammad Mukhlesur Rahman brings frontline perspective from running a country operation, negotiating multi-million-dollar agreements, dealing with regulatory bodies, and building high-performance executive teams.' }}
                 </p>
+              </div>
+            </div>
+
+            <div *ngIf="youtubeEmbed" class="space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-widest text-brand-accent bg-brand-accent/15 dark:bg-brand-accent/20 px-3 py-1 rounded-full border border-brand-accent/30">
+                  {{ c.videoEyebrow || 'Watch' }}
+                </span>
+              </div>
+              <h3 class="text-xl font-bold text-slate-900 dark:text-white font-cinzel">
+                {{ c.videoTitle || 'Featured talk & thought leadership' }}
+              </h3>
+              <div class="rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-lg aspect-video bg-black">
+                <iframe [src]="youtubeEmbed" class="w-full h-full" title="Founder video" allowfullscreen loading="lazy"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
               </div>
             </div>
 
@@ -189,11 +205,26 @@ export class AboutMmrComponent implements OnInit {
   profile: any = null;
   c: any = {};
   contact: any = { email: 'contact@mmrrise.com', linkedin: 'https://www.linkedin.com/in/coachmmr' };
+  youtubeEmbed: SafeResourceUrl | null = null;
   defaultStats = [
     { label: 'Corporate Leadership:', value: '20+ Years' },
     { label: 'Mentoring & Training:', value: '1,000+ Hours' },
     { label: 'P&L Accountability:', value: '~US$40M (NEC Corp)' }
   ];
+
+  get portraitSrc(): string {
+    if (this.profile?.image) return this.profile.image;
+    if (this.profile?.useYoutubeThumbnail && this.profile?.youtubeThumbnail) return this.profile.youtubeThumbnail;
+    return this.c.portrait || 'mukhlasur-rahaman.jpg';
+  }
+
+  get visibleStats(): Array<{ label: string; value: string }> {
+    const fromProfile = Array.isArray(this.profile?.stats)
+      ? this.profile.stats.filter((item: any) => item && item.visible !== false && String(item.value || '').trim())
+      : [];
+    if (fromProfile.length) return fromProfile;
+    return this.c.cardStats || this.defaultStats;
+  }
   defaultEducation = [
     { title: 'BUET', text: 'B.Sc. in Engineering' },
     { title: 'IBA, University of Dhaka', text: 'Master of Business Administration (MBA)' },
@@ -228,7 +259,12 @@ export class AboutMmrComponent implements OnInit {
     { kicker: 'Good Neighbors Bangladesh', title: 'Steering Committee (Board) Member', text: 'Serving on the governance board contributing to strategic direction, executive stewardship, and sustainable social impact.' }
   ];
 
-  constructor(private api: ApiService, private seo: SeoService, private site: SiteContentService) {}
+  constructor(
+    private api: ApiService,
+    private seo: SeoService,
+    private site: SiteContentService,
+    private sanitizer: DomSanitizer
+  ) {}
 
   ngOnInit(): void {
     this.site.load().subscribe((data) => {
@@ -241,8 +277,38 @@ export class AboutMmrComponent implements OnInit {
       url: 'https://mmrrise.com/about-mmr'
     });
     this.api.getProfile().subscribe({
-      next: (data) => this.profile = data,
+      next: (data) => {
+        this.profile = data;
+        this.youtubeEmbed = this.buildYoutubeEmbed(data);
+      },
       error: (err) => console.error(err)
     });
+  }
+
+  private buildYoutubeEmbed(profile: any): SafeResourceUrl | null {
+    if (!profile?.showYoutube || !profile?.youtubeUrl) return null;
+    const id = this.extractYoutubeId(String(profile.youtubeUrl));
+    if (!id) return null;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${id}`);
+  }
+
+  private extractYoutubeId(url: string): string | null {
+    try {
+      const parsed = new URL(url.trim());
+      const host = parsed.hostname.replace(/^www\./, '');
+      if (host === 'youtu.be') {
+        const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+        return /^[\w-]{11}$/.test(id) ? id : null;
+      }
+      if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+        const fromQuery = parsed.searchParams.get('v');
+        if (fromQuery && /^[\w-]{11}$/.test(fromQuery)) return fromQuery;
+        const pathMatch = parsed.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{11})/);
+        if (pathMatch) return pathMatch[1];
+      }
+    } catch {
+      return null;
+    }
+    return null;
   }
 }
