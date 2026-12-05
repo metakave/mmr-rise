@@ -66,6 +66,7 @@ export function seedCms() {
         { id: 'media', label: 'Media', path: '/media', visible: true, children: [] },
         { id: 'blog', label: 'Blog', path: '/blog', visible: true, children: [] },
         { id: 'faq', label: 'FAQ', path: '/faq', visible: true, children: [] },
+        { id: 'connect', label: 'Message & Booking', path: '/connect', visible: true, children: [] },
         { id: 'contact', label: 'Contact', path: '/contact', visible: true, children: [] }
       ],
       footer: [
@@ -102,6 +103,7 @@ export function seedCms() {
             { label: 'About Mukhlesur Rahman', path: '/about-mmr', visible: true },
             { label: 'Blog', path: '/blog', visible: true },
             { label: 'Book Discovery Call', path: '/booking', visible: true },
+            { label: 'Message & Booking', path: '/connect', visible: true },
             { label: 'Frequently Asked Questions', path: '/faq', visible: true },
             { label: 'Contact Office', path: '/contact', visible: true }
           ]
@@ -493,6 +495,26 @@ export function seedCms() {
           primaryButton: { label: 'Send An Inquiry Form', path: '/contact' },
           secondaryButton: { label: 'contact@mmrrise.com', path: 'mailto:contact@mmrrise.com' }
         },
+        extraBlocks: []
+      },
+      connect: {
+        builtin: true,
+        layout: 'built-in',
+        seoTitle: 'Message & Booking | MMR Rise',
+        seoDescription: 'Send a message or book a 20-minute consultation with Mukhlesur Rahman on one page.',
+        hero: {
+          eyebrow: 'Message & Booking',
+          title: 'One page to reach MMR Rise',
+          intro: 'Send a message or book a 20-minute consultation from the same page. Choose what fits your timeline.'
+        },
+        messageTabLabel: 'Send a Message',
+        bookingTabLabel: 'Book a Call',
+        messageTitle: 'Send an executive message',
+        messageIntro: 'Tell us what you need. Prefer a live conversation? Switch to Book a Call.',
+        bookingTitle: 'Book a 20-minute consultation',
+        bookingIntro: 'Saturday–Thursday, 9:00 AM – 9:00 PM BST. Friday closed.',
+        engagementTypes: ['Training', 'Coaching'],
+        defaultEngagementType: 'Coaching',
         extraBlocks: []
       },
       contact: {

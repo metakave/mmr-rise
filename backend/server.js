@@ -15,6 +15,7 @@ import { sendBookingEmails, sendContactNotification } from './emailService.js';
 import { initSslCommerzPayment, validateSslCommerzTransaction } from './sslcommerzService.js';
 import { registerCms } from './cmsApi.js';
 import { formatDisplayDate } from './dateFormat.js';
+import { trackConnectEvent, getConnectStats } from './connectAnalytics.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -291,17 +292,20 @@ app.post('/api/bookings', async (req, res) => {
     currency: 'BDT',
     paymentMethod: paymentMethod || 'bKash Merchant Pay',
     paymentStatus: 'Pending Verification',
-    status: 'Confirmed', // Confirmed slot, ready for calendar
+    status: 'Confirmed',
     notes: notes || topicOfInterest || '',
+    source: String(req.body?.source || 'website').trim() || 'website',
     createdAt: new Date().toISOString()
   };
 
-  // 3. Generate instant Google Calendar link & iCal download link
   newBooking.googleCalendarUrl = generateGoogleCalendarUrl(newBooking);
   newBooking.calendarIcsUrl = `/api/bookings/${newBooking.id}/calendar.ics`;
 
   bookings.unshift(newBooking);
   writeJson('bookings.json', bookings);
+  if (newBooking.source === 'connect') {
+    trackConnectEvent('booking_submit', { source: 'connect', label: newBooking.id });
+  }
 
   // 4. Trigger Email Notification to Site Owner (with Google Calendar & Confirm button) and Client
   const baseUrl = `${req.protocol}://${req.get('host')}`;
@@ -498,27 +502,47 @@ app.get('/api/contacts', (req, res) => {
   res.json(contacts);
 });
 
+app.post('/api/analytics/connect', (req, res) => {
+  const result = trackConnectEvent(req.body?.event, {
+    source: req.body?.source,
+    label: req.body?.label
+  });
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
+app.get('/api/analytics/connect', (req, res) => {
+  res.json(getConnectStats());
+});
+
 app.post('/api/contact', (req, res) => {
-  const { name, email, phone, subject, serviceInterest, message } = req.body;
+  const { name, email, phone, subject, serviceInterest, message, organization, role, source } = req.body;
   if (!name || !email || !message) {
     return res.status(400).json({ error: 'Name, email, and message are required' });
   }
 
   const contacts = readJson('contacts.json') || [];
+  const origin = String(source || 'website').trim() || 'website';
   const newContact = {
     id: `MSG-${Date.now()}`,
     name,
     email,
     phone: phone || '',
+    organization: organization || '',
+    role: role || '',
     subject: subject || 'General Consultation Inquiry',
     serviceInterest: serviceInterest || 'General',
     message,
     status: 'Unread',
+    source: origin,
     createdAt: new Date().toISOString()
   };
 
   contacts.unshift(newContact);
   writeJson('contacts.json', contacts);
+  if (origin === 'connect') {
+    trackConnectEvent('message_submit', { source: 'connect', label: newContact.id });
+  }
 
   // Dispatch email notification to site owner asynchronously
   sendContactNotification(newContact).catch(err => {

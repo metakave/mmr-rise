@@ -9,6 +9,7 @@ import { SpeakingComponent } from './pages/speaking/speaking.component';
 import { MediaComponent } from './pages/media/media.component';
 import { BookingComponent } from './pages/booking/booking.component';
 import { ContactComponent } from './pages/contact/contact.component';
+import { ConnectComponent } from './pages/connect/connect.component';
 import { FaqComponent } from './pages/faq/faq.component';
 import { StoreComponent } from './pages/store/store.component';
 import { CheckoutComponent } from './pages/checkout/checkout.component';
@@ -34,6 +35,7 @@ export const routes: Routes = [
   { path: 'speaking', component: SpeakingComponent, title: 'Speaking Engagements & Keynotes | Mukhlesur Rahman' },
   { path: 'media', component: MediaComponent, title: 'Media & Thought Leadership | MMR Rise' },
   { path: 'booking', component: BookingComponent, title: 'Paid Consultation Booking | MMR Rise' },
+  { path: 'connect', component: ConnectComponent, title: 'Message & Booking | MMR Rise' },
   { path: 'contact', component: ContactComponent, title: 'Contact Office | MMR Rise' },
   { path: 'faq', component: FaqComponent, title: 'Frequently Asked Questions (FAQ) | MMR Rise' },
   { path: 'blog', component: BlogListComponent, title: 'Blog | MMR Rise' },

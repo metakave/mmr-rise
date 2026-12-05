@@ -333,6 +333,16 @@ export class ApiService {
     );
   }
 
+  trackConnectEvent(event: string, label = ''): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/analytics/connect`, {
+      event,
+      source: 'connect',
+      label
+    }).pipe(
+      catchError(() => of({ ok: false }))
+    );
+  }
+
   getProducts(): Observable<VirtualProduct[]> {
     return this.http.get<VirtualProduct[]>(`${this.apiUrl}/products`).pipe(
       catchError(() => of([

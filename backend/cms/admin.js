@@ -7,6 +7,9 @@ const state = {
   collection: 'services',
   inbox: 'contacts',
   inboxItems: [],
+  inboxStatuses: [],
+  inboxCounts: {},
+  connectStats: null,
   media: [],
   notice: '',
   error: '',
@@ -15,6 +18,72 @@ const state = {
   scrollToEnd: false,
   openEditors: new Set(),
   courseCategories: []
+};
+
+const INBOX_BOXES = ['contacts', 'bookings', 'enrollments', 'orders', 'newsletter', 'speaking-requests'];
+
+const INBOX_CREATE_FIELDS = {
+  contacts: [
+    ['name', 'Name', 'text', true],
+    ['email', 'Email', 'email', true],
+    ['phone', 'Phone', 'tel', false],
+    ['subject', 'Subject', 'text', false],
+    ['serviceInterest', 'Service interest', 'text', false],
+    ['message', 'Message', 'textarea', true],
+    ['status', 'Status', 'status', false]
+  ],
+  bookings: [
+    ['clientName', 'Client name', 'text', true],
+    ['clientEmail', 'Client email', 'email', true],
+    ['clientPhone', 'Client phone', 'tel', true],
+    ['organization', 'Organization', 'text', false],
+    ['date', 'Date', 'date', true],
+    ['timeSlot', 'Time slot', 'text', true],
+    ['engagementType', 'Engagement type', 'text', false],
+    ['mode', 'Mode', 'text', false],
+    ['fee', 'Fee', 'number', false],
+    ['notes', 'Notes', 'textarea', false],
+    ['status', 'Status', 'status', false]
+  ],
+  enrollments: [
+    ['studentName', 'Student name', 'text', true],
+    ['email', 'Email', 'email', true],
+    ['phone', 'Phone', 'tel', true],
+    ['courseTitle', 'Course title', 'text', true],
+    ['courseId', 'Course id', 'text', false],
+    ['organization', 'Organization', 'text', false],
+    ['preferredFormat', 'Preferred format', 'text', false],
+    ['amount', 'Amount', 'number', false],
+    ['notes', 'Notes', 'textarea', false],
+    ['status', 'Status', 'status', false]
+  ],
+  orders: [
+    ['name', 'Customer name', 'text', true],
+    ['email', 'Customer email', 'email', true],
+    ['phone', 'Customer phone', 'tel', true],
+    ['organization', 'Organization', 'text', false],
+    ['totalAmount', 'Total amount', 'number', false],
+    ['notes', 'Notes', 'textarea', false],
+    ['status', 'Status', 'status', false]
+  ],
+  newsletter: [
+    ['email', 'Email', 'email', true],
+    ['name', 'Name', 'text', false],
+    ['status', 'Status', 'status', false]
+  ],
+  'speaking-requests': [
+    ['organizerName', 'Organizer name', 'text', true],
+    ['email', 'Email', 'email', true],
+    ['phone', 'Phone', 'tel', false],
+    ['organization', 'Organization', 'text', false],
+    ['eventName', 'Event name', 'text', true],
+    ['eventDate', 'Event date', 'date', true],
+    ['location', 'Location', 'text', false],
+    ['topic', 'Topic', 'text', false],
+    ['expectedAttendees', 'Expected attendees', 'text', false],
+    ['notes', 'Notes', 'textarea', false],
+    ['status', 'Status', 'status', false]
+  ]
 };
 
 function removeButton(label, target, index, message, className = 'btn danger small') {
@@ -98,7 +167,7 @@ function afterRender() {
 const NAV_KEY = 'mmr_cms_nav';
 const RESERVED_SLUGS = new Set([
   'api', 'cms', 'uploads', 'blog', 'booking', 'checkout', 'payment', 'courses', 'services',
-  'speaking', 'media', 'contact', 'faq', 'about-mmr', 'about-rise', 'techrise',
+  'speaking', 'media', 'contact', 'connect', 'faq', 'about-mmr', 'about-rise', 'techrise',
   'coaching-sessions', 'training-portfolio', 'home'
 ]);
 
@@ -158,8 +227,12 @@ async function hydrateDraft() {
       state.courseCategories = normalizeCourseCategoryList(await ensureCollection('course-categories'));
     }
   } else if (state.view === 'inbox') {
-    const box = await api(`/api/cms/inbox/${state.inbox}`);
-    state.inboxItems = box.items || [];
+    applyInboxPayload(await api(`/api/cms/inbox/${state.inbox}`));
+    try {
+      state.connectStats = await api('/api/cms/connect-stats');
+    } catch {
+      state.connectStats = null;
+    }
   } else if (state.view === 'images') {
     state.media = await api('/api/cms/media');
   }
@@ -1203,22 +1276,304 @@ function imagesView() {
     <div class="pages">${tiles || '<p class="note">No media yet. Upload an image or save a YouTube link above.</p>'}</div>`;
 }
 
-function inboxView() {
-  const boxes = ['contacts', 'bookings', 'enrollments', 'orders', 'newsletter', 'speaking-requests'];
-  const tabs = boxes.map((box) => `<button class="btn ${state.inbox === box ? 'accent' : 'ghost'} small" data-action="inbox" data-box="${box}">${esc(labelOf(box))}</button>`).join('');
-  const rows = state.inboxItems.map((item) => {
-    const bits = ['id', 'name', 'clientName', 'studentName', 'email', 'clientEmail', 'subject', 'status', 'createdAt', 'date', 'eventDate', 'title'].filter((key) => item[key]);
-    return `<tr>${bits.map((key) => {
-      const raw = item[key];
-      const shown = (key === 'date' || key === 'eventDate')
-        ? formatDisplayDate(raw)
-        : (isDateTimeField(key) ? formatDisplayDate(raw, true) : raw);
-      return `<td><strong>${esc(labelOf(key))}:</strong> ${esc(shown)}</td>`;
-    }).join('')}</tr>`;
+function inboxItemId(item) {
+  if (!item || typeof item !== 'object') return '';
+  return String(item.id || item.orderId || '').trim();
+}
+
+function inboxPrimaryName(item) {
+  if (!item || typeof item !== 'object') return 'Item';
+  return item.clientName || item.studentName || item.organizerName || item.name
+    || item.customer?.name || item.email || item.clientEmail || inboxItemId(item) || 'Item';
+}
+
+function inboxPrimaryEmail(item) {
+  if (!item || typeof item !== 'object') return '';
+  return item.clientEmail || item.email || item.customer?.email || '';
+}
+
+function applyInboxPayload(payload) {
+  if (!payload) return;
+  state.inboxItems = payload.items || [];
+  state.inboxStatuses = payload.statuses || state.inboxStatuses || [];
+  if (payload.counts) state.inboxCounts = payload.counts;
+  else {
+    const counts = {};
+    (state.inboxStatuses || []).forEach((status) => { counts[status] = 0; });
+    state.inboxItems.forEach((item) => {
+      const key = String(item?.status || state.inboxStatuses[0] || 'New');
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    state.inboxCounts = counts;
+  }
+}
+
+function inboxStatusOptions(selected) {
+  const statuses = [...(state.inboxStatuses || [])];
+  if (selected && !statuses.includes(selected)) statuses.unshift(selected);
+  return statuses.map((status) => `<option value="${esc(status)}" ${status === selected ? 'selected' : ''}>${esc(status)}</option>`).join('');
+}
+
+function inboxCreateFieldHtml(field) {
+  const [key, label, type, required] = field;
+  if (type === 'status') {
+    return `<label>${esc(label)}
+      <select class="field" name="${esc(key)}">${inboxStatusOptions(state.inboxStatuses[0] || '')}</select>
+    </label>`;
+  }
+  if (type === 'textarea') {
+    return `<label>${esc(label)}${required ? ' *' : ''}
+      <textarea class="field" name="${esc(key)}" rows="3" ${required ? 'required' : ''}></textarea>
+    </label>`;
+  }
+  const placeholder = type === 'date' ? '' : (key === 'timeSlot' ? 'e.g. 10:00 AM - 10:20 AM' : '');
+  return `<label>${esc(label)}${required ? ' *' : ''}
+    <input class="field" type="${esc(type)}" name="${esc(key)}" ${required ? 'required' : ''} ${placeholder ? `placeholder="${esc(placeholder)}"` : ''}>
+  </label>`;
+}
+
+async function openEmailComposer({ box = '', id = '', to = '', name = '', subject = '' } = {}) {
+  return new Promise((resolve) => {
+    const existing = document.getElementById('cms-email-compose');
+    if (existing) existing.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'cms-email-compose';
+    overlay.className = 'confirm-overlay media-picker-overlay';
+    overlay.innerHTML = `<div class="confirm-card email-compose-card" role="dialog" aria-modal="true">
+      <h3>Send email</h3>
+      <p class="muted">This sends from the MMR Rise mailbox (or records a simulated send if SMTP is not configured).</p>
+      <form id="cms-email-form" class="stack" style="margin-top:12px">
+        <input type="hidden" name="box" value="${esc(box || state.inbox || '')}">
+        <input type="hidden" name="id" value="${esc(id || '')}">
+        <input type="hidden" name="recipientName" value="${esc(name || '')}">
+        <label>To *
+          <input class="field" type="email" name="to" required value="${esc(to || '')}" placeholder="client@example.com">
+        </label>
+        <label>Subject *
+          <input class="field" type="text" name="subject" required value="${esc(subject || 'Message from MMR Rise')}">
+        </label>
+        <label>Message *
+          <textarea class="field" name="body" rows="8" required placeholder="Write your message..."></textarea>
+        </label>
+        <div class="row" style="justify-content:flex-end;margin-top:8px;gap:8px">
+          <button type="button" class="btn ghost" data-email-cancel>Cancel</button>
+          <button type="submit" class="btn accent">Send email</button>
+        </div>
+      </form>
+    </div>`;
+    const finish = (value) => {
+      overlay.remove();
+      document.removeEventListener('keydown', onKey, true);
+      resolve(value);
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        finish(null);
+      }
+    };
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay || event.target.closest('[data-email-cancel]')) finish(null);
+    });
+    overlay.querySelector('#cms-email-form')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending...';
+      }
+      try {
+        const data = new FormData(form);
+        const payload = {
+          to: String(data.get('to') || '').trim(),
+          subject: String(data.get('subject') || '').trim(),
+          body: String(data.get('body') || '').trim(),
+          recipientName: String(data.get('recipientName') || '').trim(),
+          box: String(data.get('box') || '').trim(),
+          id: String(data.get('id') || '').trim()
+        };
+        const result = await api('/api/cms/send-email', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        if (result.items) applyInboxPayload(result);
+        finish(result);
+      } catch (error) {
+        state.error = error.message;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send email';
+        }
+        const err = overlay.querySelector('.email-compose-error') || document.createElement('div');
+        err.className = 'error email-compose-error';
+        err.textContent = error.message;
+        form.prepend(err);
+      }
+    });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(overlay);
+    overlay.querySelector('textarea[name="body"]')?.focus();
+  });
+}
+
+function inboxCreateFormHtml() {
+  const fields = INBOX_CREATE_FIELDS[state.inbox] || [];
+  const inputs = fields.map((field) => inboxCreateFieldHtml(field)).join('');
+  return `<details class="card inbox-create" id="inbox-create-panel">
+    <summary>Create ${esc(labelOf(state.inbox).replace(/s$/, ''))}</summary>
+    <p class="muted" style="margin:8px 0 12px">Add a record manually from the CMS. Status can be changed later like a CRM lead stage.</p>
+    <form id="inbox-create-form" class="stack inbox-create-form" data-box="${esc(state.inbox)}">
+      <div class="grid-2">${inputs}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:8px">
+        <button class="btn accent" type="submit">Save ${esc(labelOf(state.inbox).replace(/s$/, ''))}</button>
+      </div>
+    </form>
+  </details>`;
+}
+
+function inboxDetailBits(item) {
+  const keys = [
+    'id', 'orderId', 'tranId', 'name', 'clientName', 'studentName', 'organizerName',
+    'email', 'clientEmail', 'phone', 'clientPhone', 'organization', 'subject', 'serviceInterest',
+    'courseTitle', 'courseId', 'preferredFormat', 'amount', 'totalAmount', 'currency',
+    'date', 'timeSlot', 'engagementType', 'mode', 'eventName', 'eventDate', 'location', 'topic',
+    'expectedAttendees', 'paymentStatus', 'paymentMethod', 'paymentGateway', 'fee',
+    'message', 'notes', 'source', 'createdAt', 'subscribedAt', 'updatedAt'
+  ];
+  return keys.filter((key) => {
+    if (key === 'status') return false;
+    const value = key.includes('.') ? null : item[key];
+    if (value == null || value === '') return false;
+    if (typeof value === 'object') return false;
+    return true;
+  }).map((key) => {
+    const raw = item[key];
+    const shown = (key === 'date' || key === 'eventDate')
+      ? formatDisplayDate(raw)
+      : (isDateTimeField(key) ? formatDisplayDate(raw, true) : raw);
+    return `<div class="inbox-detail-bit"><span>${esc(labelOf(key))}</span><strong>${esc(String(shown))}</strong></div>`;
   }).join('');
-  return `${toolbar('Messages & bookings', 'Incoming forms. This list is read-only so a click cannot change a booking by accident.')}
-    <div class="inbox-tabs">${tabs}</div>
-    <div class="card" style="overflow:auto"><table>${rows || '<tr><td>Nothing here yet.</td></tr>'}</table></div>`;
+}
+
+function inboxDefaultSubject(item) {
+  if (!item || typeof item !== 'object') return 'Message from MMR Rise';
+  if (item.subject) return `Re: ${item.subject}`;
+  if (state.inbox === 'bookings') return `Regarding your MMR Rise booking (${inboxItemId(item)})`;
+  if (state.inbox === 'enrollments') return `Regarding your course enrollment (${inboxItemId(item)})`;
+  if (state.inbox === 'orders') return `Regarding your MMR Rise order (${inboxItemId(item)})`;
+  if (state.inbox === 'speaking-requests') return `Regarding your speaking request (${inboxItemId(item)})`;
+  if (state.inbox === 'newsletter') return 'MMR Rise leadership update';
+  return 'Message from MMR Rise';
+}
+
+function inboxEmailsHtml(item) {
+  const emails = Array.isArray(item.emailsSent) ? item.emailsSent : [];
+  if (!emails.length) return '';
+  const rows = emails.slice(0, 5).map((entry) => {
+    const when = entry.at ? formatDisplayDate(entry.at, true) : '';
+    return `<li><strong>${esc(entry.subject || 'Email')}</strong> <span class="muted">${esc(when)}${entry.simulated ? ' · simulated' : ''}</span></li>`;
+  }).join('');
+  return `<div class="inbox-email-history"><strong>Emails sent</strong><ul>${rows}</ul></div>`;
+}
+
+function inboxCard(item) {
+  const id = inboxItemId(item);
+  const status = String(item.status || state.inboxStatuses[0] || 'New');
+  const email = inboxPrimaryEmail(item);
+  const when = item.createdAt || item.subscribedAt || '';
+  const stamp = when ? formatDisplayDate(when, true) : '';
+  const titleBits = [
+    item.subject,
+    item.courseTitle,
+    item.eventName,
+    item.packageName,
+    item.date ? formatDisplayDate(item.date) : '',
+    item.totalAmount != null && item.totalAmount !== '' ? `${item.currency || 'BDT'} ${item.totalAmount}` : ''
+  ].filter(Boolean);
+  const mailBtn = email
+    ? `<button type="button" class="btn accent small" data-action="compose-email"
+        data-box="${esc(state.inbox)}"
+        data-id="${esc(id)}"
+        data-to="${esc(email)}"
+        data-name="${esc(inboxPrimaryName(item))}"
+        data-subject="${esc(inboxDefaultSubject(item))}">Send email</button>`
+    : '<span class="muted">No email on this record</span>';
+  return `<article class="card inbox-card" data-inbox-id="${esc(id)}">
+    <div class="inbox-card-top">
+      <div>
+        <strong>${esc(inboxPrimaryName(item))}</strong>
+        <div class="muted">${esc([id, email, stamp].filter(Boolean).join(' · '))}</div>
+        ${titleBits.length ? `<div class="inbox-card-meta">${esc(titleBits.join(' · '))}</div>` : ''}
+        <div class="row" style="margin-top:8px;gap:8px">${mailBtn}</div>
+      </div>
+      <label class="inbox-status-wrap">
+        <span class="muted">Status</span>
+        <select class="field inbox-status" data-action="inbox-status" data-box="${esc(state.inbox)}" data-id="${esc(id)}">
+          ${inboxStatusOptions(status)}
+        </select>
+      </label>
+    </div>
+    <details class="inbox-more">
+      <summary>Details</summary>
+      <div class="inbox-detail-grid">${inboxDetailBits(item) || '<div class="muted">No extra fields.</div>'}</div>
+      ${item.customer ? `<div class="muted" style="margin-top:8px">Customer: ${esc([item.customer.name, item.customer.email, item.customer.phone].filter(Boolean).join(' · '))}</div>` : ''}
+      ${item.message ? `<p class="inbox-message">${esc(item.message)}</p>` : ''}
+      ${item.notes ? `<p class="inbox-message"><strong>Notes:</strong> ${esc(item.notes)}</p>` : ''}
+      ${inboxEmailsHtml(item)}
+    </details>
+  </article>`;
+}
+
+function connectStatsHtml() {
+  const stats = state.connectStats?.conversion;
+  if (!stats) {
+    return `<div class="card inbox-connect-stats">
+      <strong>Connect page conversion</strong>
+      <p class="muted" style="margin:6px 0 0">Open <code>/connect</code> on the website to start tracking page views, messages, and bookings.</p>
+    </div>`;
+  }
+  const recent = (state.connectStats.recent || []).slice(0, 6).map((item) => {
+    const when = item.at ? formatDisplayDate(item.at, true) : '';
+    return `<li><strong>${esc(labelOf(item.event))}</strong> <span class="muted">${esc(when)}${item.label ? ` · ${esc(item.label)}` : ''}</span></li>`;
+  }).join('');
+  return `<div class="card inbox-connect-stats">
+    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
+      <div>
+        <strong>Connect page conversion</strong>
+        <p class="muted" style="margin:4px 0 0">Single-page Message &amp; Booking tracking from <code>/connect</code></p>
+      </div>
+      <a class="btn ghost small" href="/connect" target="_blank" rel="noopener">Open page</a>
+    </div>
+    <div class="inbox-stats" style="margin:12px 0 0">
+      <div class="inbox-stat"><span>Page views</span><strong>${stats.views}</strong></div>
+      <div class="inbox-stat"><span>Messages</span><strong>${stats.messages}</strong></div>
+      <div class="inbox-stat"><span>Bookings</span><strong>${stats.bookings}</strong></div>
+      <div class="inbox-stat"><span>Conversion</span><strong>${stats.rate}%</strong></div>
+      <div class="inbox-stat"><span>Message rate</span><strong>${stats.messageRate}%</strong></div>
+      <div class="inbox-stat"><span>Booking rate</span><strong>${stats.bookingRate}%</strong></div>
+    </div>
+    ${recent ? `<ul class="inbox-recent">${recent}</ul>` : ''}
+  </div>`;
+}
+
+function inboxView() {
+  const tabs = INBOX_BOXES.map((box) => `<button class="btn ${state.inbox === box ? 'accent' : 'ghost'} small" data-action="inbox" data-box="${box}">${esc(labelOf(box))}</button>`).join('');
+  const counts = state.inboxCounts || {};
+  const stats = (state.inboxStatuses || []).map((status) => {
+    const count = counts[status] || 0;
+    return `<div class="inbox-stat"><span>${esc(status)}</span><strong>${count}</strong></div>`;
+  }).join('');
+  const cards = (state.inboxItems || []).map((item) => inboxCard(item)).join('');
+  return `${toolbar('Messages & bookings', 'Create records, update statuses, send emails, and track Connect page conversions.')}
+    ${connectStatsHtml()}
+    <div class="row" style="justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <div class="inbox-tabs" style="margin:0">${tabs}</div>
+      <button type="button" class="btn accent small" data-action="compose-email" data-box="${esc(state.inbox)}" data-to="" data-name="" data-subject="Message from MMR Rise">Compose email</button>
+    </div>
+    <div class="inbox-stats">${stats || '<div class="muted">No status pipeline for this inbox yet.</div>'}</div>
+    ${inboxCreateFormHtml()}
+    <div class="inbox-list">${cards || '<div class="card note">Nothing here yet. Use Create above to add the first record.</div>'}</div>`;
 }
 
 function shell(body) {
@@ -1367,6 +1722,35 @@ document.addEventListener('submit', async (event) => {
       afterRender();
     }
   }
+  if (form.id === 'inbox-create-form') {
+    event.preventDefault();
+    state.busy = true;
+    state.error = '';
+    state.notice = '';
+    try {
+      const box = form.dataset.box || state.inbox;
+      const data = new FormData(form);
+      const payload = {};
+      data.forEach((value, key) => {
+        payload[key] = typeof value === 'string' ? value.trim() : value;
+      });
+      const result = await api(`/api/cms/inbox/${box}`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      applyInboxPayload(result);
+      state.notice = `${labelOf(box).replace(/s$/, '')} created. You can update its status anytime.`;
+      form.reset();
+    } catch (error) {
+      state.error = error.message;
+    } finally {
+      state.busy = false;
+      render();
+      afterRender();
+      const panel = document.getElementById('inbox-create-panel');
+      if (panel && state.error) panel.open = true;
+    }
+  }
   if (form.id === 'create-page-form') {
     event.preventDefault();
     const data = new FormData(form);
@@ -1443,8 +1827,12 @@ document.addEventListener('click', async (event) => {
         state.media = await api('/api/cms/media');
       } else if (view === 'inbox') {
         state.view = 'inbox';
-        const box = await api(`/api/cms/inbox/${state.inbox}`);
-        state.inboxItems = box.items || [];
+        applyInboxPayload(await api(`/api/cms/inbox/${state.inbox}`));
+        try {
+          state.connectStats = await api('/api/cms/connect-stats');
+        } catch {
+          state.connectStats = null;
+        }
       } else {
         state.view = view;
         if (view === 'menus') state.draft = clone(state.bundle.menus);
@@ -1681,9 +2069,33 @@ document.addEventListener('click', async (event) => {
     }
     if (action === 'inbox') {
       state.inbox = node.dataset.box;
-      const box = await api(`/api/cms/inbox/${state.inbox}`);
-      state.inboxItems = box.items || [];
+      applyInboxPayload(await api(`/api/cms/inbox/${state.inbox}`));
+      try {
+        state.connectStats = await api('/api/cms/connect-stats');
+      } catch {
+        state.connectStats = null;
+      }
       saveNav();
+    }
+    if (action === 'compose-email') {
+      const result = await openEmailComposer({
+        box: node.dataset.box || state.inbox,
+        id: node.dataset.id || '',
+        to: node.dataset.to || '',
+        name: node.dataset.name || '',
+        subject: node.dataset.subject || 'Message from MMR Rise'
+      });
+      if (result) {
+        state.notice = result.message || 'Email sent.';
+        state.error = '';
+        if (!result.items) {
+          try {
+            applyInboxPayload(await api(`/api/cms/inbox/${state.inbox}`));
+          } catch {
+            /* ignore */
+          }
+        }
+      }
     }
     if (action === 'copy') {
       await navigator.clipboard.writeText(node.dataset.url);
@@ -1781,6 +2193,34 @@ document.addEventListener('toggle', (event) => {
 
 document.addEventListener('change', async (event) => {
   const input = event.target;
+  if (input.matches('select.inbox-status') || input.dataset.action === 'inbox-status') {
+    const box = input.dataset.box || state.inbox;
+    const id = input.dataset.id;
+    const status = input.value;
+    if (!box || !id || !status) return;
+    state.busy = true;
+    state.error = '';
+    try {
+      const result = await api(`/api/cms/inbox/${box}/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status })
+      });
+      applyInboxPayload(result);
+      state.notice = `Status updated to ${status}.`;
+    } catch (error) {
+      state.error = error.message;
+      try {
+        applyInboxPayload(await api(`/api/cms/inbox/${state.inbox}`));
+      } catch {
+        /* ignore reload failure */
+      }
+    } finally {
+      state.busy = false;
+      render();
+      afterRender();
+    }
+    return;
+  }
   if (input.dataset.blogPublished != null && state.draft) {
     readInputs(document);
     const index = Number(input.dataset.blogPublished);

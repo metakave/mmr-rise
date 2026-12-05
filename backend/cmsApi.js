@@ -11,6 +11,8 @@ import {
   removePage
 } from './cmsStore.js';
 import { toIsoDate } from './dateFormat.js';
+import { getConnectStats } from './connectAnalytics.js';
+import { sendCmsOutboundEmail } from './emailService.js';
 
 const COLLECTIONS = {
   services: { file: 'services.json', kind: 'list' },
@@ -33,6 +35,204 @@ const INBOX = {
   newsletter: 'newsletter.json',
   'speaking-requests': 'speaking_requests.json'
 };
+
+const INBOX_STATUSES = {
+  contacts: ['Unread', 'Read', 'In Progress', 'Replied', 'Closed', 'Spam'],
+  bookings: ['New', 'Confirmed', 'Completed', 'Cancelled', 'No-Show'],
+  enrollments: ['Pending Confirmation', 'Confirmed', 'Paid', 'Completed', 'Cancelled'],
+  orders: ['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED'],
+  newsletter: ['Active', 'Unsubscribed'],
+  'speaking-requests': ['In Review', 'Accepted', 'Declined', 'Completed']
+};
+
+function inboxItemId(item) {
+  if (!item || typeof item !== 'object') return '';
+  return String(item.id || item.orderId || '').trim();
+}
+
+function normalizeInboxItems(box, items) {
+  const list = Array.isArray(items) ? items : [];
+  const defaultStatus = (INBOX_STATUSES[box] || ['New'])[0];
+  return list.map((item) => {
+    if (!item || typeof item !== 'object') return item;
+    if (box === 'newsletter' && !item.status) {
+      return { ...item, status: 'Active' };
+    }
+    if (!item.status) return { ...item, status: defaultStatus };
+    return item;
+  });
+}
+
+function buildInboxItem(box, body = {}) {
+  const now = Date.now();
+  const stamp = new Date().toISOString();
+  const statuses = INBOX_STATUSES[box] || ['New'];
+  const status = statuses.includes(String(body.status || '')) ? String(body.status) : statuses[0];
+
+  if (box === 'contacts') {
+    const name = String(body.name || '').trim();
+    const email = String(body.email || '').trim();
+    const message = String(body.message || '').trim();
+    if (!name || !email || !message) {
+      return { error: 'Name, email, and message are required.' };
+    }
+    return {
+      item: {
+        id: `MSG-${now}`,
+        name,
+        email,
+        phone: String(body.phone || '').trim(),
+        subject: String(body.subject || 'General Consultation Inquiry').trim(),
+        serviceInterest: String(body.serviceInterest || 'General').trim(),
+        message,
+        status,
+        source: 'cms',
+        createdAt: stamp
+      }
+    };
+  }
+
+  if (box === 'bookings') {
+    const clientName = String(body.clientName || '').trim();
+    const clientEmail = String(body.clientEmail || '').trim();
+    const clientPhone = String(body.clientPhone || '').trim();
+    const date = toIsoDate(body.date) || String(body.date || '').trim();
+    const timeSlot = String(body.timeSlot || '').trim();
+    if (!clientName || !clientEmail || !clientPhone || !date || !timeSlot) {
+      return { error: 'Client name, email, phone, date, and time slot are required.' };
+    }
+    return {
+      item: {
+        id: `BK-${now}`,
+        packageId: String(body.packageId || 'pkg-manual').trim() || 'pkg-manual',
+        packageName: String(body.packageName || 'Manual CMS Booking').trim() || 'Manual CMS Booking',
+        clientName,
+        clientEmail,
+        clientPhone,
+        organization: String(body.organization || 'Individual / Confidential').trim(),
+        date,
+        timeSlot,
+        engagementType: String(body.engagementType || 'Coaching').trim() || 'Coaching',
+        mode: String(body.mode || 'Virtual (Google Meet / Zoom)').trim(),
+        fee: Number(body.fee) || 0,
+        currency: String(body.currency || 'BDT').trim() || 'BDT',
+        paymentMethod: String(body.paymentMethod || 'Manual / Offline').trim(),
+        paymentStatus: String(body.paymentStatus || 'Pending Verification').trim(),
+        status,
+        notes: String(body.notes || '').trim(),
+        source: 'cms',
+        createdAt: stamp
+      }
+    };
+  }
+
+  if (box === 'enrollments') {
+    const studentName = String(body.studentName || '').trim();
+    const email = String(body.email || '').trim();
+    const phone = String(body.phone || '').trim();
+    if (!studentName || !email || !phone) {
+      return { error: 'Student name, email, and phone are required.' };
+    }
+    return {
+      item: {
+        id: `ENR-${now}`,
+        courseId: String(body.courseId || 'manual').trim() || 'manual',
+        courseTitle: String(body.courseTitle || 'Manual enrollment').trim() || 'Manual enrollment',
+        studentName,
+        email,
+        phone,
+        organization: String(body.organization || 'Individual').trim(),
+        preferredFormat: String(body.preferredFormat || 'Hybrid').trim(),
+        amount: Number(body.amount) || 0,
+        currency: String(body.currency || 'BDT').trim() || 'BDT',
+        status,
+        notes: String(body.notes || '').trim(),
+        source: 'cms',
+        createdAt: stamp
+      }
+    };
+  }
+
+  if (box === 'orders') {
+    const name = String(body.name || body.customerName || body.customer?.name || '').trim();
+    const email = String(body.email || body.customerEmail || body.customer?.email || '').trim();
+    const phone = String(body.phone || body.customerPhone || body.customer?.phone || '').trim();
+    if (!name || !email || !phone) {
+      return { error: 'Customer name, email, and phone are required.' };
+    }
+    return {
+      item: {
+        orderId: `ORD-${now}`,
+        tranId: `MANUAL-${now}`,
+        items: Array.isArray(body.items) ? body.items : [],
+        totalAmount: Number(body.totalAmount) || 0,
+        currency: String(body.currency || 'BDT').trim() || 'BDT',
+        customer: {
+          name,
+          email,
+          phone,
+          organization: String(body.organization || body.customer?.organization || '').trim(),
+          address: String(body.address || body.customer?.address || 'Dhaka, Bangladesh').trim(),
+          city: String(body.city || body.customer?.city || 'Dhaka').trim(),
+          postcode: String(body.postcode || body.customer?.postcode || '1212').trim(),
+          country: String(body.country || body.customer?.country || 'Bangladesh').trim(),
+          notes: String(body.notes || body.customer?.notes || '').trim()
+        },
+        paymentGateway: 'Manual (CMS)',
+        status,
+        source: 'cms',
+        createdAt: stamp
+      }
+    };
+  }
+
+  if (box === 'newsletter') {
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!email || !email.includes('@')) {
+      return { error: 'A valid email is required.' };
+    }
+    return {
+      item: {
+        id: `SUB-${now}`,
+        email,
+        name: String(body.name || '').trim(),
+        status,
+        source: 'cms',
+        subscribedAt: stamp
+      }
+    };
+  }
+
+  if (box === 'speaking-requests') {
+    const organizerName = String(body.organizerName || '').trim();
+    const email = String(body.email || '').trim();
+    const eventName = String(body.eventName || '').trim();
+    const eventDate = toIsoDate(body.eventDate) || String(body.eventDate || '').trim();
+    if (!organizerName || !email || !eventName || !eventDate) {
+      return { error: 'Organizer name, email, event name, and event date are required.' };
+    }
+    return {
+      item: {
+        id: `SPK-${now}`,
+        organizerName,
+        email,
+        phone: String(body.phone || '').trim(),
+        organization: String(body.organization || '').trim(),
+        eventName,
+        eventDate,
+        location: String(body.location || 'Dhaka / Virtual').trim(),
+        topic: String(body.topic || 'Custom Keynote Topic').trim(),
+        expectedAttendees: String(body.expectedAttendees || '').trim(),
+        notes: String(body.notes || '').trim(),
+        status,
+        source: 'cms',
+        createdAt: stamp
+      }
+    };
+  }
+
+  return { error: 'Unknown inbox.' };
+}
 
 const loginHits = new Map();
 
@@ -560,9 +760,132 @@ export function registerCms(app, dataDir) {
     res.json({ items: listMediaLibrary() });
   });
 
+  app.get('/api/cms/connect-stats', requireAuth, (req, res) => {
+    res.json(getConnectStats());
+  });
+
   app.get('/api/cms/inbox/:box', requireAuth, (req, res) => {
-    const file = INBOX[req.params.box];
+    const box = req.params.box;
+    const file = INBOX[box];
     if (!file) return res.status(404).json({ error: 'Unknown inbox.' });
-    res.json({ box: req.params.box, items: readJson(dataDir, file, []) });
+    const items = normalizeInboxItems(box, readJson(dataDir, file, []));
+    const statuses = INBOX_STATUSES[box] || [];
+    const counts = {};
+    statuses.forEach((status) => { counts[status] = 0; });
+    items.forEach((item) => {
+      const key = String(item?.status || statuses[0] || 'New');
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    res.json({ box, items, statuses, counts });
+  });
+
+  app.post('/api/cms/inbox/:box', requireAuth, (req, res) => {
+    const box = req.params.box;
+    const file = INBOX[box];
+    if (!file) return res.status(404).json({ error: 'Unknown inbox.' });
+    const built = buildInboxItem(box, req.body || {});
+    if (built.error) return res.status(400).json({ error: built.error });
+    const items = normalizeInboxItems(box, readJson(dataDir, file, []));
+    if (box === 'newsletter') {
+      const email = String(built.item.email || '').toLowerCase();
+      if (items.some((entry) => String(entry.email || '').toLowerCase() === email)) {
+        return res.status(409).json({ error: 'That email is already subscribed.' });
+      }
+    }
+    items.unshift(built.item);
+    writeJson(dataDir, file, items);
+    const statuses = INBOX_STATUSES[box] || [];
+    res.status(201).json({ box, item: built.item, items, statuses });
+  });
+
+  app.patch('/api/cms/inbox/:box/:id', requireAuth, (req, res) => {
+    const box = req.params.box;
+    const file = INBOX[box];
+    if (!file) return res.status(404).json({ error: 'Unknown inbox.' });
+    const id = String(req.params.id || '').trim();
+    if (!id) return res.status(400).json({ error: 'Missing item id.' });
+    const items = normalizeInboxItems(box, readJson(dataDir, file, []));
+    const index = items.findIndex((entry) => inboxItemId(entry) === id);
+    if (index < 0) return res.status(404).json({ error: 'Item not found.' });
+    const current = { ...items[index] };
+    const statuses = INBOX_STATUSES[box] || [];
+    if (req.body?.status != null) {
+      const nextStatus = String(req.body.status || '').trim();
+      if (!statuses.includes(nextStatus)) {
+        return res.status(400).json({ error: `Invalid status. Use: ${statuses.join(', ')}` });
+      }
+      current.status = nextStatus;
+    }
+    if (req.body?.notes != null && 'notes' in current) {
+      current.notes = String(req.body.notes || '').trim();
+    }
+    if (req.body?.paymentStatus != null && 'paymentStatus' in current) {
+      current.paymentStatus = String(req.body.paymentStatus || '').trim();
+    }
+    current.updatedAt = new Date().toISOString();
+    items[index] = current;
+    writeJson(dataDir, file, items);
+    res.json({ box, item: current, items, statuses });
+  });
+
+  app.post('/api/cms/send-email', requireAuth, async (req, res) => {
+    const to = String(req.body?.to || '').trim();
+    const subject = String(req.body?.subject || '').trim();
+    const body = String(req.body?.body || '').trim();
+    const recipientName = String(req.body?.recipientName || '').trim();
+    const relatedBox = String(req.body?.box || '').trim();
+    const relatedId = String(req.body?.id || '').trim();
+    const result = await sendCmsOutboundEmail({
+      to,
+      subject,
+      body,
+      recipientName,
+      relatedBox,
+      relatedId
+    });
+    if (!result.success) {
+      return res.status(400).json({ error: result.error || 'Could not send email.' });
+    }
+
+    let item = null;
+    let items = null;
+    let statuses = [];
+    if (relatedBox && relatedId && INBOX[relatedBox]) {
+      const file = INBOX[relatedBox];
+      items = normalizeInboxItems(relatedBox, readJson(dataDir, file, []));
+      const index = items.findIndex((entry) => inboxItemId(entry) === relatedId);
+      if (index >= 0) {
+        const current = { ...items[index] };
+        const history = Array.isArray(current.emailsSent) ? [...current.emailsSent] : [];
+        history.unshift({
+          to: result.to,
+          subject: result.subject,
+          body,
+          at: new Date().toISOString(),
+          simulated: !!result.simulated
+        });
+        current.emailsSent = history.slice(0, 30);
+        current.updatedAt = new Date().toISOString();
+        if (relatedBox === 'contacts' && current.status === 'Unread') {
+          current.status = 'Replied';
+        }
+        items[index] = current;
+        item = current;
+        writeJson(dataDir, file, items);
+        statuses = INBOX_STATUSES[relatedBox] || [];
+      }
+    }
+
+    res.json({
+      ok: true,
+      simulated: !!result.simulated,
+      message: result.simulated
+        ? 'SMTP is not configured, so the email was recorded as simulated.'
+        : 'Email sent successfully.',
+      box: relatedBox || undefined,
+      item,
+      items,
+      statuses
+    });
   });
 }

@@ -376,3 +376,105 @@ export async function sendContactNotification(contactData) {
     return { success: true, simulated: true };
   }
 }
+
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export async function sendCmsOutboundEmail({
+  to,
+  subject,
+  body,
+  recipientName = '',
+  relatedBox = '',
+  relatedId = ''
+}) {
+  const email = String(to || '').trim();
+  const mailSubject = String(subject || '').trim();
+  const mailBody = String(body || '').trim();
+  if (!email || !email.includes('@')) {
+    return { success: false, error: 'Enter a valid recipient email.' };
+  }
+  if (!mailSubject) {
+    return { success: false, error: 'Subject is required.' };
+  }
+  if (!mailBody) {
+    return { success: false, error: 'Message body is required.' };
+  }
+
+  const safeName = escapeHtml(recipientName || 'there');
+  const safeBody = escapeHtml(mailBody).replace(/\n/g, '<br>');
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8"></head>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#f8fafc; margin:0; padding:24px; color:#0f172a;">
+      <div style="max-width:620px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+        <div style="background:#0a1931;padding:22px 28px;border-bottom:3px solid #f4951d;">
+          <div style="color:#f4951d;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;">MMR Rise</div>
+          <h1 style="margin:6px 0 0;color:#fff;font-size:18px;">Message from Mukhlesur Rahman</h1>
+        </div>
+        <div style="padding:28px;">
+          <p style="margin:0 0 16px;font-size:14px;">Dear ${safeName},</p>
+          <div style="font-size:14px;line-height:1.7;color:#334155;">${safeBody}</div>
+          <p style="margin:24px 0 0;font-size:13px;color:#64748b;">
+            Warm regards,<br>
+            <strong style="color:#0a1931;">${OWNER_NAME}</strong><br>
+            MMR Rise
+          </p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const transporter = createTransporter();
+  const fromAddress = process.env.SMTP_USER || getSiteOwnerEmail();
+  const result = {
+    success: false,
+    simulated: false,
+    to: email,
+    subject: mailSubject
+  };
+
+  if (transporter) {
+    try {
+      await transporter.sendMail({
+        from: `"Mukhlesur Rahman (MMR Rise)" <${fromAddress}>`,
+        to: email,
+        replyTo: getSiteOwnerEmail(),
+        subject: mailSubject,
+        text: mailBody,
+        html
+      });
+      result.success = true;
+      console.log(`[Email Service] CMS outbound email sent to ${email}: ${mailSubject}`);
+    } catch (err) {
+      console.error('[Email Service] CMS outbound email failed:', err.message);
+      return { success: false, error: err.message };
+    }
+  } else {
+    result.success = true;
+    result.simulated = true;
+    console.log(`[Email Service] SMTP not configured. Simulated CMS email -> ${email} | ${mailSubject}`);
+  }
+
+  logEmail({
+    type: 'cms-outbound',
+    timestamp: new Date().toISOString(),
+    to: email,
+    subject: mailSubject,
+    body: mailBody,
+    relatedBox: relatedBox || '',
+    relatedId: relatedId || '',
+    simulated: result.simulated,
+    status: result.simulated ? 'Simulated & Recorded' : 'Dispatched'
+  });
+
+  return result;
+}
