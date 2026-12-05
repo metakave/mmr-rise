@@ -4,6 +4,7 @@ import { AboutMmrComponent } from './pages/about-mmr/about-mmr.component';
 import { AboutRiseComponent } from './pages/about-rise/about-rise.component';
 import { ServicesComponent } from './pages/services/services.component';
 import { CoursesComponent } from './pages/courses/courses.component';
+import { CourseDetailComponent } from './pages/courses/course-detail.component';
 import { SpeakingComponent } from './pages/speaking/speaking.component';
 import { MediaComponent } from './pages/media/media.component';
 import { BookingComponent } from './pages/booking/booking.component';
@@ -29,6 +30,7 @@ export const routes: Routes = [
   { path: 'checkout', component: CheckoutComponent, title: 'Checkout | MMR Rise' },
   { path: 'payment/:status', component: PaymentResultComponent, title: 'Payment Status | MMR Rise' },
   { path: 'courses', component: CoursesComponent, title: 'Course Sales - Online & Offline | MMR Academy' },
+  { path: 'courses/:id', component: CourseDetailComponent, title: 'Course Details | MMR Academy' },
   { path: 'speaking', component: SpeakingComponent, title: 'Speaking Engagements & Keynotes | Mukhlesur Rahman' },
   { path: 'media', component: MediaComponent, title: 'Media & Thought Leadership | MMR Rise' },
   { path: 'booking', component: BookingComponent, title: 'Paid Consultation Booking | MMR Rise' },

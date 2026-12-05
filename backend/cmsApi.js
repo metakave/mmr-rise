@@ -158,10 +158,20 @@ function normalizeServices(items) {
       showYoutube: source.showYoutube === true,
       youtubeThumbnail: String(source.youtubeThumbnail || ''),
       useYoutubeThumbnail: source.useYoutubeThumbnail === true,
+      engagementType: normalizeEngagementType(source.engagementType, source.id, source.title),
       published: source.published !== false,
       views: Math.max(0, Math.floor(Number(source.views) || 0))
     };
   });
+}
+
+function normalizeEngagementType(value, id, title) {
+  const raw = String(value || '').trim();
+  if (/^training$/i.test(raw)) return 'Training';
+  if (/^coaching$/i.test(raw)) return 'Coaching';
+  const hint = `${id || ''} ${title || ''}`.toLowerCase();
+  if (hint.includes('train')) return 'Training';
+  return 'Coaching';
 }
 
 function extractYoutubeId(url) {
@@ -182,6 +192,27 @@ function extractYoutubeId(url) {
     return '';
   }
   return '';
+}
+
+function normalizeRichCatalog(items, name) {
+  const used = new Set();
+  return (Array.isArray(items) ? items : []).map((entry, index) => {
+    const source = entry && typeof entry === 'object' ? entry : {};
+    const titleSeed = source.title || source.question || source.name || `${name}-${index + 1}`;
+    let id = slugify(source.id || titleSeed) || `${name}-${index + 1}`;
+    while (used.has(id)) id = `${id}-2`;
+    used.add(id);
+    return {
+      ...source,
+      id,
+      youtubeUrl: String(source.youtubeUrl || '').trim(),
+      showYoutube: source.showYoutube === true,
+      youtubeThumbnail: String(source.youtubeThumbnail || ''),
+      useYoutubeThumbnail: source.useYoutubeThumbnail === true,
+      published: source.published !== false,
+      views: Math.max(0, Math.floor(Number(source.views) || 0))
+    };
+  });
 }
 
 function normalizeCourses(items) {
@@ -394,6 +425,9 @@ export function registerCms(app, dataDir) {
     if (req.params.name === 'blogs') stored = normalizeBlogs(items);
     if (req.params.name === 'services') stored = normalizeServices(items);
     if (req.params.name === 'courses') stored = normalizeCourses(items);
+    if (['speaking', 'media', 'faqs', 'products', 'training-portfolio'].includes(req.params.name)) {
+      stored = normalizeRichCatalog(items, req.params.name);
+    }
     if (req.params.name === 'course-categories') {
       stored = (Array.isArray(items) ? items : [])
         .map((item) => (typeof item === 'string' ? item : item?.name || item?.title || ''))
@@ -437,11 +471,92 @@ export function registerCms(app, dataDir) {
     }
   });
 
-  app.get('/api/cms/media', requireAuth, (req, res) => {
+  function listMediaLibrary() {
     const files = fs.readdirSync(uploadsDir)
       .filter((name) => !name.startsWith('.'))
-      .map((name) => ({ url: `/uploads/${name}`, name }));
-    res.json(files);
+      .map((name) => ({
+        id: `file-${name}`,
+        kind: 'file',
+        type: 'image',
+        url: `/uploads/${name}`,
+        name,
+        title: name
+      }));
+    const links = (readJson(dataDir, 'media-links.json', []) || [])
+      .filter((item) => item && item.url)
+      .map((item) => ({
+        id: item.id,
+        kind: 'link',
+        type: item.type || 'video',
+        url: String(item.url),
+        name: item.title || item.url,
+        title: item.title || item.url,
+        createdAt: item.createdAt || ''
+      }));
+    return [...links, ...files];
+  }
+
+  app.get('/api/cms/media', requireAuth, (req, res) => {
+    res.json(listMediaLibrary());
+  });
+
+  app.post('/api/cms/media-links', requireAuth, (req, res) => {
+    const url = String(req.body?.url || '').trim();
+    const title = String(req.body?.title || '').trim();
+    if (!url) return res.status(400).json({ error: 'Paste a YouTube or video link.' });
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return res.status(400).json({ error: 'That does not look like a valid link.' });
+    }
+    if (!/^https?:$/i.test(parsed.protocol)) {
+      return res.status(400).json({ error: 'Use an http or https link.' });
+    }
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    const isYoutube = host === 'youtube.com' || host === 'youtu.be' || host === 'm.youtube.com' || host === 'music.youtube.com';
+    const isVimeo = host === 'vimeo.com' || host === 'player.vimeo.com';
+    const isVideoFile = /\.(mp4|webm|ogg)(\?.*)?$/i.test(parsed.pathname);
+    const isImageFile = /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(parsed.pathname);
+    if (!isYoutube && !isVimeo && !isVideoFile && !isImageFile) {
+      return res.status(400).json({ error: 'Add a YouTube, Vimeo, image, or direct video (.mp4) link.' });
+    }
+    const links = readJson(dataDir, 'media-links.json', []) || [];
+    if (links.some((item) => String(item.url || '').trim() === url)) {
+      return res.status(409).json({ error: 'That link is already in the library.' });
+    }
+    const entry = {
+      id: `link-${Date.now()}`,
+      url,
+      title: title || (isYoutube ? 'YouTube video' : isVimeo ? 'Vimeo video' : isVideoFile ? 'Video file' : 'Media link'),
+      type: isImageFile ? 'image' : 'video',
+      createdAt: new Date().toISOString()
+    };
+    links.unshift(entry);
+    writeJson(dataDir, 'media-links.json', links);
+    res.status(201).json({ item: entry, items: listMediaLibrary() });
+  });
+
+  app.delete('/api/cms/media-links/:id', requireAuth, (req, res) => {
+    const id = String(req.params.id || '').trim();
+    const links = readJson(dataDir, 'media-links.json', []) || [];
+    const next = links.filter((item) => item && item.id !== id);
+    if (next.length === links.length) return res.status(404).json({ error: 'Link not found.' });
+    writeJson(dataDir, 'media-links.json', next);
+    res.json({ items: listMediaLibrary() });
+  });
+
+  app.delete('/api/cms/media-files/:name', requireAuth, (req, res) => {
+    const name = path.basename(String(req.params.name || '').trim());
+    if (!name || name.startsWith('.') || name.includes('..')) {
+      return res.status(400).json({ error: 'Invalid file name.' });
+    }
+    const target = path.join(uploadsDir, name);
+    if (!target.startsWith(uploadsDir) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
+      return res.status(404).json({ error: 'Image not found.' });
+    }
+    fs.unlinkSync(target);
+    res.json({ items: listMediaLibrary() });
   });
 
   app.get('/api/cms/inbox/:box', requireAuth, (req, res) => {

@@ -178,7 +178,7 @@ const VIEWS = [
   ['catalog', 'Coaching products', 'collection:products'],
   ['catalog', 'Training programs', 'collection:training-portfolio'],
   ['catalog', 'Founder profile', 'collection:profile'],
-  ['library', 'Images', 'images'],
+  ['library', 'Images & videos', 'images'],
   ['inbox', 'Messages & bookings', 'inbox']
 ];
 
@@ -239,7 +239,214 @@ function isButton(value) {
 
 function isImageField(key, value) {
   if (typeof value !== 'string') return false;
-  return /(logo|image|portrait|photo|^src$)/i.test(String(key)) || value.startsWith('/uploads/') || /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(value);
+  return /(logo|image|portrait|photo|thumbnail|banner|cover|avatar|^src$|heroImage|youtubeThumbnail)/i.test(String(key))
+    || value.startsWith('/uploads/')
+    || /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(value);
+}
+
+function isVideoLink(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return false;
+  if (/youtube\.com|youtu\.be|vimeo\.com/i.test(raw)) return true;
+  return /\.(mp4|webm|ogg)(\?.*)?$/i.test(raw);
+}
+
+function youtubeIdFromUrl(url) {
+  try {
+    const parsed = new URL(String(url || '').trim());
+    const host = parsed.hostname.replace(/^www\./, '');
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+      return /^[\w-]{11}$/.test(id) ? id : '';
+    }
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+      const fromQuery = parsed.searchParams.get('v');
+      if (fromQuery && /^[\w-]{11}$/.test(fromQuery)) return fromQuery;
+      const pathMatch = parsed.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{11})/);
+      if (pathMatch) return pathMatch[1];
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function mediaThumbUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const yt = youtubeIdFromUrl(raw);
+  if (yt) return `https://img.youtube.com/vi/${yt}/hqdefault.jpg`;
+  if (isVideoLink(raw)) return '';
+  return raw;
+}
+
+function mediaPreviewHtml(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '<span class="muted">No media selected.</span>';
+  const yt = youtubeIdFromUrl(raw);
+  if (yt) {
+    return `<div class="media-preview"><img src="https://img.youtube.com/vi/${esc(yt)}/hqdefault.jpg" alt=""><div class="muted">YouTube video · ${esc(raw)}</div></div>`;
+  }
+  if (isVideoLink(raw)) {
+    return `<div class="media-preview"><div class="media-video-chip">Video link</div><div class="muted">${esc(raw)}</div></div>`;
+  }
+  return `<div class="media-preview"><img src="${esc(raw)}" alt=""><div class="muted">${esc(raw)}</div></div>`;
+}
+
+function mediaField(path, value, label, hint = '') {
+  const current = String(value || '');
+  return `<div class="media-field">
+    <div class="media-field-head">
+      <strong>${esc(label)}</strong>
+      ${hint ? `<span class="muted">${esc(hint)}</span>` : ''}
+    </div>
+    <input class="field" data-path="${esc(path)}" value="${esc(current)}" placeholder="/uploads/photo.jpg or https://youtube.com/watch?v=...">
+    <div class="row" style="margin-top:8px;flex-wrap:wrap">
+      <button type="button" class="btn accent small" data-action="open-media-picker" data-path="${esc(path)}">Choose media</button>
+      <label class="btn ghost small media-upload-btn">Upload new
+        <input type="file" accept="image/*" data-upload="${esc(path)}">
+      </label>
+      ${current ? `<button type="button" class="btn ghost small" data-action="clear-media" data-path="${esc(path)}">Clear</button>` : ''}
+    </div>
+    ${mediaPreviewHtml(current)}
+  </div>`;
+}
+
+async function ensureMediaLibrary() {
+  try {
+    state.media = await api('/api/cms/media');
+  } catch {
+    state.media = Array.isArray(state.media) ? state.media : [];
+  }
+  return state.media;
+}
+
+function openMediaPicker(path) {
+  return new Promise(async (resolve) => {
+    await ensureMediaLibrary();
+    const existing = document.getElementById('cms-media-picker');
+    if (existing) existing.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'cms-media-picker';
+    overlay.className = 'confirm-overlay media-picker-overlay';
+    let tab = 'library';
+    let query = '';
+    const finish = (value) => {
+      overlay.remove();
+      document.removeEventListener('keydown', onKey, true);
+      resolve(value);
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        finish(null);
+      }
+    };
+    const renderPicker = () => {
+      const q = query.trim().toLowerCase();
+      const files = (state.media || []).filter((file) => {
+        if (!q) return true;
+        return String(file.url || '').toLowerCase().includes(q) || String(file.name || '').toLowerCase().includes(q);
+      });
+      const tiles = files.map((file) => {
+        const thumb = mediaThumbUrl(file.url);
+        const badge = file.kind === 'link' || isVideoLink(file.url) ? '<span class="media-tile-badge">Video</span>' : '';
+        return `<button type="button" class="media-picker-tile" data-media-pick="${esc(file.url)}">
+          ${thumb ? `<img src="${esc(thumb)}" alt="">` : '<div class="media-video-chip">Video link</div>'}
+          ${badge}
+          <span>${esc(file.title || file.name || file.url)}</span>
+        </button>`;
+      }).join('');
+      overlay.innerHTML = `<div class="media-picker-card" role="dialog" aria-modal="true" aria-labelledby="cms-media-picker-title">
+        <div class="media-picker-top">
+          <div>
+            <h3 id="cms-media-picker-title">Featured media selector</h3>
+            <p class="muted">Pick an uploaded image, paste a video link, or upload a new file.</p>
+          </div>
+          <button type="button" class="btn ghost small" data-media-cancel>Close</button>
+        </div>
+        <div class="row media-picker-tabs">
+          <button type="button" class="btn ${tab === 'library' ? 'accent' : 'ghost'} small" data-media-tab="library">Library</button>
+          <button type="button" class="btn ${tab === 'link' ? 'accent' : 'ghost'} small" data-media-tab="link">Video / URL</button>
+          <button type="button" class="btn ${tab === 'upload' ? 'accent' : 'ghost'} small" data-media-tab="upload">Upload</button>
+        </div>
+        ${tab === 'library' ? `
+          <input class="field" data-media-search placeholder="Search library..." value="${esc(query)}">
+          <div class="media-picker-grid">${tiles || '<p class="note">No uploads yet. Upload a file here or in Images.</p>'}</div>
+        ` : ''}
+        ${tab === 'link' ? `
+          <label>Image or video link
+            <span class="muted">YouTube, Vimeo, direct image URL, or /uploads/… path</span>
+            <input class="field" data-media-url placeholder="https://www.youtube.com/watch?v=... or /uploads/photo.jpg">
+          </label>
+          <div class="row" style="justify-content:flex-end;margin-top:12px">
+            <button type="button" class="btn accent" data-media-use-url>Use this link</button>
+          </div>
+        ` : ''}
+        ${tab === 'upload' ? `
+          <label class="card">Upload image
+            <input type="file" accept="image/*" data-media-upload-file>
+          </label>
+          <p class="note">The file is saved to the Images library and inserted into this field.</p>
+        ` : ''}
+      </div>`;
+    };
+    overlay.addEventListener('click', async (event) => {
+      event.stopPropagation();
+      if (event.target === overlay || event.target.closest('[data-media-cancel]')) {
+        finish(null);
+        return;
+      }
+      const tabBtn = event.target.closest('[data-media-tab]');
+      if (tabBtn) {
+        tab = tabBtn.getAttribute('data-media-tab') || 'library';
+        renderPicker();
+        return;
+      }
+      const pick = event.target.closest('[data-media-pick]');
+      if (pick) {
+        finish(pick.getAttribute('data-media-pick'));
+        return;
+      }
+      if (event.target.closest('[data-media-use-url]')) {
+        const input = overlay.querySelector('[data-media-url]');
+        const url = String(input?.value || '').trim();
+        if (!url) {
+          input?.focus();
+          return;
+        }
+        finish(url);
+      }
+    });
+    overlay.addEventListener('input', (event) => {
+      if (event.target.matches('[data-media-search]')) {
+        query = event.target.value || '';
+        const active = document.activeElement === event.target;
+        const start = event.target.selectionStart;
+        renderPicker();
+        if (active) {
+          const next = overlay.querySelector('[data-media-search]');
+          next?.focus();
+          if (next && typeof start === 'number') next.setSelectionRange(start, start);
+        }
+      }
+    });
+    overlay.addEventListener('change', async (event) => {
+      const input = event.target;
+      if (!input.matches('[data-media-upload-file]') || !input.files?.[0]) return;
+      try {
+        const uploaded = await upload(input.files[0]);
+        await ensureMediaLibrary();
+        finish(uploaded.url);
+      } catch (error) {
+        state.error = error.message;
+        finish(null);
+      }
+    });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(overlay);
+    renderPicker();
+  });
 }
 
 function fieldControl(path, value, key) {
@@ -250,10 +457,7 @@ function fieldControl(path, value, key) {
     return `<label>${esc(labelOf(key))}<input class="field" type="number" data-path="${esc(path)}" value="${esc(value)}"></label>`;
   }
   if (typeof value === 'string' && isImageField(key, value)) {
-    return `<label>${esc(labelOf(key))}
-      <input class="field" data-path="${esc(path)}" value="${esc(value)}" placeholder="logo.png or /uploads/photo.jpg">
-      <input type="file" accept="image/*" data-upload="${esc(path)}" style="margin-top:6px">
-    </label>${value ? `<img src="${esc(value)}" alt="" style="height:64px;margin-top:8px;border-radius:8px">` : ''}`;
+    return mediaField(path, value, labelOf(key), 'Choose from the Images library, paste a video link, or upload a new file.');
   }
   if (typeof value === 'string' && (value.length > 90 || value.includes('\n') || /^(content|excerpt|body|description|text)$/i.test(key))) {
     return `<label>${esc(labelOf(key))}<textarea class="field" rows="4" data-path="${esc(path)}">${esc(value)}</textarea></label>`;
@@ -457,6 +661,19 @@ function blogFields(item, index) {
   return editorHtml(rest, `items.${index}`, String(index));
 }
 
+function serviceEngagementTypeSelect(index, selected) {
+  const options = ['Training', 'Coaching'];
+  const current = String(selected || '').trim() || 'Coaching';
+  if (current && !options.some((name) => name.toLowerCase() === current.toLowerCase())) {
+    options.unshift(current);
+  }
+  const optionHtml = options.map((name) => `<option value="${esc(name)}" ${name === current ? 'selected' : ''}>${esc(name)}</option>`).join('');
+  return `<label>Engagement type
+    <span class="muted">Used on the booking form when someone books this service</span>
+    <select class="field" data-path="items.${index}.engagementType">${optionHtml}</select>
+  </label>`;
+}
+
 function serviceFields(item, index) {
   const rest = { ...item };
   delete rest.published;
@@ -467,6 +684,7 @@ function serviceFields(item, index) {
   delete rest.showYoutube;
   delete rest.youtubeThumbnail;
   delete rest.useYoutubeThumbnail;
+  delete rest.engagementType;
   return editorHtml(rest, `items.${index}`, String(index));
 }
 
@@ -567,68 +785,116 @@ function courseCardHtml(item, index) {
   </div>`;
 }
 
-function youtubeMediaInputs(index, item, kind) {
+function youtubeMediaInputs(index, item, kind = 'catalog') {
   const youtubeUrl = String(item.youtubeUrl || '');
   const youtubeThumbnail = String(item.youtubeThumbnail || '');
   const showYoutube = item.showYoutube === true;
   const useYoutubeThumbnail = item.useYoutubeThumbnail === true;
-  const showAttr = kind === 'service' ? 'data-service-show-youtube' : 'data-course-show-youtube';
-  const thumbAttr = kind === 'service' ? 'data-service-use-youtube-thumb' : 'data-course-use-youtube-thumb';
-  const heroHint = kind === 'service' ? 'services detail hero' : 'course card video';
-  const cardHint = kind === 'service' ? 'homepage service cards' : 'course cards';
+  const hints = {
+    service: { hero: 'services detail hero', card: 'homepage service cards' },
+    course: { hero: 'course card video', card: 'course cards' },
+    speaking: { hero: 'speaking cards', card: 'speaking cards' },
+    media: { hero: 'media cards', card: 'media cards' },
+    faqs: { hero: 'FAQ cards', card: 'FAQ cards' },
+    products: { hero: 'product cards', card: 'product cards' },
+    'training-portfolio': { hero: 'training cards', card: 'training cards' },
+    catalog: { hero: 'website', card: 'cards' }
+  };
+  const hint = hints[kind] || hints.catalog;
   return `<div class="card stack" style="padding:12px">
     <label class="blog-toggle" title="When shown, the YouTube video appears on the website">
-      <input type="checkbox" data-path="items.${index}.showYoutube" ${showAttr}="${index}" ${showYoutube ? 'checked' : ''}>
-      <span>${showYoutube ? `Show YouTube on ${heroHint}` : `Hide YouTube on ${heroHint}`}</span>
+      <input type="checkbox" data-path="items.${index}.showYoutube" data-catalog-show-youtube="${index}" ${showYoutube ? 'checked' : ''}>
+      <span>${showYoutube ? `Show YouTube on ${hint.hero}` : `Hide YouTube on ${hint.hero}`}</span>
     </label>
-    <label>YouTube video link
-      <span class="muted">Paste a full YouTube URL. Shown only when the toggle above is on.</span>
-      <input class="field" data-path="items.${index}.youtubeUrl" value="${esc(youtubeUrl)}" placeholder="https://www.youtube.com/watch?v=...">
-    </label>
+    ${mediaField(`items.${index}.youtubeUrl`, youtubeUrl, 'YouTube video link', `Paste a full YouTube URL or choose media. Shown only when the toggle above is on (${hint.hero}).`)}
     <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
       <button type="button" class="btn ghost small" data-action="extract-youtube-thumb" data-index="${index}">Extract thumbnail</button>
       <span class="muted">Stores the YouTube cover image in the library</span>
     </div>
     <label class="blog-toggle" title="When shown, cards use the extracted YouTube thumbnail">
-      <input type="checkbox" data-path="items.${index}.useYoutubeThumbnail" ${thumbAttr}="${index}" ${useYoutubeThumbnail ? 'checked' : ''}>
-      <span>${useYoutubeThumbnail ? `Show thumbnail on ${cardHint}` : `Hide thumbnail on ${cardHint}`}</span>
+      <input type="checkbox" data-path="items.${index}.useYoutubeThumbnail" data-catalog-use-youtube-thumb="${index}" ${useYoutubeThumbnail ? 'checked' : ''}>
+      <span>${useYoutubeThumbnail ? `Show thumbnail on ${hint.card}` : `Hide thumbnail on ${hint.card}`}</span>
     </label>
-    <label>Stored YouTube thumbnail
-      <input class="field" data-path="items.${index}.youtubeThumbnail" value="${esc(youtubeThumbnail)}" placeholder="/uploads/youtube-thumb.jpg" readonly>
-      ${youtubeThumbnail ? `<img src="${esc(youtubeThumbnail)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : '<span class="muted">No thumbnail extracted yet.</span>'}
-    </label>
+    ${mediaField(`items.${index}.youtubeThumbnail`, youtubeThumbnail, 'Stored YouTube thumbnail', 'Extract from YouTube, or choose another image from the library.')}
   </div>`;
 }
 
+const RICH_CATALOGS = {
+  speaking: { saveLabel: 'Speaking topics', subtitleKey: 'theme' },
+  media: { saveLabel: 'Media items', subtitleKey: 'type' },
+  faqs: { saveLabel: 'FAQs', subtitleKey: 'category', titleKey: 'question' },
+  products: { saveLabel: 'Coaching products', subtitleKey: 'badge' },
+  'training-portfolio': { saveLabel: 'Training programs', subtitleKey: 'area' }
+};
+
+function richCatalogFields(item, index) {
+  const rest = { ...item };
+  delete rest.published;
+  delete rest.views;
+  delete rest.youtubeUrl;
+  delete rest.showYoutube;
+  delete rest.youtubeThumbnail;
+  delete rest.useYoutubeThumbnail;
+  return editorHtml(rest, `items.${index}`, String(index));
+}
+
+function richCatalogEditor(name) {
+  const meta = RICH_CATALOGS[name];
+  const title = VIEWS.find((item) => item[2] === `collection:${name}`)?.[1] || meta.saveLabel;
+  const list = Array.isArray(state.draft?.items) ? state.draft.items : [];
+  const cards = list.map((item, index) => {
+    const published = item.published !== false;
+    const views = Math.max(0, Math.floor(Number(item.views) || 0));
+    const heading = item[meta.titleKey || 'title'] || item.title || item.question || summaryOf(item, index);
+    const subtitle = item[meta.subtitleKey] || '';
+    return `<div class="card blog-card">
+      <div class="blog-list-row">
+        <div class="blog-list-main">
+          <strong>${esc(heading)}</strong>
+          <span class="muted">${esc(subtitle)}${item.id ? ` · #${esc(item.id)}` : ''}</span>
+        </div>
+        <label class="blog-toggle" title="Published records appear on the website">
+          <input type="checkbox" data-path="items.${index}.published" data-catalog-published="${index}" ${published ? 'checked' : ''}>
+          <span>${published ? 'Published' : 'Unpublished'}</span>
+        </label>
+        <div class="blog-views" title="Times this record was viewed on the website">${views} view${views === 1 ? '' : 's'}</div>
+      </div>
+      <details data-open-key="${esc(name)}-${index}" ${state.openEditors.has(`${name}-${index}`) ? 'open' : ''}>
+        <summary>Edit record</summary>
+        <div class="stack" style="margin-top:10px">
+          <div class="blog-form-meta">
+            <label class="blog-toggle">
+              <input type="checkbox" data-path="items.${index}.published" data-catalog-published="${index}" ${published ? 'checked' : ''}>
+              <span>Published on website</span>
+            </label>
+            <div class="muted">Total views: <strong>${views}</strong> (updates when a visitor views this on the website)</div>
+          </div>
+          ${youtubeMediaInputs(index, item, name)}
+          ${richCatalogFields(item, index)}
+          ${removeButton('Remove record', 'items', index, `Remove this ${esc(title.slice(0, -1) || 'record')}? Click Save afterwards to update the website.`)}
+        </div>
+      </details>
+    </div>`;
+  }).join('');
+  return `${toolbar(title, 'Publish toggles website visibility. Paste a YouTube link, extract a thumbnail, and track total views. Save, then refresh the website.')}
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn accent" data-action="save-collection">Save ${esc(title)}</button>
+      <button class="btn ghost" data-action="add-collection-item">Add record</button>
+    </div>
+    <div class="stack">${cards || '<p class="note">No records yet. Click Add record.</p>'}</div>`;
+}
+
 function serviceImageInputs(index, item) {
-  const card = String(item.image || '');
-  const hero = String(item.heroImage || '');
   return `<div class="grid-2">
-    <label>Card image
-      <span class="muted">Homepage service cards</span>
-      <input class="field" data-path="items.${index}.image" value="${esc(card)}" placeholder="/uploads/card.jpg">
-      <input type="file" accept="image/*" data-upload="items.${index}.image" style="margin-top:6px">
-      ${card ? `<img src="${esc(card)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : ''}
-    </label>
-    <label>Hero image
-      <span class="muted">Services detail section</span>
-      <input class="field" data-path="items.${index}.heroImage" value="${esc(hero)}" placeholder="/uploads/hero.jpg">
-      <input type="file" accept="image/*" data-upload="items.${index}.heroImage" style="margin-top:6px">
-      ${hero ? `<img src="${esc(hero)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : ''}
-    </label>
+    ${mediaField(`items.${index}.image`, item.image, 'Card image', 'Homepage service cards')}
+    ${mediaField(`items.${index}.heroImage`, item.heroImage, 'Hero image', 'Services detail section')}
   </div>
   ${youtubeMediaInputs(index, item, 'service')}`;
 }
 
 function courseMediaInputs(index, item) {
-  const card = String(item.image || '');
   return `<div class="grid-2">
-    <label>Card image
-      <span class="muted">Course cards on the website</span>
-      <input class="field" data-path="items.${index}.image" value="${esc(card)}" placeholder="/uploads/course.jpg">
-      <input type="file" accept="image/*" data-upload="items.${index}.image" style="margin-top:6px">
-      ${card ? `<img src="${esc(card)}" alt="" style="height:72px;margin-top:8px;border-radius:8px;object-fit:cover">` : ''}
-    </label>
+    ${mediaField(`items.${index}.image`, item.image, 'Card image', 'Course cards on the website')}
   </div>
   ${youtubeMediaInputs(index, item, 'course')}`;
 }
@@ -711,11 +977,12 @@ function servicesCollectionEditor() {
   const cards = list.map((item, index) => {
     const published = item.published !== false;
     const views = Math.max(0, Math.floor(Number(item.views) || 0));
+    const engagementType = String(item.engagementType || 'Coaching').trim() || 'Coaching';
     return `<div class="card blog-card">
       <div class="blog-list-row">
         <div class="blog-list-main">
           <strong>${esc(item.title || 'Untitled')}</strong>
-          <span class="muted">${esc(item.badge || '')}${item.id ? ` · #${esc(item.id)}` : ''}</span>
+          <span class="muted">${esc(engagementType)}${item.badge ? ` · ${esc(item.badge)}` : ''}${item.id ? ` · #${esc(item.id)}` : ''}</span>
         </div>
         <label class="blog-toggle" title="Published services appear on the website">
           <input type="checkbox" data-path="items.${index}.published" data-service-published="${index}" ${published ? 'checked' : ''}>
@@ -733,6 +1000,7 @@ function servicesCollectionEditor() {
             </label>
             <div class="muted">Total views: <strong>${views}</strong> (updates when a visitor opens this service on the website)</div>
           </div>
+          ${serviceEngagementTypeSelect(index, engagementType)}
           ${serviceImageInputs(index, item)}
           ${serviceFields(item, index)}
           ${removeButton('Remove record', 'items', index, 'Remove this service? Click Save afterwards to update the website.')}
@@ -740,7 +1008,7 @@ function servicesCollectionEditor() {
       </details>
     </div>`;
   }).join('');
-  return `${toolbar('Services', 'Publish toggles website visibility. Upload card/hero images, paste a YouTube link for the hero, and optionally extract a thumbnail for homepage cards. Save, then refresh the website.')}
+  return `${toolbar('Services', 'Set Engagement type (Training or Coaching) for booking. Publish toggles website visibility. Upload card/hero images, paste a YouTube link for the hero, and optionally extract a thumbnail for homepage cards. Save, then refresh the website.')}
     <div class="row" style="margin-bottom:12px">
       <button class="btn accent" data-action="save-collection">Save Services</button>
       <button class="btn ghost" data-action="add-collection-item">Add record</button>
@@ -797,6 +1065,7 @@ function collectionEditor() {
   if (state.collection === 'blogs') return blogCollectionEditor();
   if (state.collection === 'services') return servicesCollectionEditor();
   if (state.collection === 'courses') return coursesCollectionEditor();
+  if (RICH_CATALOGS[state.collection]) return richCatalogEditor(state.collection);
   const name = state.collection;
   const list = Array.isArray(state.draft?.items) ? state.draft.items : null;
   const title = VIEWS.find((item) => item[2] === `collection:${name}`)?.[1] || name;
@@ -818,10 +1087,43 @@ function banner() {
 }
 
 function imagesView() {
-  const tiles = state.media.map((file) => `<div class="card"><img src="${esc(file.url)}" alt="" style="width:100%;height:120px;object-fit:contain;background:#f7f9fc"><div class="muted">${esc(file.url)}</div><button class="btn ghost small" data-action="copy" data-url="${esc(file.url)}">Copy address</button></div>`).join('');
-  return `${toolbar('Images', 'Upload a logo, portrait, or section image, then paste the address into any image field.')}
-    <label class="card">Upload image<input type="file" accept="image/*" data-upload-library></label>
-    <div class="pages">${tiles || '<p class="note">No uploads yet. The website still uses logo.png and mukhlasur-rahaman.jpg from the public site.</p>'}</div>`;
+  const tiles = (state.media || []).map((file) => {
+    const thumb = mediaThumbUrl(file.url);
+    const isLink = file.kind === 'link' || isVideoLink(file.url);
+    return `<div class="card media-library-card">
+      ${thumb ? `<img src="${esc(thumb)}" alt="">` : '<div class="media-video-chip" style="margin-bottom:8px">Video link</div>'}
+      <div class="row" style="justify-content:space-between;gap:8px;margin-bottom:6px">
+        <strong style="font-size:12px">${esc(file.title || file.name || 'Media')}</strong>
+        <span class="media-tile-badge">${isLink ? 'Video / link' : 'Image'}</span>
+      </div>
+      <div class="muted" style="word-break:break-all;margin-bottom:8px">${esc(file.url)}</div>
+      <div class="row">
+        <button class="btn ghost small" data-action="copy" data-url="${esc(file.url)}">Copy address</button>
+        ${file.kind === 'link' && file.id
+          ? `<button class="btn danger small" data-action="remove-media-link" data-id="${esc(file.id)}" data-confirm-message="Remove this video/link from the library?" data-confirm-label="Remove">Remove</button>`
+          : `<button class="btn danger small" data-action="remove-media-file" data-name="${esc(file.name || '')}" data-confirm-message="Remove this image from the library? Fields still using it will keep the old address until you change them." data-confirm-label="Remove">Remove</button>`}
+      </div>
+    </div>`;
+  }).join('');
+  return `${toolbar('Images & videos', 'Upload images, or save YouTube / video links here. Then use Choose media on any field across the CMS.')}
+    <div class="grid-2" style="margin-bottom:12px">
+      <label class="card">Upload image
+        <span class="muted">PNG, JPG, WEBP, GIF, SVG</span>
+        <input type="file" accept="image/*" data-upload-library style="margin-top:8px">
+      </label>
+      <form class="card stack" id="media-link-form">
+        <strong>Add YouTube / video link</strong>
+        <span class="muted">Saved into this library for reuse with Choose media</span>
+        <label>Title
+          <input class="field" name="title" placeholder="e.g. Agile methodology talk">
+        </label>
+        <label>Video or media URL *
+          <input class="field" name="url" required placeholder="https://www.youtube.com/watch?v=...">
+        </label>
+        <button class="btn accent" type="submit">Save link to library</button>
+      </form>
+    </div>
+    <div class="pages">${tiles || '<p class="note">No media yet. Upload an image or save a YouTube link above.</p>'}</div>`;
 }
 
 function inboxView() {
@@ -957,6 +1259,31 @@ document.addEventListener('submit', async (event) => {
       afterRender();
     }
   }
+  if (form.id === 'media-link-form') {
+    event.preventDefault();
+    state.busy = true;
+    state.error = '';
+    state.notice = '';
+    try {
+      const data = new FormData(form);
+      const result = await api('/api/cms/media-links', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: data.get('title') || '',
+          url: data.get('url') || ''
+        })
+      });
+      state.media = result.items || await api('/api/cms/media');
+      state.notice = 'Video / media link saved to the library.';
+      form.reset();
+    } catch (error) {
+      state.error = error.message;
+    } finally {
+      state.busy = false;
+      render();
+      afterRender();
+    }
+  }
   if (form.id === 'create-page-form') {
     event.preventDefault();
     const data = new FormData(form);
@@ -1006,12 +1333,12 @@ document.addEventListener('input', (event) => {
 });
 
 document.addEventListener('click', async (event) => {
-  if (document.getElementById('cms-confirm')) return;
+  if (document.getElementById('cms-confirm') || document.getElementById('cms-media-picker')) return;
   const node = event.target.closest('[data-action]');
   if (!node || !state.bundle) return;
   if (node.tagName === 'FORM') return;
   const action = node.dataset.action;
-  if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down', 'extract-youtube-thumb', 'add-course-category', 'remove-course-category'].includes(action)) {
+  if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down', 'extract-youtube-thumb', 'add-course-category', 'remove-course-category', 'open-media-picker', 'clear-media', 'remove-media-link', 'remove-media-file'].includes(action)) {
     readInputs(document);
     if (state.collection === 'courses') readCourseCategories(document);
   }
@@ -1192,10 +1519,11 @@ document.addEventListener('click', async (event) => {
           showYoutube: false,
           youtubeThumbnail: '',
           useYoutubeThumbnail: false,
+          engagementType: 'Coaching',
           published: true,
           views: 0
         });
-        state.notice = 'Service added at the bottom. Upload images or add a YouTube link, then click Save.';
+        state.notice = 'Service added at the bottom. Set Engagement type, upload images or add a YouTube link, then click Save.';
       } else if (state.collection === 'courses') {
         list.push({
           id: `course-${Date.now()}`,
@@ -1226,6 +1554,19 @@ document.addEventListener('click', async (event) => {
           views: 0
         });
         state.notice = 'Course added at the bottom. Set pricing and media, then click Save.';
+      } else if (RICH_CATALOGS[state.collection]) {
+        const sample = list[0] ? clone(list[0]) : { id: `item-${Date.now()}`, title: 'New record' };
+        if (sample.id) sample.id = `item-${Date.now()}`;
+        if (sample.title) sample.title = 'New record';
+        if (sample.question) sample.question = 'New question';
+        sample.youtubeUrl = '';
+        sample.showYoutube = false;
+        sample.youtubeThumbnail = '';
+        sample.useYoutubeThumbnail = false;
+        sample.published = true;
+        sample.views = 0;
+        list.push(sample);
+        state.notice = 'Record added at the bottom. Edit it, then click Save.';
       } else {
         const sample = list[0] ? clone(list[0]) : { id: `item-${Date.now()}`, title: 'New record' };
         sample.id = `item-${Date.now()}`;
@@ -1265,11 +1606,62 @@ document.addEventListener('click', async (event) => {
       await navigator.clipboard.writeText(node.dataset.url);
       state.notice = 'Image address copied.';
     }
+    if (action === 'open-media-picker') {
+      const path = node.dataset.path;
+      if (!path || !state.draft) {
+        state.error = 'Could not open the media selector for that field.';
+      } else {
+        const selected = await openMediaPicker(path);
+        if (selected) {
+          setPath(state.draft, path, selected);
+          state.notice = 'Media selected. Click Save to publish it on the website.';
+          state.error = '';
+        }
+      }
+    }
+    if (action === 'clear-media') {
+      const path = node.dataset.path;
+      if (path && state.draft) {
+        setPath(state.draft, path, '');
+        state.notice = 'Media cleared. Click Save to publish the change.';
+        state.error = '';
+      }
+    }
+    if (action === 'remove-media-link') {
+      const id = node.dataset.id;
+      const message = node.dataset.confirmMessage || 'Remove this video/link from the library?';
+      const label = node.dataset.confirmLabel || 'Remove';
+      const ok = await confirmRemove(message, label);
+      if (!ok) return;
+      const result = await api(`/api/cms/media-links/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      state.media = result.items || await api('/api/cms/media');
+      state.notice = 'Video / media link removed from the library.';
+      state.error = '';
+    }
+    if (action === 'remove-media-file') {
+      const name = node.dataset.name;
+      const message = node.dataset.confirmMessage || 'Remove this image from the library?';
+      const label = node.dataset.confirmLabel || 'Remove';
+      const ok = await confirmRemove(message, label);
+      if (!ok) return;
+      if (!name) {
+        state.error = 'Could not find that image.';
+      } else {
+        const result = await api(`/api/cms/media-files/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        state.media = result.items || await api('/api/cms/media');
+        state.notice = 'Image removed from the library.';
+        state.error = '';
+      }
+    }
     if (action === 'extract-youtube-thumb') {
       const index = Number(node.dataset.index);
       const item = state.draft?.items?.[index];
-      const openKey = state.collection === 'courses' ? `course-${index}` : `service-${index}`;
-      const saveLabel = state.collection === 'courses' ? 'Save Courses' : 'Save Services';
+      const openKey = state.collection === 'courses'
+        ? `course-${index}`
+        : state.collection === 'services'
+          ? `service-${index}`
+          : `${state.collection}-${index}`;
+      const saveLabel = VIEWS.find((item) => item[2] === `collection:${state.collection}`)?.[1] || state.collection;
       if (!item) {
         state.error = 'Could not find that record.';
       } else {
@@ -1284,7 +1676,7 @@ document.addEventListener('click', async (event) => {
           });
           item.youtubeThumbnail = result.url;
           state.openEditors.add(openKey);
-          state.notice = `YouTube thumbnail extracted and stored. Turn on “Show thumbnail on card” if you want it on cards, then ${saveLabel}.`;
+          state.notice = `YouTube thumbnail extracted and stored. Turn on “Show thumbnail on card” if you want it on cards, then Save ${saveLabel}.`;
           state.error = '';
           state.media = await api('/api/cms/media').catch(() => state.media);
         }
@@ -1346,37 +1738,68 @@ document.addEventListener('change', async (event) => {
     }
     return;
   }
-  if (input.dataset.serviceShowYoutube != null && state.draft) {
+  if (input.dataset.catalogPublished != null && state.draft) {
     readInputs(document);
-    const index = Number(input.dataset.serviceShowYoutube);
+    const index = Number(input.dataset.catalogPublished);
     const item = state.draft.items?.[index];
+    const label = VIEWS.find((entry) => entry[2] === `collection:${state.collection}`)?.[1] || 'Catalog';
     if (item) {
-      item.showYoutube = input.checked;
-      document.querySelectorAll(`[data-service-show-youtube="${index}"]`).forEach((el) => {
+      item.published = input.checked;
+      document.querySelectorAll(`[data-catalog-published="${index}"]`).forEach((el) => {
         el.checked = input.checked;
         const span = el.closest('label')?.querySelector('span');
-        if (span) span.textContent = input.checked ? 'Show YouTube on hero' : 'Hide YouTube on hero';
+        if (!span) return;
+        span.textContent = el.closest('.blog-form-meta')
+          ? 'Published on website'
+          : (input.checked ? 'Published' : 'Unpublished');
       });
       showNotice(input.checked
-        ? 'YouTube set to Show on hero. Click Save Services to update the website.'
-        : 'YouTube set to Hide on hero. Click Save Services to update the website.');
+        ? `Record marked Published. Click Save ${label} to update the website.`
+        : `Record marked Unpublished. Click Save ${label} to hide it on the website.`);
     }
     return;
   }
-  if (input.dataset.serviceUseYoutubeThumb != null && state.draft) {
+  if (input.dataset.catalogShowYoutube != null && state.draft) {
     readInputs(document);
-    const index = Number(input.dataset.serviceUseYoutubeThumb);
+    const index = Number(input.dataset.catalogShowYoutube);
     const item = state.draft.items?.[index];
+    const label = VIEWS.find((entry) => entry[2] === `collection:${state.collection}`)?.[1] || 'Catalog';
     if (item) {
-      item.useYoutubeThumbnail = input.checked;
-      document.querySelectorAll(`[data-service-use-youtube-thumb="${index}"]`).forEach((el) => {
+      item.showYoutube = input.checked;
+      document.querySelectorAll(`[data-catalog-show-youtube="${index}"]`).forEach((el) => {
         el.checked = input.checked;
         const span = el.closest('label')?.querySelector('span');
-        if (span) span.textContent = input.checked ? 'Show thumbnail on card' : 'Hide thumbnail on card';
+        if (span) {
+          const text = span.textContent || '';
+          const target = text.replace(/^Show |^Hide /, '') || 'website';
+          span.textContent = `${input.checked ? 'Show' : 'Hide'} ${target}`;
+        }
       });
       showNotice(input.checked
-        ? 'YouTube thumbnail will show on the homepage card. Extract it first if needed, then Save Services.'
-        : 'YouTube thumbnail hidden on the homepage card. Card image will be used instead. Click Save Services.');
+        ? `YouTube set to Show. Click Save ${label} to update the website.`
+        : `YouTube set to Hide. Click Save ${label} to update the website.`);
+    }
+    return;
+  }
+  if (input.dataset.catalogUseYoutubeThumb != null && state.draft) {
+    readInputs(document);
+    const index = Number(input.dataset.catalogUseYoutubeThumb);
+    const item = state.draft.items?.[index];
+    const label = VIEWS.find((entry) => entry[2] === `collection:${state.collection}`)?.[1] || 'Catalog';
+    if (item) {
+      item.useYoutubeThumbnail = input.checked;
+      document.querySelectorAll(`[data-catalog-use-youtube-thumb="${index}"]`).forEach((el) => {
+        el.checked = input.checked;
+        const span = el.closest('label')?.querySelector('span');
+        if (span) {
+          const text = span.textContent || '';
+          const target = text.replace(/^Show thumbnail on |^Hide thumbnail on /, '') || 'cards';
+          span.textContent = `${input.checked ? 'Show' : 'Hide'} thumbnail on ${target}`;
+        }
+      });
+      showNotice(input.checked
+        ? `YouTube thumbnail will show on cards. Extract it first if needed, then Save ${label}.`
+        : `YouTube thumbnail hidden on cards. Click Save ${label}.`);
     }
     return;
   }

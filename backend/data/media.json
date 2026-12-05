@@ -7,7 +7,13 @@
     "duration": "18 mins",
     "tag": "Keynote Speech",
     "date": "October 2026",
-    "description": "Watch Mukhlesur Rahman address 500+ corporate leaders on executive poise and navigating high-stakes business choices."
+    "description": "Watch Mukhlesur Rahman address 500+ corporate leaders on executive poise and navigating high-stakes business choices.",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "id": "media-2",
@@ -17,7 +23,13 @@
     "duration": "42 mins",
     "tag": "Podcast Feature",
     "date": "September 2026",
-    "description": "A deep dive conversation exploring organizational psychology, change resistance, and execution velocity."
+    "description": "A deep dive conversation exploring organizational psychology, change resistance, and execution velocity.",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "id": "media-3",
@@ -27,7 +39,13 @@
     "duration": "6 min read",
     "tag": "Thought Leadership",
     "date": "August 2026",
-    "description": "Featured opinion editorial on how agile leadership frameworks are reshaping corporate governance in South Asia."
+    "description": "Featured opinion editorial on how agile leadership frameworks are reshaping corporate governance in South Asia.",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "id": "media-4",
@@ -37,7 +55,12 @@
     "duration": "Photo Series",
     "tag": "Workshop Gallery",
     "date": "July 2026",
-    "description": "Highlights from the intensive 3-day corporate leadership retreat attended by 30+ Managing Directors and C-Suite executives."
+    "description": "Highlights from the intensive 3-day corporate leadership retreat attended by 30+ Managing Directors and C-Suite executives.",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   }
 ]
-

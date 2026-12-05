@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, VirtualProduct } from '../../services/api.service';
 import { CartService } from '../../services/cart.service';
@@ -58,8 +59,16 @@ import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
         </div>
 
         <div class="grid grid-cols-1 gap-10">
-          <div *ngFor="let product of products"
+          <div *ngFor="let product of products" #productBlock [attr.data-product-id]="product.id"
                class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-executive overflow-hidden">
+            <div *ngIf="youtubeEmbed(product) as embed" class="relative w-full aspect-video bg-slate-900">
+              <iframe [src]="embed" [title]="product.title + ' video'"
+                class="absolute inset-0 w-full h-full border-0"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen></iframe>
+            </div>
             <div class="grid grid-cols-1 lg:grid-cols-12">
               <!-- Left Column: Product Details -->
               <div class="lg:col-span-8 p-8 sm:p-10 space-y-6">
@@ -160,19 +169,57 @@ import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
     </section>
   `
 })
-export class StoreComponent implements OnInit {
+export class StoreComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChildren('productBlock') productBlocks?: QueryList<ElementRef<HTMLElement>>;
   products: VirtualProduct[] = [];
   c: any = {};
   quantities: Record<string, number> = {};
   addedToast = '';
+  private viewedIds = new Set<string>();
+  private observer?: IntersectionObserver;
+  private blocksSub?: { unsubscribe: () => void };
+  private youtubeCache = new Map<string, SafeResourceUrl | null>();
 
   constructor(
     private apiService: ApiService,
     public cartService: CartService,
     private router: Router,
     private seo: SeoService,
-    private site: SiteContentService
+    private site: SiteContentService,
+    private sanitizer: DomSanitizer
   ) {}
+
+  youtubeEmbed(product: VirtualProduct): SafeResourceUrl | null {
+    if (!product?.showYoutube || !product.youtubeUrl) return null;
+    const key = String(product.youtubeUrl).trim();
+    if (this.youtubeCache.has(key)) return this.youtubeCache.get(key) || null;
+    const id = this.extractYoutubeId(key);
+    const safe = id
+      ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${id}`)
+      : null;
+    this.youtubeCache.set(key, safe);
+    return safe;
+  }
+
+  private extractYoutubeId(url: string): string | null {
+    try {
+      const parsed = new URL(url);
+      const host = parsed.hostname.replace(/^www\./, '');
+      if (host === 'youtu.be') {
+        const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+        return /^[\w-]{11}$/.test(id) ? id : null;
+      }
+      if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+        const fromQuery = parsed.searchParams.get('v');
+        if (fromQuery && /^[\w-]{11}$/.test(fromQuery)) return fromQuery;
+        const pathMatch = parsed.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{11})/);
+        if (pathMatch) return pathMatch[1];
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
 
   ngOnInit(): void {
     this.site.page('coaching-sessions').subscribe((page) => {
@@ -185,6 +232,7 @@ export class StoreComponent implements OnInit {
           this.quantities[item.id] = 1;
         }
       }
+      setTimeout(() => this.bindProductViews(), 0);
       if (items.length > 0) {
         const p = items[0];
         this.seo.updateMeta({
@@ -209,6 +257,32 @@ export class StoreComponent implements OnInit {
         });
       }
     });
+  }
+
+  ngAfterViewInit(): void {
+    this.blocksSub = this.productBlocks?.changes.subscribe(() => this.bindProductViews());
+    this.bindProductViews();
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
+    this.blocksSub?.unsubscribe();
+  }
+
+  private bindProductViews(): void {
+    if (typeof IntersectionObserver === 'undefined') return;
+    this.observer?.disconnect();
+    this.observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.getAttribute('data-product-id');
+        if (!id || this.viewedIds.has(id)) return;
+        this.viewedIds.add(id);
+        this.apiService.trackProductView(id).subscribe();
+        this.observer?.unobserve(entry.target);
+      });
+    }, { threshold: 0.35 });
+    this.productBlocks?.forEach((block) => this.observer?.observe(block.nativeElement));
   }
 
   getQty(id: string): number {

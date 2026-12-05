@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiService, SpeakingTopic } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
 
@@ -39,28 +40,40 @@ import { SiteContentService } from '../../services/site-content.service';
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
-          <div *ngFor="let topic of topics" class="bg-white dark:bg-slate-900/90 rounded-3xl p-8 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-executive flex flex-col justify-between hover:border-brand-accent transition">
-            <div class="space-y-4">
-              <span class="text-xs font-semibold px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-                {{ topic.theme }}
-              </span>
-              <h3 class="text-xl font-bold text-slate-900 dark:text-white font-cinzel leading-snug">
-                {{ topic.title }}
-              </h3>
-              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                {{ topic.description }}
-              </p>
-              
-              <div class="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs space-y-1.5">
-                <div class="text-slate-500 dark:text-slate-400">Ideal For: <strong class="text-slate-700 dark:text-slate-200">{{ topic.audience }}</strong></div>
-                <div class="text-slate-500 dark:text-slate-400">Format: <strong class="text-brand-blue dark:text-sky-400">{{ topic.duration }}</strong></div>
-              </div>
+          <div *ngFor="let topic of topics" #topicBlock [attr.data-topic-id]="topic.id"
+               class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-executive flex flex-col justify-between hover:border-brand-accent transition overflow-hidden">
+            <div *ngIf="youtubeEmbed(topic) as embed" class="relative w-full aspect-video bg-slate-900">
+              <iframe [src]="embed" [title]="topic.title + ' video'"
+                class="absolute inset-0 w-full h-full border-0"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen></iframe>
             </div>
+            <img *ngIf="!youtubeEmbed(topic) && cardImage(topic)" [src]="cardImage(topic)" [alt]="topic.title" class="w-full h-40 object-cover">
+            <div class="p-8 space-y-4 flex flex-col flex-1 justify-between">
+              <div class="space-y-4">
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                  {{ topic.theme }}
+                </span>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white font-cinzel leading-snug">
+                  {{ topic.title }}
+                </h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {{ topic.description }}
+                </p>
+                
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs space-y-1.5">
+                  <div class="text-slate-500 dark:text-slate-400">Ideal For: <strong class="text-slate-700 dark:text-slate-200">{{ topic.audience }}</strong></div>
+                  <div class="text-slate-500 dark:text-slate-400">Format: <strong class="text-brand-blue dark:text-sky-400">{{ topic.duration }}</strong></div>
+                </div>
+              </div>
 
-            <div class="pt-6 border-t border-slate-100 dark:border-slate-800 mt-6">
-              <a href="#speaker-form" (click)="prefillTopic(topic.title)" class="text-xs font-bold text-brand-blue dark:text-brand-accent hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
-                Request This Keynote &rarr;
-              </a>
+              <div class="pt-6 border-t border-slate-100 dark:border-slate-800 mt-6">
+                <a href="#speaker-form" (click)="prefillTopic(topic.title)" class="text-xs font-bold text-brand-blue dark:text-brand-accent hover:text-slate-900 dark:hover:text-white flex items-center gap-1">
+                  Request This Keynote &rarr;
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -156,11 +169,16 @@ import { SiteContentService } from '../../services/site-content.service';
     </section>
   `
 })
-export class SpeakingComponent implements OnInit {
+export class SpeakingComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChildren('topicBlock') topicBlocks?: QueryList<ElementRef<HTMLElement>>;
   topics: SpeakingTopic[] = [];
   c: any = {};
   loading = false;
   submitted = false;
+  private viewedIds = new Set<string>();
+  private observer?: IntersectionObserver;
+  private blocksSub?: { unsubscribe: () => void };
+  private youtubeCache = new Map<string, SafeResourceUrl | null>();
 
   form = {
     organizerName: '',
@@ -174,16 +192,86 @@ export class SpeakingComponent implements OnInit {
     notes: ''
   };
 
-  constructor(private api: ApiService, private site: SiteContentService) {}
+  constructor(
+    private api: ApiService,
+    private site: SiteContentService,
+    private sanitizer: DomSanitizer
+  ) {}
+
+  cardImage(topic: SpeakingTopic): string {
+    if (topic.useYoutubeThumbnail && topic.youtubeThumbnail) return topic.youtubeThumbnail;
+    return '';
+  }
+
+  youtubeEmbed(topic: SpeakingTopic): SafeResourceUrl | null {
+    if (!topic?.showYoutube || !topic.youtubeUrl) return null;
+    const key = String(topic.youtubeUrl).trim();
+    if (this.youtubeCache.has(key)) return this.youtubeCache.get(key) || null;
+    const id = this.extractYoutubeId(key);
+    const safe = id
+      ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${id}`)
+      : null;
+    this.youtubeCache.set(key, safe);
+    return safe;
+  }
+
+  private extractYoutubeId(url: string): string | null {
+    try {
+      const parsed = new URL(url);
+      const host = parsed.hostname.replace(/^www\./, '');
+      if (host === 'youtu.be') {
+        const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+        return /^[\w-]{11}$/.test(id) ? id : null;
+      }
+      if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+        const fromQuery = parsed.searchParams.get('v');
+        if (fromQuery && /^[\w-]{11}$/.test(fromQuery)) return fromQuery;
+        const pathMatch = parsed.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{11})/);
+        if (pathMatch) return pathMatch[1];
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
 
   ngOnInit(): void {
     this.site.page('speaking').subscribe((page) => {
       if (page) this.c = page;
     });
     this.api.getSpeakingTopics().subscribe({
-      next: (data) => this.topics = data,
+      next: (data) => {
+        this.topics = data;
+        setTimeout(() => this.bindTopicViews(), 0);
+      },
       error: (err) => console.error(err)
     });
+  }
+
+  ngAfterViewInit(): void {
+    this.blocksSub = this.topicBlocks?.changes.subscribe(() => this.bindTopicViews());
+    this.bindTopicViews();
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
+    this.blocksSub?.unsubscribe();
+  }
+
+  private bindTopicViews(): void {
+    if (typeof IntersectionObserver === 'undefined') return;
+    this.observer?.disconnect();
+    this.observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.getAttribute('data-topic-id');
+        if (!id || this.viewedIds.has(id)) return;
+        this.viewedIds.add(id);
+        this.api.trackSpeakingView(id).subscribe();
+        this.observer?.unobserve(entry.target);
+      });
+    }, { threshold: 0.35 });
+    this.topicBlocks?.forEach((block) => this.observer?.observe(block.nativeElement));
   }
 
   prefillTopic(title: string): void {
@@ -209,4 +297,3 @@ export class SpeakingComponent implements OnInit {
     });
   }
 }
-

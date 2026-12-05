@@ -97,6 +97,10 @@ interface DayOption {
               <span class="font-medium text-slate-700 dark:text-slate-300">{{ confirmedBooking.clientEmail }}</span>
             </div>
             <div class="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700">
+              <span class="text-slate-500 dark:text-slate-400">Engagement Type:</span>
+              <span class="font-semibold text-slate-800 dark:text-slate-200">{{ confirmedBooking.engagementType }}</span>
+            </div>
+            <div class="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700">
               <span class="text-slate-500 dark:text-slate-400">Delivery Mode:</span>
               <span class="font-semibold text-slate-800 dark:text-slate-200">{{ confirmedBooking.mode }}</span>
             </div>
@@ -365,6 +369,16 @@ interface DayOption {
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
+                  <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">{{ c.engagementTypeLabel || 'Engagement Type' }} *</label>
+                  <select
+                    [(ngModel)]="bookingForm.engagementType"
+                    name="engagementType"
+                    required
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-brand-accent focus:outline-none">
+                    <option *ngFor="let option of engagementTypeOptions" [value]="option">{{ option }}</option>
+                  </select>
+                </div>
+                <div>
                   <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Consultation Delivery Mode *</label>
                   <select
                     [(ngModel)]="bookingForm.mode"
@@ -374,15 +388,16 @@ interface DayOption {
                     <option value="In-Person (Executive Suite, Gulshan-2, Dhaka)">In-Person (Executive Suite, Gulshan-2, Dhaka)</option>
                   </select>
                 </div>
-                <div>
-                  <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Session Duration</label>
-                  <input
-                    type="text"
-                    disabled
-                    value="20 Minutes (Standard Executive Advisory)"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 text-sm font-semibold cursor-not-allowed"
-                  />
-                </div>
+              </div>
+
+              <div>
+                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Session Duration</label>
+                <input
+                  type="text"
+                  disabled
+                  value="20 Minutes (Standard Executive Advisory)"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 text-sm font-semibold cursor-not-allowed"
+                />
               </div>
 
               <div>
@@ -449,6 +464,7 @@ export class BookingComponent implements OnInit {
     organization: '',
     clientEmail: '',
     clientPhone: '',
+    engagementType: 'Coaching',
     mode: 'Virtual (Google Meet / Zoom HD)',
     notes: ''
   };
@@ -457,9 +473,29 @@ export class BookingComponent implements OnInit {
 
   constructor(private api: ApiService, private route: ActivatedRoute, private site: SiteContentService) {}
 
+  get engagementTypeOptions(): string[] {
+    const fromCms = Array.isArray(this.c?.engagementTypes)
+      ? this.c.engagementTypes.map((item: any) => String(item || '').trim()).filter(Boolean)
+      : [];
+    return fromCms.length ? fromCms : ['Training', 'Coaching'];
+  }
+
   ngOnInit(): void {
     this.site.page('booking').subscribe((page) => {
-      if (page) this.c = page;
+      if (page) {
+        this.c = page;
+        this.applyEngagementDefault();
+      }
+    });
+    this.route.queryParamMap.subscribe((params) => {
+      const fromService = String(params.get('engagementType') || '').trim();
+      if (fromService) {
+        this.bookingForm.engagementType = this.pickEngagementOption(fromService);
+        return;
+      }
+      const hint = `${params.get('service') || ''} ${params.get('title') || ''} ${params.get('interest') || ''}`.toLowerCase();
+      if (hint.includes('train')) this.bookingForm.engagementType = this.pickEngagementOption('Training');
+      else if (hint.includes('coach')) this.bookingForm.engagementType = this.pickEngagementOption('Coaching');
     });
     const today = new Date();
     this.minDateStr = this.formatDate(today);
@@ -474,6 +510,24 @@ export class BookingComponent implements OnInit {
     this.selectedDate = this.formatDate(initialDate);
 
     this.onDateChanged();
+  }
+
+  private applyEngagementDefault(): void {
+    const options = this.engagementTypeOptions;
+    const preferred = String(this.c?.defaultEngagementType || this.bookingForm.engagementType || '').trim();
+    if (preferred && options.includes(preferred)) {
+      this.bookingForm.engagementType = preferred;
+      return;
+    }
+    if (!options.includes(this.bookingForm.engagementType)) {
+      this.bookingForm.engagementType = options[0];
+    }
+  }
+
+  private pickEngagementOption(preferred: string): string {
+    const options = this.engagementTypeOptions;
+    const match = options.find((item) => item.toLowerCase() === preferred.toLowerCase());
+    return match || options[0] || preferred;
   }
 
   buildUpcomingDays(): void {
@@ -573,6 +627,10 @@ export class BookingComponent implements OnInit {
       alert('Please fill out all required fields: Name, Email, and Phone number.');
       return;
     }
+    if (!this.bookingForm.engagementType) {
+      alert('Please select Training or Coaching.');
+      return;
+    }
 
     this.submitting = true;
     const payload = {
@@ -584,6 +642,7 @@ export class BookingComponent implements OnInit {
       clientEmail: this.bookingForm.clientEmail,
       clientPhone: this.bookingForm.clientPhone,
       organization: this.bookingForm.organization,
+      engagementType: this.bookingForm.engagementType,
       mode: this.bookingForm.mode,
       notes: this.bookingForm.notes,
       fee: 5000
@@ -616,6 +675,7 @@ export class BookingComponent implements OnInit {
       organization: '',
       clientEmail: '',
       clientPhone: '',
+      engagementType: this.pickEngagementOption(String(this.c?.defaultEngagementType || 'Coaching')),
       mode: 'Virtual (Google Meet / Zoom HD)',
       notes: ''
     };

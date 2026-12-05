@@ -5,7 +5,13 @@
     "theme": "Leadership & Future of Work",
     "audience": "Corporate Leaders, CXOs, Industry Summits",
     "description": "How modern leaders can break rigid hierarchies, embrace rapid experimentation, and foster unwavering resilience amid economic headwinds.",
-    "duration": "45 - 60 Minutes + Q&A"
+    "duration": "45 - 60 Minutes + Q&A",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 1
   },
   {
     "id": "keynote-culture-transformation",
@@ -13,7 +19,13 @@
     "theme": "Organizational Culture",
     "audience": "All-Hands Conferences, Annual Corporate Offsites",
     "description": "Demystifying why transformation efforts fail and how authentic leadership transforms disengaged teams into accountable powerhouses.",
-    "duration": "60 Minutes Keynote"
+    "duration": "60 Minutes Keynote",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "id": "keynote-project-governance",
@@ -21,7 +33,12 @@
     "theme": "Project & Delivery Governance",
     "audience": "Project Managers, Tech Leads, Operations Leaders",
     "description": "Tactical lessons learned from managing multi-million-dollar transformations, managing stakeholder conflict, and guaranteeing project velocity.",
-    "duration": "45 Minutes Keynote / 90 Minutes Masterclass"
+    "duration": "45 Minutes Keynote / 90 Minutes Masterclass",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   }
 ]
-

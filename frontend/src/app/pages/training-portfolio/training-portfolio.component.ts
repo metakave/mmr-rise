@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiService } from '../../services/api.service';
 import { SeoService } from '../../services/seo.service';
 import { SiteContentService } from '../../services/site-content.service';
@@ -70,8 +71,18 @@ import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
 
         <!-- Program Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div *ngFor="let p of filteredPrograms"
-               class="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-sm hover:border-brand-accent/60 transition flex flex-col justify-between space-y-5">
+          <div *ngFor="let p of filteredPrograms" #programBlock [attr.data-program-id]="p.id"
+               class="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:border-brand-accent/60 transition flex flex-col justify-between overflow-hidden">
+            <div *ngIf="youtubeEmbed(p) as embed" class="relative w-full aspect-video bg-slate-900">
+              <iframe [src]="embed" [title]="p.title + ' video'"
+                class="absolute inset-0 w-full h-full border-0"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen></iframe>
+            </div>
+            <img *ngIf="!youtubeEmbed(p) && p.useYoutubeThumbnail && p.youtubeThumbnail" [src]="p.youtubeThumbnail" [alt]="p.title" class="w-full h-40 object-cover">
+            <div class="p-6 sm:p-7 space-y-5 flex flex-col flex-1 justify-between">
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-brand-blue border border-blue-200 dark:border-blue-800">
@@ -107,6 +118,7 @@ import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
               <app-cms-link [path]="c.proposalPath || '/contact?interest=Training'" [label]="c.proposalLabel || 'Request Proposal →'"
                  className="text-xs font-bold text-brand-accent hover:underline"></app-cms-link>
             </div>
+            </div>
           </div>
         </div>
 
@@ -114,12 +126,17 @@ import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
     </section>
   `
 })
-export class TrainingPortfolioComponent implements OnInit {
+export class TrainingPortfolioComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChildren('programBlock') programBlocks?: QueryList<ElementRef<HTMLElement>>;
   programs: any[] = [];
   c: any = {};
   selectedArea = 'All';
   searchQuery = '';
   expandedId: string | null = null;
+  private viewedIds = new Set<string>();
+  private observer?: IntersectionObserver;
+  private blocksSub?: { unsubscribe: () => void };
+  private youtubeCache = new Map<string, SafeResourceUrl | null>();
 
   areas = [
     'All',
@@ -138,7 +155,44 @@ export class TrainingPortfolioComponent implements OnInit {
     { title: '5. Measured Outcomes', desc: 'Pre- and post-session self-assessment, plus a follow-up check with the sponsor.' }
   ];
 
-  constructor(private api: ApiService, private seo: SeoService, private site: SiteContentService) {}
+  constructor(
+    private api: ApiService,
+    private seo: SeoService,
+    private site: SiteContentService,
+    private sanitizer: DomSanitizer
+  ) {}
+
+  youtubeEmbed(program: any): SafeResourceUrl | null {
+    if (!program?.showYoutube || !program.youtubeUrl) return null;
+    const key = String(program.youtubeUrl).trim();
+    if (this.youtubeCache.has(key)) return this.youtubeCache.get(key) || null;
+    const id = this.extractYoutubeId(key);
+    const safe = id
+      ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${id}`)
+      : null;
+    this.youtubeCache.set(key, safe);
+    return safe;
+  }
+
+  private extractYoutubeId(url: string): string | null {
+    try {
+      const parsed = new URL(url);
+      const host = parsed.hostname.replace(/^www\./, '');
+      if (host === 'youtu.be') {
+        const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+        return /^[\w-]{11}$/.test(id) ? id : null;
+      }
+      if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+        const fromQuery = parsed.searchParams.get('v');
+        if (fromQuery && /^[\w-]{11}$/.test(fromQuery)) return fromQuery;
+        const pathMatch = parsed.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{11})/);
+        if (pathMatch) return pathMatch[1];
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
 
   ngOnInit(): void {
     this.site.page('training-portfolio').subscribe((page) => {
@@ -148,6 +202,7 @@ export class TrainingPortfolioComponent implements OnInit {
     });
     this.api.getTrainingPortfolio().subscribe(data => {
       this.programs = data;
+      setTimeout(() => this.bindProgramViews(), 0);
       this.seo.updateMeta({
         title: 'Corporate Training Portfolio (24 Programs) | MMR Rise',
         description: 'Explore 24 practical corporate training programs by MMR Rise across Leadership, Execution, Thinking Skills, Business & Stakeholder Engagement, and Communication.',
@@ -174,6 +229,32 @@ export class TrainingPortfolioComponent implements OnInit {
         }
       });
     });
+  }
+
+  ngAfterViewInit(): void {
+    this.blocksSub = this.programBlocks?.changes.subscribe(() => this.bindProgramViews());
+    this.bindProgramViews();
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
+    this.blocksSub?.unsubscribe();
+  }
+
+  private bindProgramViews(): void {
+    if (typeof IntersectionObserver === 'undefined') return;
+    this.observer?.disconnect();
+    this.observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.getAttribute('data-program-id');
+        if (!id || this.viewedIds.has(id)) return;
+        this.viewedIds.add(id);
+        this.api.trackTrainingView(id).subscribe();
+        this.observer?.unobserve(entry.target);
+      });
+    }, { threshold: 0.35 });
+    this.programBlocks?.forEach((block) => this.observer?.observe(block.nativeElement));
   }
 
   countByArea(area: string): number {

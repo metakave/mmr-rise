@@ -2,6 +2,7 @@ import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, QueryList, Vie
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ApiService, CourseItem } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
 
@@ -103,9 +104,10 @@ import { SiteContentService } from '../../services/site-content.service';
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div *ngFor="let course of group.courses"
                    #courseBlock [attr.data-course-id]="course.id"
-                   class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-executive overflow-hidden flex flex-col justify-between hover:border-brand-accent/70 transition duration-300">
+                   (click)="openCourse(course.id)"
+                   class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-executive overflow-hidden flex flex-col justify-between hover:border-brand-accent/70 transition duration-300 cursor-pointer">
 
-                <div *ngIf="youtubeEmbed(course) as embed" class="relative w-full aspect-video bg-slate-900">
+                <div *ngIf="youtubeEmbed(course) as embed" class="relative w-full aspect-video bg-slate-900" (click)="$event.stopPropagation()">
                   <iframe [src]="embed" [title]="course.title + ' video'"
                     class="absolute inset-0 w-full h-full border-0"
                     loading="lazy"
@@ -166,7 +168,7 @@ import { SiteContentService } from '../../services/site-content.service';
                       </div>
                     </div>
                     <div *ngIf="!showCoursePrice(course)"></div>
-                    <button (click)="openEnrollModal(course)"
+                    <button type="button" (click)="openEnrollModal(course, $event)"
                             class="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-extrabold text-xs uppercase tracking-wider shadow-gold-glow hover:brightness-110 transition active:scale-95">
                       {{ c.enrollButton || 'Enroll / Reserve Seat' }}
                     </button>
@@ -179,9 +181,9 @@ import { SiteContentService } from '../../services/site-content.service';
       </div>
     </section>
 
-    <div *ngIf="selectedCourse" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
-      <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 relative text-slate-900 dark:text-white">
-        <button (click)="closeEnrollModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1">
+    <div *ngIf="selectedCourse" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" (click)="closeEnrollModal()">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 relative text-slate-900 dark:text-white" (click)="$event.stopPropagation()">
+        <button type="button" (click)="closeEnrollModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
 
@@ -206,14 +208,14 @@ import { SiteContentService } from '../../services/site-content.service';
 
             <div>
               <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Address *</label>
-              <input type="email" [(ngModel)]="enrollForm.studentEmail" name="studentEmail" required
+              <input type="email" [(ngModel)]="enrollForm.email" name="email" required
                      placeholder="nusrat@corporate.com"
                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm">
             </div>
 
             <div>
               <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Phone / WhatsApp Number *</label>
-              <input type="tel" [(ngModel)]="enrollForm.studentPhone" name="studentPhone" required
+              <input type="tel" [(ngModel)]="enrollForm.phone" name="phone" required
                      placeholder="+880 1819 000000"
                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm">
             </div>
@@ -241,7 +243,7 @@ import { SiteContentService } from '../../services/site-content.service';
           </div>
           <h4 class="text-xl font-bold font-cinzel text-slate-900 dark:text-white">Seat Reserved Successfully!</h4>
           <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
-            Thank you for enrolling in <strong>{{ selectedCourse.title }}</strong>. Our admissions team will email onboarding instructions to <strong>{{ enrollForm.studentEmail }}</strong>.
+            Thank you for enrolling in <strong>{{ selectedCourse.title }}</strong>. Our admissions team will email onboarding instructions to <strong>{{ enrollForm.email }}</strong>.
           </p>
           <button (click)="closeEnrollModal()" class="px-6 py-2.5 bg-brand-dark dark:bg-slate-800 text-white rounded-xl text-xs font-bold">
             Close Window
@@ -267,16 +269,21 @@ export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   enrollForm = {
     studentName: '',
-    studentEmail: '',
-    studentPhone: '',
+    email: '',
+    phone: '',
     notes: ''
   };
 
   constructor(
     private api: ApiService,
     private site: SiteContentService,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private router: Router
   ) {}
+
+  openCourse(id: string): void {
+    this.router.navigate(['/courses', id]);
+  }
 
   ngOnInit(): void {
     this.site.page('courses').subscribe((page) => {
@@ -370,24 +377,33 @@ export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
     return safe;
   }
 
-  openEnrollModal(course: CourseItem): void {
+  openEnrollModal(course: CourseItem, event?: Event): void {
+    event?.preventDefault();
+    event?.stopPropagation();
     this.selectedCourse = course;
     this.enrollmentSuccess = false;
   }
 
   closeEnrollModal(): void {
     this.selectedCourse = null;
-    this.enrollForm = { studentName: '', studentEmail: '', studentPhone: '', notes: '' };
+    this.enrollForm = { studentName: '', email: '', phone: '', notes: '' };
   }
 
   submitEnrollment(): void {
     if (!this.selectedCourse) return;
+    if (!this.enrollForm.studentName || !this.enrollForm.email || !this.enrollForm.phone) {
+      alert('Please fill out name, email, and phone.');
+      return;
+    }
     this.enrolling = true;
 
     const payload = {
       courseId: this.selectedCourse.id,
-      ...this.enrollForm,
-      deliveryFormat: this.selectedCourse.deliveryMode
+      studentName: this.enrollForm.studentName,
+      email: this.enrollForm.email,
+      phone: this.enrollForm.phone,
+      notes: this.enrollForm.notes,
+      preferredFormat: this.selectedCourse.deliveryMode
     };
 
     this.api.enrollCourse(payload).subscribe({

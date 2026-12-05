@@ -104,8 +104,18 @@ app.get('/api/courses', (req, res) => {
 
 // 4b. Corporate Training Portfolio (24 Programs)
 app.get('/api/training-portfolio', (req, res) => {
-  const programs = readJson('training-portfolio.json') || [];
+  const programs = (readJson('training-portfolio.json') || []).filter((item) => item && item.published !== false);
   res.json(programs);
+});
+
+app.post('/api/training-portfolio/:id/view', (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const programs = readJson('training-portfolio.json') || [];
+  const item = programs.find((entry) => entry && entry.id === id && entry.published !== false);
+  if (!item) return res.status(404).json({ error: 'Training program not found' });
+  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
+  writeJson('training-portfolio.json', programs);
+  res.json({ id: item.id, views: item.views });
 });
 
 app.get('/api/courses/:id', (req, res) => {
@@ -233,6 +243,7 @@ app.post('/api/bookings', async (req, res) => {
     organization,
     date,
     timeSlot,
+    engagementType,
     mode,
     paymentMethod,
     notes,
@@ -273,6 +284,7 @@ app.post('/api/bookings', async (req, res) => {
     weekday: getWeekdayName(date),
     timeSlot,
     duration: '20 Minutes',
+    engagementType: String(engagementType || 'Coaching').trim() || 'Coaching',
     mode: mode || 'Virtual (Google Meet / Zoom)',
     fee: fee || 5000,
     currency: 'BDT',
@@ -367,6 +379,7 @@ app.get('/api/bookings/confirm/:id', (req, res) => {
           <div>Date: <strong>${booking.date} (${booking.weekday || 'Sat-Thu'})</strong></div>
           <div>Time: <strong>${booking.timeSlot}</strong> (20 Minutes)</div>
           <div>Email: <strong>${booking.clientEmail}</strong> &bull; Phone: <strong>${booking.clientPhone}</strong></div>
+          <div>Engagement: <strong>${booking.engagementType || 'Coaching'}</strong></div>
           <div>Mode: <strong>${booking.mode}</strong></div>
           <div>Agenda: <em>${booking.notes || 'General Executive Advisory'}</em></div>
           <div>Booking ID: <code>${booking.id}</code></div>
@@ -399,8 +412,18 @@ app.get('/api/bookings', (req, res) => {
 
 // 6. Speaking Engagements
 app.get('/api/speaking', (req, res) => {
-  const speaking = readJson('speaking.json');
+  const speaking = (readJson('speaking.json') || []).filter((item) => item && item.published !== false);
   res.json(speaking);
+});
+
+app.post('/api/speaking/:id/view', (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const speaking = readJson('speaking.json') || [];
+  const item = speaking.find((entry) => entry && entry.id === id && entry.published !== false);
+  if (!item) return res.status(404).json({ error: 'Speaking topic not found' });
+  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
+  writeJson('speaking.json', speaking);
+  res.json({ id: item.id, views: item.views });
 });
 
 app.post('/api/speaking/request', (req, res) => {
@@ -438,14 +461,34 @@ app.post('/api/speaking/request', (req, res) => {
 
 // 7. Media & Press
 app.get('/api/media', (req, res) => {
-  const media = readJson('media.json');
+  const media = (readJson('media.json') || []).filter((item) => item && item.published !== false);
   res.json(media);
+});
+
+app.post('/api/media/:id/view', (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const media = readJson('media.json') || [];
+  const item = media.find((entry) => entry && entry.id === id && entry.published !== false);
+  if (!item) return res.status(404).json({ error: 'Media item not found' });
+  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
+  writeJson('media.json', media);
+  res.json({ id: item.id, views: item.views });
 });
 
 // 8. FAQs
 app.get('/api/faqs', (req, res) => {
-  const faqs = readJson('faqs.json');
+  const faqs = (readJson('faqs.json') || []).filter((item) => item && item.published !== false);
   res.json(faqs);
+});
+
+app.post('/api/faqs/:id/view', (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const faqs = readJson('faqs.json') || [];
+  const item = faqs.find((entry) => entry && entry.id === id && entry.published !== false);
+  if (!item) return res.status(404).json({ error: 'FAQ not found' });
+  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
+  writeJson('faqs.json', faqs);
+  res.json({ id: item.id, views: item.views });
 });
 
 // 9. Contact Inquiries
@@ -490,8 +533,18 @@ app.post('/api/contact', (req, res) => {
 // ==========================================
 // 7. Virtual Products & SSLCommerz Checkout
 // ==========================================
-app.get('/api/products', (req, res) => {
+app.post('/api/products/:id/view', (req, res) => {
+  const id = String(req.params.id || '').trim();
   const products = readJson('products.json') || [];
+  const item = products.find((entry) => entry && entry.id === id && entry.published !== false);
+  if (!item) return res.status(404).json({ error: 'Product not found' });
+  item.views = Math.max(0, Math.floor(Number(item.views) || 0)) + 1;
+  writeJson('products.json', products);
+  res.json({ id: item.id, views: item.views });
+});
+
+app.get('/api/products', (req, res) => {
+  const products = (readJson('products.json') || []).filter((item) => item && item.published !== false);
   res.json(products);
 });
 

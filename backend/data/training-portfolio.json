@@ -16,7 +16,13 @@
       "My personal leadership plan"
     ],
     "methodology": "Self-assessments, reflection exercises, peer coaching in pairs.",
-    "outcome": "A personal leadership plan for the next 90 days"
+    "outcome": "A personal leadership plan for the next 90 days",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 2,
@@ -36,7 +42,13 @@
       "My first-90-days management plan"
     ],
     "methodology": "Scenario practice, role-plays of first conversations, peer learning.",
-    "outcome": "A first-90-days management plan and conversation guides"
+    "outcome": "A first-90-days management plan and conversation guides",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 3,
@@ -55,7 +67,13 @@
       "My leadership practice plan: habits to build over the next 90 days"
     ],
     "methodology": "Self-assessment, case work from participants' own teams, role-plays, peer feedback.",
-    "outcome": "A personal leadership practice plan, with optional coaching follow-through"
+    "outcome": "A personal leadership practice plan, with optional coaching follow-through",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 4,
@@ -75,7 +93,13 @@
       "Coaching component: post-workshop 1:1 or small-group coaching on real improvement goals"
     ],
     "methodology": "Workshop practice, then ICF-standard coaching on real management challenges.",
-    "outcome": "A management improvement plan, worked through with a coach"
+    "outcome": "A management improvement plan, worked through with a coach",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 5,
@@ -94,7 +118,13 @@
       "Practice circles: live coaching rounds with observer feedback"
     ],
     "methodology": "Short input, then mostly paired and triad practice with real issues.",
-    "outcome": "A coaching conversation guide, a question bank and a feedback model"
+    "outcome": "A coaching conversation guide, a question bank and a feedback model",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 6,
@@ -113,7 +143,13 @@
       "Our team charter and working agreements"
     ],
     "methodology": "Team activities (indoor or outdoor), each followed by a debrief that links it to real work.",
-    "outcome": "A team charter and agreed working agreements"
+    "outcome": "A team charter and agreed working agreements",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 7,
@@ -131,7 +167,13 @@
       "Team accountability agreements"
     ],
     "methodology": "Team diagnostic, structured discussion, role-plays of accountability conversations.",
-    "outcome": "Written team accountability agreements and a follow-up rhythm"
+    "outcome": "Written team accountability agreements and a follow-up rhythm",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 8,
@@ -150,7 +192,13 @@
       "My plan for one real difficult relationship"
     ],
     "methodology": "Role-plays on participants' real situations, with feedback.",
-    "outcome": "Conversation tools and a plan for one real difficult relationship"
+    "outcome": "Conversation tools and a plan for one real difficult relationship",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 9,
@@ -169,7 +217,13 @@
       "My team change plan"
     ],
     "methodology": "Case studies, change-readiness check, planning on each participant's live change.",
-    "outcome": "A change plan for their own team, with optional group coaching follow-through"
+    "outcome": "A change plan for their own team, with optional group coaching follow-through",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 10,
@@ -187,7 +241,13 @@
       "Values-to-behavior commitments"
     ],
     "methodology": "Built on the client's own values statement; dilemma discussions and scenario work.",
-    "outcome": "Team and personal values-to-behavior commitments"
+    "outcome": "Team and personal values-to-behavior commitments",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 11,
@@ -207,7 +267,13 @@
       "Communicating and cascading the strategy, and setting a review rhythm"
     ],
     "methodology": "Short frameworks, then group work on the client's real situation and data; can run as a leadership retreat.",
-    "outcome": "A one-page strategy with objectives, KPIs and priority initiatives"
+    "outcome": "A one-page strategy with objectives, KPIs and priority initiatives",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 12,
@@ -225,7 +291,13 @@
       "Program & Portfolio Track: Governance rhythm — reviews, decisions, escalation & tracking benefits"
     ],
     "methodology": "Participants work on their own real projects and initiative lists throughout, using templates they keep.",
-    "outcome": "A project charter, schedule and risk log, or a prioritized initiative portfolio and governance rhythm"
+    "outcome": "A project charter, schedule and risk log, or a prioritized initiative portfolio and governance rhythm",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 13,
@@ -244,7 +316,13 @@
       "My weekly priority system"
     ],
     "methodology": "Time audit, planning exercises, peer accountability pairs.",
-    "outcome": "A weekly priority system and a personal commitment for the following weeks"
+    "outcome": "A weekly priority system and a personal commitment for the following weeks",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 14,
@@ -263,7 +341,13 @@
       "Follow-up that makes meetings count"
     ],
     "methodology": "Meeting simulations with observers, review of participants' real meeting patterns.",
-    "outcome": "A meeting template and agreed team meeting rules"
+    "outcome": "A meeting template and agreed team meeting rules",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 15,
@@ -282,7 +366,13 @@
       "Live problem clinic: teams work on a real problem"
     ],
     "methodology": "Short tool input, then team work on problems participants bring.",
-    "outcome": "A worked solution to a live problem and a problem-solving toolkit"
+    "outcome": "A worked solution to a live problem and a problem-solving toolkit",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 16,
@@ -301,7 +391,13 @@
       "Reviewing decisions to learn from them"
     ],
     "methodology": "Decision cases, group exercises, a review of participants' own past decisions.",
-    "outcome": "A decision checklist for important choices"
+    "outcome": "A decision checklist for important choices",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 17,
@@ -320,7 +416,13 @@
       "Idea challenge: teams develop and pitch ideas for a real challenge"
     ],
     "methodology": "Hands-on idea sessions, team challenge with pitches and feedback.",
-    "outcome": "Tested ideas for a real challenge and a set of creative-thinking techniques"
+    "outcome": "Tested ideas for a real challenge and a set of creative-thinking techniques",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 18,
@@ -339,7 +441,13 @@
       "Negotiation simulations with debrief"
     ],
     "methodology": "Short frameworks, then graded simulations drawn from commercial and partnership deals.",
-    "outcome": "A negotiation preparation template"
+    "outcome": "A negotiation preparation template",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 19,
@@ -358,7 +466,13 @@
       "My stakeholder engagement plan"
     ],
     "methodology": "Case studies, mapping exercises, rehearsal of regulator meetings.",
-    "outcome": "A stakeholder map and an engagement plan"
+    "outcome": "A stakeholder map and an engagement plan",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 20,
@@ -377,7 +491,13 @@
       "Service culture: keeping customers through every touchpoint"
     ],
     "methodology": "Role-plays of customer meetings, account planning on participants' real accounts.",
-    "outcome": "An account plan and a discovery question set"
+    "outcome": "An account plan and a discovery question set",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 21,
@@ -396,7 +516,13 @@
       "Our service standards"
     ],
     "methodology": "Role-plays of real customer situations, call and chat review, team agreement on standards.",
-    "outcome": "Agreed service standards and a complaint-handling guide"
+    "outcome": "Agreed service standards and a complaint-handling guide",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 22,
@@ -415,7 +541,13 @@
       "My sustainability initiative outline"
     ],
     "methodology": "Case studies, group design of an initiative for the client.",
-    "outcome": "A sustainability initiative outline with measures"
+    "outcome": "A sustainability initiative outline with measures",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 23,
@@ -434,7 +566,13 @@
       "My team communication plan"
     ],
     "methodology": "Practice briefings, email rewrites, feedback in small groups.",
-    "outcome": "A team communication plan"
+    "outcome": "A team communication plan",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   },
   {
     "number": 24,
@@ -453,6 +591,12 @@
       "Practice on participants' real situations"
     ],
     "methodology": "Self-assessment, short frameworks, repeated role-play practice.",
-    "outcome": "Assertive scripts for their own real situations"
+    "outcome": "Assertive scripts for their own real situations",
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   }
 ]

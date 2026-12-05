@@ -19,6 +19,12 @@
       "Actionable Post-Session Leadership Roadmap & Takeaways",
       "Priority Calendar Scheduling Link upon Checkout"
     ],
-    "inStock": true
+    "inStock": true,
+    "youtubeUrl": "",
+    "showYoutube": false,
+    "youtubeThumbnail": "",
+    "useYoutubeThumbnail": false,
+    "published": true,
+    "views": 0
   }
 ]

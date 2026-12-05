@@ -214,10 +214,11 @@ export class ServicesComponent implements OnInit, AfterViewInit, OnDestroy {
     private sanitizer: DomSanitizer
   ) {}
 
-  bookPath(service: { id: string; title: string }) {
+  bookPath(service: ServiceItem) {
     const base = this.c.bookButton?.path || '/booking';
     if (/^(https?:|mailto:|tel:)/i.test(base)) return base;
-    const extra = `service=${encodeURIComponent(service.id)}&title=${encodeURIComponent(service.title)}`;
+    const engagementType = encodeURIComponent(service.engagementType || 'Coaching');
+    const extra = `service=${encodeURIComponent(service.id)}&title=${encodeURIComponent(service.title)}&engagementType=${engagementType}`;
     return base.includes('?') ? `${base}&${extra}` : `${base}?${extra}`;
   }
 

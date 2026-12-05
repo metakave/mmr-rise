@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiService, ServiceItem, CourseItem, BlogPost } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
 import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
@@ -234,7 +234,8 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           <div *ngFor="let course of courses.slice(0, 3)"
-               class="bg-white dark:bg-gradient-to-b dark:from-slate-900 dark:to-brand-navy rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80 shadow-md dark:shadow-2xl flex flex-col justify-between">
+               (click)="openCourse(course.id)"
+               class="bg-white dark:bg-gradient-to-b dark:from-slate-900 dark:to-brand-navy rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80 shadow-md dark:shadow-2xl flex flex-col justify-between hover:border-brand-accent/70 transition cursor-pointer">
             <img *ngIf="courseCardImage(course)" [src]="courseCardImage(course)" [alt]="course.title" class="w-full h-40 object-cover">
             <div class="p-7 flex flex-col justify-between flex-1">
               <div>
@@ -272,8 +273,11 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
                   </ng-container>
                 </div>
                 <div *ngIf="!showCoursePrice(course)"></div>
-                <app-cms-link [path]="c.coursesSection?.enrollPath || '/courses'" [label]="c.coursesSection?.enrollLabel || 'Enroll Now'"
-                  className="px-4 py-2 rounded-lg bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider hover:brightness-110 transition"></app-cms-link>
+                <button type="button"
+                  (click)="openCourseEnroll(course.id, $event)"
+                  class="px-4 py-2 rounded-lg bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-bold text-xs uppercase tracking-wider hover:brightness-110 transition">
+                  {{ c.coursesSection?.enrollLabel || 'Enroll Now' }}
+                </button>
               </div>
             </div>
           </div>
@@ -379,7 +383,17 @@ export class HomeComponent implements OnInit, OnDestroy {
     { title: 'Confidential and measured.', text: 'Coaching follows the ICF Code of Ethics. Sponsors see progress, never session content.' }
   ];
 
-  constructor(private api: ApiService, private site: SiteContentService) {}
+  constructor(private api: ApiService, private site: SiteContentService, private router: Router) {}
+
+  openCourse(id: string): void {
+    this.router.navigate(['/courses', id]);
+  }
+
+  openCourseEnroll(id: string, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.router.navigate(['/courses', id], { queryParams: { enroll: '1' } });
+  }
 
   ngOnInit(): void {
     this.site.page('home').subscribe((page) => {

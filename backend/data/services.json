@@ -18,11 +18,12 @@
     "image": "/uploads/1796293719707-youtube-l_MjKbLdkpg.jpg",
     "heroImage": "/uploads/1796293719707-youtube-l_MjKbLdkpg.jpg",
     "published": true,
-    "views": 5,
+    "views": 9,
     "youtubeUrl": "https://www.youtube.com/watch?v=l_MjKbLdkpg",
     "showYoutube": true,
     "youtubeThumbnail": "/uploads/1796293719707-youtube-l_MjKbLdkpg.jpg",
-    "useYoutubeThumbnail": false
+    "useYoutubeThumbnail": false,
+    "engagementType": "Coaching"
   },
   {
     "id": "coaching-emerging-leaders",
@@ -43,11 +44,12 @@
     "image": "",
     "heroImage": "",
     "published": true,
-    "views": 5,
+    "views": 9,
     "youtubeUrl": "",
     "showYoutube": false,
     "youtubeThumbnail": "",
-    "useYoutubeThumbnail": false
+    "useYoutubeThumbnail": false,
+    "engagementType": "Coaching"
   },
   {
     "id": "coaching-hr-leaders",
@@ -68,11 +70,12 @@
     "image": "",
     "heroImage": "",
     "published": true,
-    "views": 4,
+    "views": 8,
     "youtubeUrl": "",
     "showYoutube": false,
     "youtubeThumbnail": "",
-    "useYoutubeThumbnail": false
+    "useYoutubeThumbnail": false,
+    "engagementType": "Coaching"
   },
   {
     "id": "corporate-training",
@@ -93,11 +96,12 @@
     "image": "",
     "heroImage": "",
     "published": true,
-    "views": 4,
+    "views": 8,
     "youtubeUrl": "",
     "showYoutube": false,
     "youtubeThumbnail": "",
-    "useYoutubeThumbnail": false
+    "useYoutubeThumbnail": false,
+    "engagementType": "Training"
   },
   {
     "id": "consulting-advisory",
@@ -123,7 +127,8 @@
     "youtubeUrl": "",
     "showYoutube": false,
     "youtubeThumbnail": "",
-    "useYoutubeThumbnail": false
+    "useYoutubeThumbnail": false,
+    "engagementType": "Coaching"
   },
   {
     "id": "working-with-boards",
@@ -148,7 +153,8 @@
     "youtubeUrl": "",
     "showYoutube": false,
     "youtubeThumbnail": "",
-    "useYoutubeThumbnail": false
+    "useYoutubeThumbnail": false,
+    "engagementType": "Coaching"
   },
   {
     "id": "techrise-market-access",
@@ -173,6 +179,7 @@
     "youtubeUrl": "",
     "showYoutube": false,
     "youtubeThumbnail": "",
-    "useYoutubeThumbnail": false
+    "useYoutubeThumbnail": false,
+    "engagementType": "Coaching"
   }
 ]

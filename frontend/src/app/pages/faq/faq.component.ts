@@ -1,15 +1,19 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
 import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
 
 export interface FAQEntry {
+  id?: string;
   category: string;
   question: string;
   answer: string[];
+  youtubeUrl?: string;
+  showYoutube?: boolean;
 }
 
 @Component({
@@ -121,6 +125,14 @@ export interface FAQEntry {
             <div
               *ngIf="isExpanded(idx)"
               class="px-6 pb-6 pt-1 text-sm text-slate-600 dark:text-slate-300 space-y-3 leading-relaxed border-t border-slate-100 dark:border-slate-800/60">
+              <div *ngIf="youtubeEmbed(item) as embed" class="relative w-full aspect-video bg-slate-900 rounded-xl overflow-hidden mb-2">
+                <iframe [src]="embed" [title]="item.question + ' video'"
+                  class="absolute inset-0 w-full h-full border-0"
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allowfullscreen></iframe>
+              </div>
               <p *ngFor="let p of item.answer" class="text-sm leading-relaxed" [ngClass]="{'pl-4 border-l-2 border-brand-accent/40 font-medium': p.startsWith('•')}">
                 {{ p }}
               </p>
@@ -386,8 +398,46 @@ export class FaqComponent implements OnInit {
 
   filteredFaqs: FAQEntry[] = [];
   c: any = {};
+  private viewedIds = new Set<string>();
+  private youtubeCache = new Map<string, SafeResourceUrl | null>();
 
-  constructor(private api: ApiService, private site: SiteContentService) {}
+  constructor(
+    private api: ApiService,
+    private site: SiteContentService,
+    private sanitizer: DomSanitizer
+  ) {}
+
+  youtubeEmbed(item: FAQEntry): SafeResourceUrl | null {
+    if (!item?.showYoutube || !item.youtubeUrl) return null;
+    const key = String(item.youtubeUrl).trim();
+    if (this.youtubeCache.has(key)) return this.youtubeCache.get(key) || null;
+    const id = this.extractYoutubeId(key);
+    const safe = id
+      ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${id}`)
+      : null;
+    this.youtubeCache.set(key, safe);
+    return safe;
+  }
+
+  private extractYoutubeId(url: string): string | null {
+    try {
+      const parsed = new URL(url);
+      const host = parsed.hostname.replace(/^www\./, '');
+      if (host === 'youtu.be') {
+        const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
+        return /^[\w-]{11}$/.test(id) ? id : null;
+      }
+      if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+        const fromQuery = parsed.searchParams.get('v');
+        if (fromQuery && /^[\w-]{11}$/.test(fromQuery)) return fromQuery;
+        const pathMatch = parsed.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{11})/);
+        if (pathMatch) return pathMatch[1];
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
 
   ngOnInit(): void {
     this.filterFaqs();
@@ -397,9 +447,12 @@ export class FaqComponent implements OnInit {
     this.api.getFaqs().subscribe((data) => {
       if (!Array.isArray(data) || !data.length) return;
       this.faqs = data.map((item) => ({
+        id: item.id,
         category: item.category,
         question: item.question,
-        answer: Array.isArray(item.answer) ? item.answer : String(item.answer || '').split(/\n+/).filter(Boolean)
+        answer: Array.isArray(item.answer) ? item.answer : String(item.answer || '').split(/\n+/).filter(Boolean),
+        youtubeUrl: item.youtubeUrl,
+        showYoutube: item.showYoutube === true
       }));
       this.categories = ['All', ...Array.from(new Set(this.faqs.map((item) => item.category)))];
       this.filterFaqs();
@@ -433,6 +486,11 @@ export class FaqComponent implements OnInit {
       this.expandedIndices.delete(index);
     } else {
       this.expandedIndices.add(index);
+      const item = this.filteredFaqs[index];
+      if (item?.id && !this.viewedIds.has(item.id)) {
+        this.viewedIds.add(item.id);
+        this.api.trackFaqView(item.id).subscribe();
+      }
     }
   }
 

@@ -130,6 +130,10 @@ export async function sendBookingEmails(booking, baseUrl = 'http://localhost:300
               <td class="val">${booking.organization || 'Individual'}</td>
             </tr>
             <tr>
+              <td class="label">Engagement Type:</td>
+              <td class="val">${booking.engagementType || 'Coaching'}</td>
+            </tr>
+            <tr>
               <td class="label">Delivery Modality:</td>
               <td class="val">${booking.mode}</td>
             </tr>
@@ -212,6 +216,10 @@ export async function sendBookingEmails(booking, baseUrl = 'http://localhost:300
             <tr>
               <td class="label">Host:</td>
               <td class="val"><strong>${OWNER_NAME}</strong></td>
+            </tr>
+            <tr>
+              <td class="label">Engagement Type:</td>
+              <td class="val">${booking.engagementType || 'Coaching'}</td>
             </tr>
             <tr>
               <td class="label">Delivery Modality:</td>

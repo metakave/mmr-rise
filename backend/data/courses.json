@@ -25,13 +25,13 @@
     "discountPrice": 25000,
     "showPrice": true,
     "showFree": true,
-    "image": "",
-    "youtubeUrl": "",
+    "image": "/uploads/1796447760300-youtube-8eVXTyIZ1Hs.jpg",
+    "youtubeUrl": "https://www.youtube.com/watch?v=8eVXTyIZ1Hs",
     "showYoutube": false,
-    "youtubeThumbnail": "",
+    "youtubeThumbnail": "/uploads/1796447760300-youtube-8eVXTyIZ1Hs.jpg",
     "useYoutubeThumbnail": false,
     "published": true,
-    "views": 0
+    "views": 4
   },
   {
     "id": "executive-leadership-accelerator",
@@ -65,7 +65,7 @@
     "youtubeThumbnail": "",
     "useYoutubeThumbnail": false,
     "published": true,
-    "views": 0
+    "views": 5
   },
   {
     "id": "corporate-trainer-cert",
@@ -99,7 +99,7 @@
     "youtubeThumbnail": "",
     "useYoutubeThumbnail": false,
     "published": true,
-    "views": 0
+    "views": 3
   },
   {
     "id": "organizational-culture-mastery",
@@ -133,6 +133,6 @@
     "youtubeThumbnail": "",
     "useYoutubeThumbnail": false,
     "published": true,
-    "views": 0
+    "views": 1
   }
 ]

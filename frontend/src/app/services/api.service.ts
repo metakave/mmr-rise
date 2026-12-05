@@ -30,6 +30,7 @@ export interface ServiceItem {
   showYoutube?: boolean;
   youtubeThumbnail?: string;
   useYoutubeThumbnail?: boolean;
+  engagementType?: string;
   published?: boolean;
   views?: number;
 }
@@ -102,6 +103,12 @@ export interface SpeakingTopic {
   audience: string;
   description: string;
   duration: string;
+  youtubeUrl?: string;
+  showYoutube?: boolean;
+  youtubeThumbnail?: string;
+  useYoutubeThumbnail?: boolean;
+  published?: boolean;
+  views?: number;
 }
 
 export interface MediaItem {
@@ -115,12 +122,25 @@ export interface MediaItem {
   description: string;
   image?: string;
   url?: string;
+  youtubeUrl?: string;
+  showYoutube?: boolean;
+  youtubeThumbnail?: string;
+  useYoutubeThumbnail?: boolean;
+  published?: boolean;
+  views?: number;
 }
 
 export interface FaqItem {
+  id?: string;
   category: string;
   question: string;
   answer: string;
+  youtubeUrl?: string;
+  showYoutube?: boolean;
+  youtubeThumbnail?: string;
+  useYoutubeThumbnail?: boolean;
+  published?: boolean;
+  views?: number;
 }
 
 export interface VirtualProduct {
@@ -138,6 +158,12 @@ export interface VirtualProduct {
   description: string;
   deliverables: string[];
   inStock: boolean;
+  youtubeUrl?: string;
+  showYoutube?: boolean;
+  youtubeThumbnail?: string;
+  useYoutubeThumbnail?: boolean;
+  published?: boolean;
+  views?: number;
 }
 
 @Injectable({
@@ -176,6 +202,12 @@ export class ApiService {
   getCourses(): Observable<CourseItem[]> {
     return this.http.get<CourseItem[]>(`${this.apiUrl}/courses`).pipe(
       catchError(() => of(FALLBACK_COURSES))
+    );
+  }
+
+  getCourseById(id: string): Observable<CourseItem | undefined> {
+    return this.http.get<CourseItem>(`${this.apiUrl}/courses/${encodeURIComponent(id)}`).pipe(
+      catchError(() => of(FALLBACK_COURSES.find((course) => course.id === id)))
     );
   }
 
@@ -241,6 +273,12 @@ export class ApiService {
     );
   }
 
+  trackSpeakingView(id: string): Observable<{ id: string; views: number }> {
+    return this.http.post<{ id: string; views: number }>(`${this.apiUrl}/speaking/${encodeURIComponent(id)}/view`, {}).pipe(
+      catchError(() => of({ id, views: 0 }))
+    );
+  }
+
   requestSpeaking(data: any): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/speaking/request`, data).pipe(
       catchError(() => of({
@@ -256,9 +294,33 @@ export class ApiService {
     );
   }
 
+  trackMediaView(id: string): Observable<{ id: string; views: number }> {
+    return this.http.post<{ id: string; views: number }>(`${this.apiUrl}/media/${encodeURIComponent(id)}/view`, {}).pipe(
+      catchError(() => of({ id, views: 0 }))
+    );
+  }
+
   getFaqs(): Observable<FaqItem[]> {
     return this.http.get<FaqItem[]>(`${this.apiUrl}/faqs`).pipe(
       catchError(() => of(FALLBACK_FAQS))
+    );
+  }
+
+  trackFaqView(id: string): Observable<{ id: string; views: number }> {
+    return this.http.post<{ id: string; views: number }>(`${this.apiUrl}/faqs/${encodeURIComponent(id)}/view`, {}).pipe(
+      catchError(() => of({ id, views: 0 }))
+    );
+  }
+
+  trackProductView(id: string): Observable<{ id: string; views: number }> {
+    return this.http.post<{ id: string; views: number }>(`${this.apiUrl}/products/${encodeURIComponent(id)}/view`, {}).pipe(
+      catchError(() => of({ id, views: 0 }))
+    );
+  }
+
+  trackTrainingView(id: string): Observable<{ id: string; views: number }> {
+    return this.http.post<{ id: string; views: number }>(`${this.apiUrl}/training-portfolio/${encodeURIComponent(id)}/view`, {}).pipe(
+      catchError(() => of({ id, views: 0 }))
     );
   }
 
