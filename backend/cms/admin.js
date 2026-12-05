@@ -237,6 +237,69 @@ function isButton(value) {
   return value && typeof value === 'object' && !Array.isArray(value) && typeof value.label === 'string' && ('path' in value || 'href' in value);
 }
 
+function parseDateParts(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  const dmy = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (dmy) {
+    const day = Number(dmy[1]);
+    const month = Number(dmy[2]);
+    const year = Number(dmy[3]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    return { year, month, day };
+  }
+  const ymd = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?/);
+  if (ymd) {
+    return {
+      year: Number(ymd[1]),
+      month: Number(ymd[2]),
+      day: Number(ymd[3]),
+      hours: ymd[4] != null ? Number(ymd[4]) : undefined,
+      minutes: ymd[5] != null ? Number(ymd[5]) : undefined,
+      hasTime: ymd[4] != null
+    };
+  }
+  const parsed = Date.parse(raw);
+  if (Number.isNaN(parsed)) return null;
+  const date = new Date(parsed);
+  return {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    hours: date.getHours(),
+    minutes: date.getMinutes(),
+    hasTime: /T|\d:\d/.test(raw)
+  };
+}
+
+function formatDisplayDate(value, withTime = false) {
+  const parts = parseDateParts(value);
+  if (!parts) return String(value || '').trim();
+  const dd = String(parts.day).padStart(2, '0');
+  const mm = String(parts.month).padStart(2, '0');
+  const base = `${dd}/${mm}/${parts.year}`;
+  if (withTime && parts.hasTime && parts.hours != null && parts.minutes != null) {
+    return `${base} ${String(parts.hours).padStart(2, '0')}:${String(parts.minutes).padStart(2, '0')}`;
+  }
+  return base;
+}
+
+function toIsoDate(value) {
+  const parts = parseDateParts(value);
+  if (!parts) return '';
+  return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
+}
+
+function isDateField(key, value) {
+  if (typeof value !== 'string') return false;
+  if (!/^(date|eventDate|upcomingBatchDate)$/i.test(String(key))) return false;
+  return !!toIsoDate(value) || value === '';
+}
+
+function isDateTimeField(key) {
+  return /(createdAt|updatedAt|paidAt|subscribedAt|hostConfirmedAt|ipnVerifiedAt|created_at)$/i.test(String(key));
+}
+
 function isImageField(key, value) {
   if (typeof value !== 'string') return false;
   return /(logo|image|portrait|photo|thumbnail|banner|cover|avatar|^src$|heroImage|youtubeThumbnail)/i.test(String(key))
@@ -458,6 +521,20 @@ function fieldControl(path, value, key) {
   }
   if (typeof value === 'string' && isImageField(key, value)) {
     return mediaField(path, value, labelOf(key), 'Choose from the Images library, paste a video link, or upload a new file.');
+  }
+  if (typeof value === 'string' && isDateField(key, value)) {
+    const iso = toIsoDate(value);
+    const shown = iso ? formatDisplayDate(iso) : '';
+    return `<label>${esc(labelOf(key))}
+      <span class="muted">Use the calendar. Display format is dd/mm/yyyy${shown ? ` · ${esc(shown)}` : ''}</span>
+      <input class="field" type="date" data-path="${esc(path)}" value="${esc(iso)}">
+    </label>`;
+  }
+  if (typeof value === 'string' && isDateTimeField(key)) {
+    return `<label>${esc(labelOf(key))}
+      <span class="muted">Shown as dd/mm/yyyy (read-only)</span>
+      <input class="field" value="${esc(formatDisplayDate(value, true))}" readonly>
+    </label>`;
   }
   if (typeof value === 'string' && (value.length > 90 || value.includes('\n') || /^(content|excerpt|body|description|text)$/i.test(key))) {
     return `<label>${esc(labelOf(key))}<textarea class="field" rows="4" data-path="${esc(path)}">${esc(value)}</textarea></label>`;
@@ -940,7 +1017,7 @@ function blogCollectionEditor() {
       <div class="blog-list-row">
         <div class="blog-list-main">
           <strong>${esc(item.title || 'Untitled')}</strong>
-          <span class="muted">${esc(item.date || '')}${item.slug ? ` · /blog/${esc(item.slug)}` : ''}</span>
+          <span class="muted">${esc(formatDisplayDate(item.date) || '')}${item.slug ? ` · /blog/${esc(item.slug)}` : ''}</span>
         </div>
         <label class="blog-toggle" title="Published posts appear on the website">
           <input type="checkbox" data-path="items.${index}.published" data-blog-published="${index}" ${published ? 'checked' : ''}>
@@ -1130,8 +1207,14 @@ function inboxView() {
   const boxes = ['contacts', 'bookings', 'enrollments', 'orders', 'newsletter', 'speaking-requests'];
   const tabs = boxes.map((box) => `<button class="btn ${state.inbox === box ? 'accent' : 'ghost'} small" data-action="inbox" data-box="${box}">${esc(labelOf(box))}</button>`).join('');
   const rows = state.inboxItems.map((item) => {
-    const bits = ['id', 'name', 'clientName', 'studentName', 'email', 'clientEmail', 'subject', 'status', 'createdAt', 'date', 'title'].filter((key) => item[key]);
-    return `<tr>${bits.map((key) => `<td><strong>${esc(labelOf(key))}:</strong> ${esc(item[key])}</td>`).join('')}</tr>`;
+    const bits = ['id', 'name', 'clientName', 'studentName', 'email', 'clientEmail', 'subject', 'status', 'createdAt', 'date', 'eventDate', 'title'].filter((key) => item[key]);
+    return `<tr>${bits.map((key) => {
+      const raw = item[key];
+      const shown = (key === 'date' || key === 'eventDate')
+        ? formatDisplayDate(raw)
+        : (isDateTimeField(key) ? formatDisplayDate(raw, true) : raw);
+      return `<td><strong>${esc(labelOf(key))}:</strong> ${esc(shown)}</td>`;
+    }).join('')}</tr>`;
   }).join('');
   return `${toolbar('Messages & bookings', 'Incoming forms. This list is read-only so a click cannot change a booking by accident.')}
     <div class="inbox-tabs">${tabs}</div>

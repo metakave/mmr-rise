@@ -10,6 +10,7 @@ import {
   upsertPage,
   removePage
 } from './cmsStore.js';
+import { toIsoDate } from './dateFormat.js';
 
 const COLLECTIONS = {
   services: { file: 'services.json', kind: 'list' },
@@ -123,7 +124,7 @@ function normalizeBlogs(items) {
       ...source,
       title: String(source.title || 'Untitled').trim(),
       slug,
-      date: String(source.date || new Date().toISOString().slice(0, 10)),
+      date: toIsoDate(source.date) || new Date().toISOString().slice(0, 10),
       excerpt: String(source.excerpt || ''),
       image: String(source.image || ''),
       content: String(source.content || ''),

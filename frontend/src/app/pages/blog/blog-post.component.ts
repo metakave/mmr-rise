@@ -3,16 +3,17 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, BlogPost } from '../../services/api.service';
 import { SeoService } from '../../services/seo.service';
+import { DateDisplayPipe } from '../../pipes/date-display.pipe';
 
 @Component({
   selector: 'app-blog-post',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, DateDisplayPipe],
   template: `
     <article class="bg-white dark:bg-brand-dark py-16">
       <div class="max-w-3xl mx-auto px-4 space-y-6" *ngIf="post">
         <a routerLink="/blog" class="text-xs font-bold uppercase tracking-wider text-brand-accent">All posts</a>
-        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ post.date }}</div>
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ post.date | dateDisplay }}</div>
         <h1 class="text-4xl font-extrabold font-cinzel text-slate-900 dark:text-white">{{ post.title }}</h1>
         <img *ngIf="post.image" [src]="post.image" [alt]="post.title" class="w-full rounded-2xl object-cover max-h-[420px]">
         <div class="text-base text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">{{ post.content }}</div>

@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { generateGoogleCalendarUrl, generateIcsContent } from './bookingService.js';
+import { formatDisplayDate } from './dateFormat.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,7 +74,8 @@ export async function sendBookingEmails(booking, baseUrl = 'http://localhost:300
   const transporter = createTransporter();
 
   // 1. Email to Site Owner (Mukhlesur Rahman)
-  const ownerSubject = `🗓️ [New Booking] 20-Min Session: ${booking.clientName} on ${booking.date} (${booking.timeSlot})`;
+  const displayDate = formatDisplayDate(booking.date) || booking.date;
+  const ownerSubject = `🗓️ [New Booking] 20-Min Session: ${booking.clientName} on ${displayDate} (${booking.timeSlot})`;
   const ownerHtml = `
     <!DOCTYPE html>
     <html>
@@ -109,7 +111,7 @@ export async function sendBookingEmails(booking, baseUrl = 'http://localhost:300
         <div class="body">
           <div class="slot-box">
             <div class="slot-time">⏰ ${booking.timeSlot}</div>
-            <div class="slot-date">📅 ${booking.date} (${booking.weekday || 'Saturday - Thursday Working Day'}) &bull; 20-Minute Advisory</div>
+            <div class="slot-date">📅 ${displayDate} (${booking.weekday || 'Saturday - Thursday Working Day'}) &bull; 20-Minute Advisory</div>
           </div>
 
           <table class="details-table">
@@ -169,7 +171,7 @@ export async function sendBookingEmails(booking, baseUrl = 'http://localhost:300
   `;
 
   // 2. Email to Client
-  const clientSubject = `Booking Scheduled: 20-Minute Executive Advisory with Mukhlesur Rahman (${booking.date})`;
+  const clientSubject = `Booking Scheduled: 20-Minute Executive Advisory with Mukhlesur Rahman (${displayDate})`;
   const clientHtml = `
     <!DOCTYPE html>
     <html>
@@ -209,7 +211,7 @@ export async function sendBookingEmails(booking, baseUrl = 'http://localhost:300
 
           <div class="slot-box">
             <div class="slot-time">⏰ ${booking.timeSlot}</div>
-            <div class="slot-date">📅 ${booking.date} (${booking.weekday || 'Saturday - Thursday'})</div>
+            <div class="slot-date">📅 ${displayDate} (${booking.weekday || 'Saturday - Thursday'})</div>
           </div>
 
           <table class="details-table">

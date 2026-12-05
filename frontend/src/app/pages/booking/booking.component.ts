@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ApiService, BookingSlot } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
+import { DateDisplayPipe } from '../../pipes/date-display.pipe';
 
 interface DayOption {
   dateStr: string;
@@ -17,7 +18,7 @@ interface DayOption {
 @Component({
   selector: 'app-booking',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DateDisplayPipe],
   template: `
     <!-- Header Hero -->
     <section class="bg-white dark:bg-gradient-to-b dark:from-brand-dark dark:via-brand-navy dark:to-brand-dark text-slate-900 dark:text-white py-16 lg:py-20 border-b border-slate-200 dark:border-slate-800 transition-colors duration-200">
@@ -82,7 +83,7 @@ interface DayOption {
             </div>
             <div class="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700">
               <span class="text-slate-500 dark:text-slate-400">Scheduled Date:</span>
-              <span class="font-bold text-brand-blue">{{ confirmedBooking.date }} ({{ confirmedBooking.weekday || 'Working Day' }})</span>
+              <span class="font-bold text-brand-blue">{{ confirmedBooking.date | dateDisplay }} ({{ confirmedBooking.weekday || 'Working Day' }})</span>
             </div>
             <div class="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700">
               <span class="text-slate-500 dark:text-slate-400">20-Minute Time Slot:</span>
@@ -228,7 +229,7 @@ interface DayOption {
                   Select 20-Minute Slot
                 </h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                  Showing available 20-minute slots for <strong class="text-slate-900 dark:text-white">{{ selectedDateWeekday }}, {{ selectedDate }}</strong> (9:00 AM &ndash; 9:00 PM BST).
+                  Showing available 20-minute slots for <strong class="text-slate-900 dark:text-white">{{ selectedDateWeekday }}, {{ selectedDate | dateDisplay }}</strong> (9:00 AM &ndash; 9:00 PM BST).
                 </p>
               </div>
 
@@ -250,7 +251,7 @@ interface DayOption {
             <!-- Loading indicator -->
             <div *ngIf="loadingSlots" class="py-12 text-center text-xs text-slate-500">
               <div class="animate-spin w-8 h-8 border-2 border-brand-accent border-t-transparent rounded-full mx-auto mb-3"></div>
-              Checking real-time slot availability for {{ selectedDate }}...
+              Checking real-time slot availability for {{ selectedDate | dateDisplay }}...
             </div>
 
             <!-- Slots Grid -->
@@ -294,7 +295,7 @@ interface DayOption {
                 <span class="w-8 h-8 rounded-full bg-brand-accent text-brand-dark font-black flex items-center justify-center text-sm">⏰</span>
                 <div>
                   <span class="text-slate-500 dark:text-slate-400 block text-[11px]">Selected 20-Minute Slot:</span>
-                  <strong class="text-slate-900 dark:text-white text-sm">{{ selectedSlot.time }} &bull; {{ selectedDateWeekday }}, {{ selectedDate }}</strong>
+                  <strong class="text-slate-900 dark:text-white text-sm">{{ selectedSlot.time }} &bull; {{ selectedDateWeekday }}, {{ selectedDate | dateDisplay }}</strong>
                 </div>
               </div>
               <span class="text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800 text-[11px]">

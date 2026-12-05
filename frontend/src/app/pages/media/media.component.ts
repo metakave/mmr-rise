@@ -5,11 +5,12 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiService, MediaItem } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
 import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
+import { DateDisplayPipe } from '../../pipes/date-display.pipe';
 
 @Component({
   selector: 'app-media',
   standalone: true,
-  imports: [CommonModule, RouterLink, CmsLinkComponent],
+  imports: [CommonModule, RouterLink, CmsLinkComponent, DateDisplayPipe],
   template: `
     <!-- Header -->
     <section class="bg-white dark:bg-gradient-to-b dark:from-brand-dark dark:via-brand-navy dark:to-brand-dark text-slate-900 dark:text-white py-16 lg:py-24 border-b border-slate-200 dark:border-slate-800">
@@ -50,7 +51,7 @@ import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
                 <span class="text-xs font-bold px-3 py-1 rounded-full bg-brand-accent/15 dark:bg-slate-800 text-brand-accent border border-brand-accent/30">
                   {{ item.type }}
                 </span>
-                <span class="text-xs text-slate-400 font-medium">{{ item.date }}</span>
+                <span class="text-xs text-slate-400 font-medium">{{ item.date | dateDisplay }}</span>
               </div>
 
               <div class="text-xs font-semibold text-brand-blue dark:text-sky-400 mb-1 uppercase tracking-wider">{{ item.source }}</div>

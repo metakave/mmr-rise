@@ -14,6 +14,7 @@ import {
 import { sendBookingEmails, sendContactNotification } from './emailService.js';
 import { initSslCommerzPayment, validateSslCommerzTransaction } from './sslcommerzService.js';
 import { registerCms } from './cmsApi.js';
+import { formatDisplayDate } from './dateFormat.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -376,7 +377,7 @@ app.get('/api/bookings/confirm/:id', (req, res) => {
         
         <div class="box">
           <div>Client: <strong>${booking.clientName}</strong></div>
-          <div>Date: <strong>${booking.date} (${booking.weekday || 'Sat-Thu'})</strong></div>
+          <div>Date: <strong>${formatDisplayDate(booking.date) || booking.date} (${booking.weekday || 'Sat-Thu'})</strong></div>
           <div>Time: <strong>${booking.timeSlot}</strong> (20 Minutes)</div>
           <div>Email: <strong>${booking.clientEmail}</strong> &bull; Phone: <strong>${booking.clientPhone}</strong></div>
           <div>Engagement: <strong>${booking.engagementType || 'Coaching'}</strong></div>

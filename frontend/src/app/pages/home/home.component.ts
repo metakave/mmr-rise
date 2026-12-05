@@ -5,11 +5,12 @@ import { ApiService, ServiceItem, CourseItem, BlogPost } from '../../services/ap
 import { SiteContentService } from '../../services/site-content.service';
 import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
 import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.component';
+import { DateDisplayPipe } from '../../pipes/date-display.pipe';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterLink, CmsLinkComponent, CmsBlocksComponent],
+  imports: [CommonModule, RouterLink, CmsLinkComponent, CmsBlocksComponent, DateDisplayPipe],
   template: `
     <!-- HERO SECTION -->
     <section class="relative bg-white dark:bg-gradient-to-b dark:from-brand-dark dark:via-brand-navy dark:to-brand-dark text-slate-900 dark:text-white overflow-hidden py-20 lg:py-28 border-b border-slate-200 dark:border-slate-800 transition-colors duration-200">
@@ -296,7 +297,7 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
           <a *ngFor="let post of blogs" [routerLink]="['/blog', post.slug]" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:border-brand-accent transition">
             <img *ngIf="post.image" [src]="post.image" [alt]="post.title" class="w-full h-44 object-cover">
             <div class="p-6 space-y-2">
-              <div class="text-xs font-semibold uppercase tracking-wider text-brand-accent">{{ post.date }}</div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-brand-accent">{{ post.date | dateDisplay }}</div>
               <h3 class="text-lg font-bold text-slate-900 dark:text-white">{{ post.title }}</h3>
               <p class="text-sm text-slate-600 dark:text-slate-300">{{ post.excerpt }}</p>
             </div>
