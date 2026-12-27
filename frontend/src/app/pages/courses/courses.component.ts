@@ -5,11 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService, CourseItem } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
+import { CourseEnrollModalComponent } from '../../components/course-enroll-modal/course-enroll-modal.component';
 
 @Component({
   selector: 'app-courses',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CourseEnrollModalComponent],
   template: `
     <section class="bg-white dark:bg-gradient-to-b dark:from-brand-dark dark:via-brand-navy dark:to-brand-dark text-slate-900 dark:text-white py-16 lg:py-24 border-b border-slate-200 dark:border-slate-800 transition-colors duration-200">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -32,7 +33,7 @@ import { SiteContentService } from '../../services/site-content.service';
         <div class="flex flex-col gap-4 mb-12 pb-6 border-b border-slate-200 dark:border-slate-800">
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="inline-flex flex-wrap p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 gap-1 text-xs font-semibold">
-              <button (click)="categoryFilter = 'all'"
+              <button (click)="setCategoryFilter('all')"
                       [class.bg-white]="categoryFilter === 'all'"
                       [class.dark:bg-slate-700]="categoryFilter === 'all'"
                       [class.shadow-sm]="categoryFilter === 'all'"
@@ -43,7 +44,7 @@ import { SiteContentService } from '../../services/site-content.service';
                       class="px-4 py-2 rounded-lg transition">
                 All Categories
               </button>
-              <button *ngFor="let cat of courseCategories" (click)="categoryFilter = cat"
+              <button *ngFor="let cat of courseCategories" (click)="setCategoryFilter(cat)"
                       [class.bg-white]="categoryFilter === cat"
                       [class.dark:bg-slate-700]="categoryFilter === cat"
                       [class.shadow-sm]="categoryFilter === cat"
@@ -60,7 +61,7 @@ import { SiteContentService } from '../../services/site-content.service';
             </div>
           </div>
           <div class="inline-flex flex-wrap p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 gap-1 text-xs font-semibold self-start">
-            <button (click)="filterMode = 'all'"
+            <button (click)="setFilterMode('all')"
                     [class.bg-white]="filterMode === 'all'"
                     [class.dark:bg-slate-700]="filterMode === 'all'"
                     [class.shadow-sm]="filterMode === 'all'"
@@ -71,7 +72,7 @@ import { SiteContentService } from '../../services/site-content.service';
                     class="px-4 py-2 rounded-lg transition">
               All Formats ({{ courses.length }})
             </button>
-            <button (click)="filterMode = 'online'"
+            <button (click)="setFilterMode('online')"
                     [class.bg-white]="filterMode === 'online'"
                     [class.dark:bg-slate-700]="filterMode === 'online'"
                     [class.shadow-sm]="filterMode === 'online'"
@@ -82,7 +83,7 @@ import { SiteContentService } from '../../services/site-content.service';
                     class="px-4 py-2 rounded-lg transition">
               Online Platform
             </button>
-            <button (click)="filterMode = 'offline'"
+            <button (click)="setFilterMode('offline')"
                     [class.bg-white]="filterMode === 'offline'"
                     [class.dark:bg-slate-700]="filterMode === 'offline'"
                     [class.shadow-sm]="filterMode === 'offline'"
@@ -97,12 +98,12 @@ import { SiteContentService } from '../../services/site-content.service';
         </div>
 
         <div class="space-y-10">
-          <div *ngFor="let group of groupedCourses" class="space-y-4">
+          <div *ngFor="let group of groupedCourses; trackBy: trackByGroup" class="space-y-4">
             <h2 *ngIf="categoryFilter === 'all'" class="text-lg font-extrabold text-slate-900 dark:text-white font-cinzel">
               {{ group.name }} <span class="text-sm font-semibold text-slate-400">({{ group.courses.length }})</span>
             </h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div *ngFor="let course of group.courses"
+              <div *ngFor="let course of group.courses; trackBy: trackByCourse"
                    #courseBlock [attr.data-course-id]="course.id"
                    (click)="openCourse(course.id)"
                    class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-executive overflow-hidden flex flex-col justify-between hover:border-brand-accent/70 transition duration-300 cursor-pointer">
@@ -181,98 +182,26 @@ import { SiteContentService } from '../../services/site-content.service';
       </div>
     </section>
 
-    <div *ngIf="selectedCourse" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" (click)="closeEnrollModal()">
-      <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 relative text-slate-900 dark:text-white" (click)="$event.stopPropagation()">
-        <button type="button" (click)="closeEnrollModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1">
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-
-        <div *ngIf="!enrollmentSuccess">
-          <div class="mb-5">
-            <span class="text-xs font-bold uppercase tracking-wider text-brand-accent bg-amber-50 dark:bg-amber-900/30 px-2.5 py-1 rounded">Course Enrollment</span>
-            <h3 class="text-xl font-bold font-cinzel text-slate-900 dark:text-white mt-2">{{ selectedCourse.title }}</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" *ngIf="showCoursePrice(selectedCourse)">
-              Tuition Fee:
-              <strong class="text-brand-accent font-bold" *ngIf="selectedCourse.showFree">FREE</strong>
-              <strong class="text-brand-accent font-bold" *ngIf="!selectedCourse.showFree">৳{{ displayCoursePrice(selectedCourse) | number }} {{ selectedCourse.currency || 'BDT' }}</strong>
-            </p>
-          </div>
-
-          <form (ngSubmit)="submitEnrollment()" class="space-y-4 text-xs">
-            <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name *</label>
-              <input type="text" [(ngModel)]="enrollForm.studentName" name="studentName" required
-                     placeholder="e.g. Nusrat Jahan"
-                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm">
-            </div>
-
-            <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Address *</label>
-              <input type="email" [(ngModel)]="enrollForm.email" name="email" required
-                     placeholder="nusrat@corporate.com"
-                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm">
-            </div>
-
-            <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Phone / WhatsApp Number *</label>
-              <input type="tel" [(ngModel)]="enrollForm.phone" name="phone" required
-                     placeholder="+880 1819 000000"
-                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm">
-            </div>
-
-            <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Special Notes / Organizational Sponsorship</label>
-              <textarea rows="2" [(ngModel)]="enrollForm.notes" name="notes"
-                        placeholder="Company sponsoring, batch preference..."
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm"></textarea>
-            </div>
-
-            <div class="pt-2">
-              <button type="submit" [disabled]="enrolling"
-                      class="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-extrabold text-xs uppercase tracking-wider hover:brightness-110 shadow-gold-glow transition">
-                <span *ngIf="!enrolling">Confirm Registration & Reserve Seat &rarr;</span>
-                <span *ngIf="enrolling">Processing Registration...</span>
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div *ngIf="enrollmentSuccess" class="text-center py-6 space-y-4">
-          <div class="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center text-3xl mx-auto">
-            ✓
-          </div>
-          <h4 class="text-xl font-bold font-cinzel text-slate-900 dark:text-white">Seat Reserved Successfully!</h4>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
-            Thank you for enrolling in <strong>{{ selectedCourse.title }}</strong>. Our admissions team will email onboarding instructions to <strong>{{ enrollForm.email }}</strong>.
-          </p>
-          <button (click)="closeEnrollModal()" class="px-6 py-2.5 bg-brand-dark dark:bg-slate-800 text-white rounded-xl text-xs font-bold">
-            Close Window
-          </button>
-        </div>
-      </div>
-    </div>
+    <app-course-enroll-modal
+      [course]="selectedCourse"
+      (closed)="closeEnrollModal()">
+    </app-course-enroll-modal>
   `
 })
 export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChildren('courseBlock') courseBlocks?: QueryList<ElementRef<HTMLElement>>;
   courses: CourseItem[] = [];
+  courseCategories: string[] = [];
+  filteredCourses: CourseItem[] = [];
+  groupedCourses: { name: string; courses: CourseItem[] }[] = [];
   c: any = {};
   filterMode: 'all' | 'online' | 'offline' = 'all';
   categoryFilter = 'all';
   selectedCourse: CourseItem | null = null;
-  enrolling = false;
-  enrollmentSuccess = false;
   private viewedIds = new Set<string>();
   private observer?: IntersectionObserver;
   private blocksSub?: { unsubscribe: () => void };
   private youtubeCache = new Map<string, SafeResourceUrl | null>();
-
-  enrollForm = {
-    studentName: '',
-    email: '',
-    phone: '',
-    notes: ''
-  };
 
   constructor(
     private api: ApiService,
@@ -281,8 +210,26 @@ export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
     private router: Router
   ) {}
 
+  trackByGroup(_index: number, group: { name: string; courses: CourseItem[] }): string {
+    return group.name;
+  }
+
+  trackByCourse(_index: number, course: CourseItem): string {
+    return course.id;
+  }
+
   openCourse(id: string): void {
     this.router.navigate(['/courses', id]);
+  }
+
+  setCategoryFilter(cat: string): void {
+    this.categoryFilter = cat;
+    this.recomputeGroups();
+  }
+
+  setFilterMode(mode: 'all' | 'online' | 'offline'): void {
+    this.filterMode = mode;
+    this.recomputeGroups();
   }
 
   ngOnInit(): void {
@@ -292,6 +239,7 @@ export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
     this.api.getCourses().subscribe({
       next: (data) => {
         this.courses = data;
+        this.recomputeGroups();
         setTimeout(() => this.bindCourseViews(), 0);
       },
       error: (err) => console.error(err)
@@ -308,11 +256,11 @@ export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
     this.blocksSub?.unsubscribe();
   }
 
-  get courseCategories(): string[] {
-    return [...new Set(this.courses.map((course) => String(course.category || '').trim()).filter(Boolean))];
-  }
+  private recomputeGroups(): void {
+    this.courseCategories = [...new Set(
+      this.courses.map((course) => String(course.category || '').trim()).filter(Boolean)
+    )];
 
-  get filteredCourses(): CourseItem[] {
     let list = this.courses;
     if (this.categoryFilter !== 'all') {
       list = list.filter((course) => course.category === this.categoryFilter);
@@ -330,22 +278,19 @@ export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
         return mode.includes('offline') || platform.includes('offline') || platform.includes('dhaka');
       });
     }
-    return list;
-  }
+    this.filteredCourses = list;
 
-  get groupedCourses(): { name: string; courses: CourseItem[] }[] {
-    const list = this.filteredCourses;
     if (this.categoryFilter !== 'all') {
-      return [{ name: this.categoryFilter, courses: list }];
+      this.groupedCourses = [{ name: this.categoryFilter, courses: list }];
+      return;
     }
-    const order = this.courseCategories;
-    const groups = order.map((name) => ({
+    const groups = this.courseCategories.map((name) => ({
       name,
       courses: list.filter((course) => course.category === name)
     })).filter((group) => group.courses.length);
     const uncategorized = list.filter((course) => !String(course.category || '').trim());
     if (uncategorized.length) groups.push({ name: 'Uncategorized', courses: uncategorized });
-    return groups;
+    this.groupedCourses = groups;
   }
 
   courseCardImage(course: CourseItem): string {
@@ -389,42 +334,10 @@ export class CoursesComponent implements OnInit, AfterViewInit, OnDestroy {
     event?.preventDefault();
     event?.stopPropagation();
     this.selectedCourse = course;
-    this.enrollmentSuccess = false;
   }
 
   closeEnrollModal(): void {
     this.selectedCourse = null;
-    this.enrollForm = { studentName: '', email: '', phone: '', notes: '' };
-  }
-
-  submitEnrollment(): void {
-    if (!this.selectedCourse) return;
-    if (!this.enrollForm.studentName || !this.enrollForm.email || !this.enrollForm.phone) {
-      alert('Please fill out name, email, and phone.');
-      return;
-    }
-    this.enrolling = true;
-
-    const payload = {
-      courseId: this.selectedCourse.id,
-      studentName: this.enrollForm.studentName,
-      email: this.enrollForm.email,
-      phone: this.enrollForm.phone,
-      notes: this.enrollForm.notes,
-      preferredFormat: this.selectedCourse.deliveryMode
-    };
-
-    this.api.enrollCourse(payload).subscribe({
-      next: () => {
-        this.enrolling = false;
-        this.enrollmentSuccess = true;
-      },
-      error: (err) => {
-        this.enrolling = false;
-        console.error(err);
-        alert('Enrollment error. Please reach out to contact@mmrrise.com.');
-      }
-    });
   }
 
   private extractYoutubeId(url: string): string | null {

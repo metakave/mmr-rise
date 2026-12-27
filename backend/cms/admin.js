@@ -20,7 +20,8 @@ const state = {
   password: '',
   scrollToEnd: false,
   openEditors: new Set(),
-  courseCategories: []
+  courseCategories: [],
+  enrollmentCourseFilter: 'all'
 };
 
 const INBOX_BOXES = ['contacts', 'bookings', 'enrollments', 'orders', 'newsletter', 'speaking-requests'];
@@ -226,8 +227,10 @@ async function hydrateDraft() {
       state.draft = clone(state.bundle.pages[state.pageSlug]);
     }
   } else if (state.view === 'collection') {
-    const raw = clone(await ensureCollection(state.collection));
+    const raw = clone(await ensureCollection(state.collection, state.collection === 'profile' || state.collection === 'payment-settings'));
     state.draft = Array.isArray(raw) ? { items: raw } : raw;
+    if (state.collection === 'profile') ensureProfileDraftShape();
+    if (state.collection === 'payment-settings') ensurePaymentSettingsDraftShape();
     if (state.collection === 'courses') {
       state.courseCategories = normalizeCourseCategoryList(await ensureCollection('course-categories'));
     }
@@ -299,6 +302,7 @@ const VIEWS = [
   ['content', 'Blogs', 'collection:blogs'],
   ['catalog', 'Services', 'collection:services'],
   ['catalog', 'Courses', 'collection:courses'],
+  ['catalog', 'Manual payments', 'collection:payment-settings'],
   ['catalog', 'Speaking topics', 'collection:speaking'],
   ['catalog', 'Media items', 'collection:media'],
   ['catalog', 'FAQs', 'collection:faqs'],
@@ -1020,7 +1024,26 @@ function courseFields(item, index) {
   delete rest.showFree;
   delete rest.currency;
   delete rest.category;
+  delete rest.accessUrl;
+  delete rest.accessVideoUrl;
+  delete rest.accessInstructions;
   return editorHtml(rest, `items.${index}`, String(index));
+}
+
+function courseAccessInputs(index, item) {
+  return `<div class="card stack" style="padding:12px;border-left:3px solid #16a34a">
+    <strong>Approved Student Course Access</strong>
+    <p class="muted">Hidden from public visitors. Unlocked automatically on the course page once you approve the student's manual payment in Inbox &rarr; Enrollments.</p>
+    <label>Course Portal / Live Class Link (URL)
+      <input class="field" type="url" data-path="items.${index}.accessUrl" value="${esc(item.accessUrl || '')}" placeholder="https://meet.google.com/... or Google Classroom / Drive link">
+    </label>
+    <label>Private Course Video Link (optional YouTube / Vimeo URL)
+      <input class="field" type="url" data-path="items.${index}.accessVideoUrl" value="${esc(item.accessVideoUrl || '')}" placeholder="https://www.youtube.com/watch?v=...">
+    </label>
+    <label>Onboarding &amp; Access Instructions
+      <textarea class="field" rows="3" data-path="items.${index}.accessInstructions" placeholder="Cohort schedule, WhatsApp group link, login instructions...">${esc(item.accessInstructions || '')}</textarea>
+    </label>
+  </div>`;
 }
 
 function normalizeCourseCategoryList(items) {
@@ -1093,6 +1116,7 @@ function courseCardHtml(item, index) {
         ${courseCategorySelect(index, item.category)}
         ${coursePriceInputs(index, item)}
         ${courseMediaInputs(index, item)}
+        ${courseAccessInputs(index, item)}
         ${courseFields(item, index)}
         ${removeButton('Remove record', 'items', index, 'Remove this course? Click Save afterwards to update the website.')}
       </div>
@@ -1494,11 +1518,177 @@ function profileCollectionEditor() {
     </div>`;
 }
 
+function ensurePaymentSettingsDraftShape() {
+  if (!state.draft || typeof state.draft !== 'object' || Array.isArray(state.draft)) {
+    state.draft = {};
+  }
+  if (!Array.isArray(state.draft.methods)) state.draft.methods = [];
+  if (!Array.isArray(state.draft.fields)) state.draft.fields = [];
+}
+
+function paymentSettingsEditor() {
+  ensurePaymentSettingsDraftShape();
+  const d = state.draft;
+  const methods = Array.isArray(d.methods) ? d.methods : [];
+  const fields = Array.isArray(d.fields) ? d.fields : [];
+  const fieldTypes = [
+    ['text', 'Text'],
+    ['number', 'Number (Amount)'],
+    ['date', 'Date'],
+    ['tel', 'Phone Number'],
+    ['email', 'Email'],
+    ['textarea', 'Multi-line Note']
+  ];
+
+  const methodCards = methods.map((m, i) => `
+    <div class="card stack pay-item-card" style="padding:14px;border-left:4px solid ${esc(m.badgeColor || '#026EDF')}">
+      <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div class="row" style="align-items:center;gap:10px">
+          <span class="pay-badge" style="background:${esc(m.badgeColor || '#026EDF')}">${esc(m.name || `Method ${i + 1}`)}</span>
+          <label class="blog-toggle">
+            <input type="checkbox" data-path="methods.${i}.enabled" ${m.enabled !== false ? 'checked' : ''}>
+            <span>${m.enabled !== false ? 'Active on website' : 'Hidden'}</span>
+          </label>
+        </div>
+        <div class="row" style="gap:6px">
+          <button type="button" class="btn ghost small" data-action="move-payment-method" data-index="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>Up</button>
+          <button type="button" class="btn ghost small" data-action="move-payment-method" data-index="${i}" data-dir="1" ${i === methods.length - 1 ? 'disabled' : ''}>Down</button>
+          <button type="button" class="btn danger small" data-action="remove-payment-method" data-index="${i}" data-confirm-message="Remove this payment method? Click Save Manual Payments afterwards." data-confirm-label="Remove">Remove</button>
+        </div>
+      </div>
+      <div class="pay-grid-2">
+        <label>Method Name *
+          <input class="field" type="text" data-path="methods.${i}.name" value="${esc(m.name || '')}" placeholder="e.g. bKash, Nagad, Rocket">
+        </label>
+        <label>Method ID (slug)
+          <input class="field" type="text" data-path="methods.${i}.id" value="${esc(m.id || '')}" placeholder="e.g. bkash">
+        </label>
+        <label>Account / Wallet Number *
+          <input class="field" type="text" data-path="methods.${i}.accountNumber" value="${esc(m.accountNumber || '')}" placeholder="e.g. 01714-113030">
+        </label>
+        <label>Account Type
+          <input class="field" type="text" data-path="methods.${i}.accountType" value="${esc(m.accountType || '')}" placeholder="e.g. Personal (Send Money) / Merchant">
+        </label>
+        <label>Brand Color
+          <input class="field" type="color" data-path="methods.${i}.badgeColor" value="${esc(m.badgeColor || '#026EDF')}" style="height:38px;padding:4px">
+        </label>
+      </div>
+      <label>Payment Instructions (shown when student selects this option)
+        <textarea class="field" rows="2" data-path="methods.${i}.instructions" placeholder="Send Money steps and notes...">${esc(m.instructions || '')}</textarea>
+      </label>
+    </div>
+  `).join('');
+
+  const fieldCards = fields.map((f, i) => `
+    <div class="card stack pay-item-card" style="padding:14px">
+      <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div class="row" style="align-items:center;gap:10px">
+          <strong>${esc(f.label || `Field ${i + 1}`)}</strong>
+          <code class="muted">${esc(f.id || '')}</code>
+          <label class="blog-toggle">
+            <input type="checkbox" data-path="fields.${i}.enabled" ${f.enabled !== false ? 'checked' : ''}>
+            <span>${f.enabled !== false ? 'Shown' : 'Hidden'}</span>
+          </label>
+        </div>
+        <div class="row" style="gap:6px">
+          <button type="button" class="btn ghost small" data-action="move-payment-field" data-index="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>Up</button>
+          <button type="button" class="btn ghost small" data-action="move-payment-field" data-index="${i}" data-dir="1" ${i === fields.length - 1 ? 'disabled' : ''}>Down</button>
+          <button type="button" class="btn danger small" data-action="remove-payment-field" data-index="${i}" data-confirm-message="Remove this payment field? Click Save Manual Payments afterwards." data-confirm-label="Remove">Remove</button>
+        </div>
+      </div>
+      <div class="pay-grid-2">
+        <label>Field Label (shown on enrollment form) *
+          <input class="field" type="text" data-path="fields.${i}.label" value="${esc(f.label || '')}" placeholder="e.g. Transaction ID (TrxID)">
+        </label>
+        <label>Field Key / ID
+          <input class="field" type="text" data-path="fields.${i}.id" value="${esc(f.id || '')}" placeholder="e.g. transactionId">
+        </label>
+        <label>Input Type
+          <select class="field" data-path="fields.${i}.type">
+            ${fieldTypes.map(([val, lbl]) => `<option value="${val}" ${f.type === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+          </select>
+        </label>
+        <label>Placeholder Text
+          <input class="field" type="text" data-path="fields.${i}.placeholder" value="${esc(f.placeholder || '')}" placeholder="e.g. Enter TrxID">
+        </label>
+      </div>
+      <div class="row" style="gap:16px;flex-wrap:wrap">
+        <label class="blog-toggle">
+          <input type="checkbox" data-path="fields.${i}.required" ${f.required !== false ? 'checked' : ''}>
+          <span>Required field</span>
+        </label>
+        <label class="blog-toggle">
+          <input type="checkbox" data-path="fields.${i}.prefillCoursePrice" ${f.prefillCoursePrice === true ? 'checked' : ''}>
+          <span>Auto-fill with Course Fee</span>
+        </label>
+      </div>
+    </div>
+  `).join('');
+
+  return `${toolbar('Manual Course Payments & Admin WhatsApp', 'Configure bKash, Nagad, Rocket (or any payment method), customize payment proof fields (Amount, Transaction ID, Date, Phone, etc.), and set the Admin WhatsApp number that receives payment submissions.')}
+    <div class="row" style="margin-bottom:14px;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn accent" data-action="save-collection">Save Manual Payments</button>
+      <button type="button" class="btn ghost" data-action="add-payment-method">+ Add Payment Method</button>
+      <button type="button" class="btn ghost" data-action="add-payment-field">+ Add Payment Field</button>
+    </div>
+
+    <div class="stack">
+      <div class="card stack" style="padding:16px;border-left:4px solid #16a34a">
+        <strong>Admin WhatsApp Notification &amp; General Controls</strong>
+        <p class="muted">When a student submits manual payment details for a course, all enrollment &amp; payment information is sent to this Admin WhatsApp number and recorded in Inbox &rarr; Enrollments for approval.</p>
+        <div class="row" style="gap:18px;flex-wrap:wrap">
+          <label class="blog-toggle">
+            <input type="checkbox" data-path="enabled" ${d.enabled !== false ? 'checked' : ''}>
+            <span>Enable Manual Payment on Paid Courses</span>
+          </label>
+          <label class="blog-toggle">
+            <input type="checkbox" data-path="autoOpenWhatsapp" ${d.autoOpenWhatsapp !== false ? 'checked' : ''}>
+            <span>Auto-open Admin WhatsApp after Submit</span>
+          </label>
+        </div>
+        <div class="pay-grid-2">
+          <label>Admin WhatsApp Number (with country code) *
+            <input class="field" type="tel" data-path="adminWhatsapp" value="${esc(d.adminWhatsapp || '')}" placeholder="e.g. +8801714113030">
+          </label>
+          <label>Admin Display Name
+            <input class="field" type="text" data-path="adminWhatsappLabel" value="${esc(d.adminWhatsappLabel || '')}" placeholder="e.g. MMR Rise Admissions Admin">
+          </label>
+        </div>
+        <label>WhatsApp Message Header
+          <input class="field" type="text" data-path="whatsappMessageIntro" value="${esc(d.whatsappMessageIntro || '')}" placeholder="New Course Enrollment & Manual Payment Submission">
+        </label>
+      </div>
+
+      <div class="stack">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <strong>Payment Methods (${methods.length})</strong>
+            <p class="muted">Students select one of these active methods when enrolling in a paid course.</p>
+          </div>
+          <button type="button" class="btn ghost small" data-action="add-payment-method">+ Add Payment Method</button>
+        </div>
+        ${methodCards || '<div class="card note">No payment methods yet. Click + Add Payment Method.</div>'}
+      </div>
+
+      <div class="stack">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <strong>Payment Proof Fields (${fields.length})</strong>
+            <p class="muted">These fields appear dynamically on the frontend course enrollment payment form and are stored against the course in Inbox &rarr; Enrollments.</p>
+          </div>
+          <button type="button" class="btn ghost small" data-action="add-payment-field">+ Add Payment Field</button>
+        </div>
+        ${fieldCards || '<div class="card note">No fields yet. Click + Add Payment Field.</div>'}
+      </div>
+    </div>`;
+}
+
 function collectionEditor() {
   if (state.collection === 'blogs') return blogCollectionEditor();
   if (state.collection === 'services') return servicesCollectionEditor();
   if (state.collection === 'courses') return coursesCollectionEditor();
   if (state.collection === 'profile') return profileCollectionEditor();
+  if (state.collection === 'payment-settings') return paymentSettingsEditor();
   if (RICH_CATALOGS[state.collection]) return richCatalogEditor(state.collection);
   const name = state.collection;
   const list = Array.isArray(state.draft?.items) ? state.draft.items : null;
@@ -1834,14 +2024,15 @@ function inboxCreateFormHtml() {
 
 function inboxDetailBits(item) {
   const keys = [
-    'id', 'orderId', 'tranId', 'name', 'clientName', 'studentName', 'organizerName',
+    'id', 'accessCode', 'orderId', 'tranId', 'name', 'clientName', 'studentName', 'organizerName',
     'email', 'clientEmail', 'phone', 'clientPhone', 'organization', 'subject', 'serviceInterest',
-    'courseTitle', 'courseId', 'preferredFormat', 'amount', 'totalAmount', 'currency',
+    'courseTitle', 'courseId', 'preferredFormat', 'courseFee', 'amount', 'paidAmount', 'totalAmount', 'currency',
+    'paymentMethod', 'paymentAccountNumber', 'transactionId', 'paymentDate', 'senderPhone',
     'date', 'timeSlot', 'engagementType', 'mode', 'eventName', 'eventDate', 'location', 'topic',
-    'expectedAttendees', 'paymentStatus', 'paymentMethod', 'paymentGateway', 'fee',
+    'expectedAttendees', 'paymentStatus', 'paymentGateway', 'fee', 'approvedAt',
     'message', 'notes', 'source', 'createdAt', 'subscribedAt', 'updatedAt'
   ];
-  return keys.filter((key) => {
+  const baseBits = keys.filter((key) => {
     if (key === 'status') return false;
     const value = key.includes('.') ? null : item[key];
     if (value == null || value === '') return false;
@@ -1849,11 +2040,21 @@ function inboxDetailBits(item) {
     return true;
   }).map((key) => {
     const raw = item[key];
-    const shown = (key === 'date' || key === 'eventDate')
+    const shown = (key === 'date' || key === 'eventDate' || key === 'paymentDate')
       ? formatDisplayDate(raw)
-      : (isDateTimeField(key) ? formatDisplayDate(raw, true) : raw);
+      : (isDateTimeField(key) || key === 'approvedAt' ? formatDisplayDate(raw, true) : raw);
     return `<div class="inbox-detail-bit"><span>${esc(labelOf(key))}</span><strong>${esc(String(shown))}</strong></div>`;
-  }).join('');
+  });
+
+  if (Array.isArray(item.paymentFields) && item.paymentFields.length) {
+    const existingKeys = new Set(['amount', 'paidamount', 'transactionid', 'paymentdate', 'senderphone']);
+    item.paymentFields.forEach((pf) => {
+      if (!pf || String(pf.value ?? '').trim() === '') return;
+      if (existingKeys.has(String(pf.id || '').toLowerCase())) return;
+      baseBits.push(`<div class="inbox-detail-bit"><span>${esc(pf.label || pf.id)}</span><strong>${esc(String(pf.value))}</strong></div>`);
+    });
+  }
+  return baseBits.join('');
 }
 
 function inboxDefaultSubject(item) {
@@ -1877,6 +2078,46 @@ function inboxEmailsHtml(item) {
   return `<div class="inbox-email-history"><strong>Emails sent</strong><ul>${rows}</ul></div>`;
 }
 
+function enrollmentPaymentSummaryHtml(item) {
+  if (state.inbox !== 'enrollments') return '';
+  const fields = Array.isArray(item.paymentFields) ? item.paymentFields : [];
+  const hasManualProof = Boolean(item.paymentMethod || item.transactionId || fields.length);
+  if (!hasManualProof) return '';
+
+  const approved = item.accessGranted === true || String(item.status || '').toLowerCase() === 'approved';
+  const rejected = String(item.status || '').toLowerCase() === 'rejected';
+  const accessBadge = approved
+    ? '<span class="enroll-pill approved">Course Access Granted &#10003;</span>'
+    : (rejected
+      ? '<span class="enroll-pill rejected">Rejected</span>'
+      : '<span class="enroll-pill pending">Awaiting Approval</span>');
+
+  const chips = [];
+  if (item.paymentMethod) {
+    chips.push(`<div><span>Method</span><strong>${esc(item.paymentMethod)}${item.paymentAccountNumber ? ` (${esc(item.paymentAccountNumber)})` : ''}</strong></div>`);
+  }
+  if (fields.length) {
+    fields.forEach((pf) => {
+      if (!pf || String(pf.value ?? '').trim() === '') return;
+      const shown = pf.type === 'date' ? formatDisplayDate(pf.value) : pf.value;
+      chips.push(`<div><span>${esc(pf.label || pf.id)}</span><strong>${esc(String(shown))}</strong></div>`);
+    });
+  } else {
+    if (item.amount != null && item.amount !== '') chips.push(`<div><span>Amount</span><strong>${esc(item.currency || 'BDT')} ${esc(item.amount)}</strong></div>`);
+    if (item.transactionId) chips.push(`<div><span>Transaction ID</span><strong>${esc(item.transactionId)}</strong></div>`);
+    if (item.paymentDate) chips.push(`<div><span>Payment Date</span><strong>${esc(formatDisplayDate(item.paymentDate))}</strong></div>`);
+    if (item.senderPhone) chips.push(`<div><span>Sender Phone</span><strong>${esc(item.senderPhone)}</strong></div>`);
+  }
+
+  return `<div class="enroll-proof-box">
+    <div class="enroll-proof-head">
+      <strong>Manual Payment Submission</strong>
+      ${accessBadge}
+    </div>
+    <div class="enroll-proof-grid">${chips.join('')}</div>
+  </div>`;
+}
+
 function inboxCard(item) {
   const id = inboxItemId(item);
   const status = String(item.status || state.inboxStatuses[0] || 'New');
@@ -1889,6 +2130,7 @@ function inboxCard(item) {
     item.eventName,
     item.packageName,
     item.date ? formatDisplayDate(item.date) : '',
+    item.amount != null && item.amount !== '' && state.inbox === 'enrollments' ? `${item.currency || 'BDT'} ${item.amount}` : '',
     item.totalAmount != null && item.totalAmount !== '' ? `${item.currency || 'BDT'} ${item.totalAmount}` : ''
   ].filter(Boolean);
   const mailBtn = email
@@ -1899,13 +2141,50 @@ function inboxCard(item) {
         data-name="${esc(inboxPrimaryName(item))}"
         data-subject="${esc(inboxDefaultSubject(item))}">Send email</button>`
     : '<span class="muted">No email on this record</span>';
+
+  let enrollmentActions = '';
+  let enrollmentAccessEditor = '';
+  if (state.inbox === 'enrollments') {
+    const approved = item.accessGranted === true || status === 'Approved';
+    const studentDigits = String(item.phone || item.senderPhone || '').replace(/\D+/g, '');
+    const waDigits = studentDigits.startsWith('0') && studentDigits.length === 11 ? `88${studentDigits}` : studentDigits;
+    const waText = approved
+      ? `Hello ${item.studentName || ''}, your payment for "${item.courseTitle || 'your course'}" (ID: ${id}) has been approved! Your course access is now unlocked on the website.`
+      : `Hello ${item.studentName || ''}, regarding your enrollment (${id}) for "${item.courseTitle || 'the course'}".`;
+    const waStudentBtn = waDigits
+      ? `<a class="btn ghost small" href="https://wa.me/${esc(waDigits)}?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener">WhatsApp student</a>`
+      : '';
+    enrollmentActions = `
+      ${!approved ? `<button type="button" class="btn approve small" data-action="approve-enrollment" data-id="${esc(id)}">&#10003; Approve &amp; Grant Access</button>` : ''}
+      ${status !== 'Rejected' ? `<button type="button" class="btn danger small" data-action="reject-enrollment" data-id="${esc(id)}">Reject</button>` : ''}
+      ${waStudentBtn}
+    `;
+    enrollmentAccessEditor = `
+      <div class="enroll-access-override" data-enrollment-access="${esc(id)}">
+        <strong>Per-Student Course Access Override (optional)</strong>
+        <p class="muted">Leave blank to use the course's default Access Link &amp; Instructions from Catalogs &rarr; Courses.</p>
+        <div class="pay-grid-2" style="margin-top:8px">
+          <label>Custom Access URL
+            <input class="field" type="url" data-access-url="${esc(id)}" value="${esc(item.accessUrl || '')}" placeholder="https://...">
+          </label>
+          <label>Access Note / Instructions for Student
+            <input class="field" type="text" data-access-note="${esc(id)}" value="${esc(item.accessNote || '')}" placeholder="e.g. Zoom passcode / welcome note">
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="btn ghost small" data-action="save-enrollment-access" data-id="${esc(id)}">Save access note</button>
+        </div>
+      </div>
+    `;
+  }
+
   return `<article class="card inbox-card" data-inbox-id="${esc(id)}">
     <div class="inbox-card-top">
       <div>
         <strong>${esc(inboxPrimaryName(item))}</strong>
-        <div class="muted">${esc([id, email, stamp].filter(Boolean).join(' · '))}</div>
+        <div class="muted">${esc([id, item.accessCode ? `Code: ${item.accessCode}` : '', email, item.phone, stamp].filter(Boolean).join(' · '))}</div>
         ${titleBits.length ? `<div class="inbox-card-meta">${esc(titleBits.join(' · '))}</div>` : ''}
-        <div class="row" style="margin-top:8px;gap:8px">${mailBtn}</div>
+        <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">${enrollmentActions}${mailBtn}</div>
       </div>
       <label class="inbox-status-wrap">
         <span class="muted">Status</span>
@@ -1914,12 +2193,14 @@ function inboxCard(item) {
         </select>
       </label>
     </div>
+    ${enrollmentPaymentSummaryHtml(item)}
     <details class="inbox-more">
       <summary>Details</summary>
       <div class="inbox-detail-grid">${inboxDetailBits(item) || '<div class="muted">No extra fields.</div>'}</div>
       ${item.customer ? `<div class="muted" style="margin-top:8px">Customer: ${esc([item.customer.name, item.customer.email, item.customer.phone].filter(Boolean).join(' · '))}</div>` : ''}
       ${item.message ? `<p class="inbox-message">${esc(item.message)}</p>` : ''}
       ${item.notes ? `<p class="inbox-message"><strong>Notes:</strong> ${esc(item.notes)}</p>` : ''}
+      ${enrollmentAccessEditor}
       ${inboxEmailsHtml(item)}
     </details>
   </article>`;
@@ -1964,14 +2245,43 @@ function inboxView() {
     const count = counts[status] || 0;
     return `<div class="inbox-stat"><span>${esc(status)}</span><strong>${count}</strong></div>`;
   }).join('');
-  const cards = (state.inboxItems || []).map((item) => inboxCard(item)).join('');
-  return `${toolbar('Messages & bookings', 'Create records, update statuses, send emails, and track Connect page conversions.')}
+
+  let visibleItems = state.inboxItems || [];
+  let courseFilterBar = '';
+  if (state.inbox === 'enrollments') {
+    const courseMap = new Map();
+    visibleItems.forEach((item) => {
+      const cid = String(item.courseId || 'other');
+      const title = String(item.courseTitle || cid);
+      const entry = courseMap.get(cid) || { id: cid, title, count: 0 };
+      entry.count += 1;
+      courseMap.set(cid, entry);
+    });
+    const options = [
+      `<option value="all" ${state.enrollmentCourseFilter === 'all' ? 'selected' : ''}>All courses (${visibleItems.length})</option>`,
+      ...[...courseMap.values()].map((c) => `<option value="${esc(c.id)}" ${state.enrollmentCourseFilter === c.id ? 'selected' : ''}>${esc(c.title)} (${c.count})</option>`)
+    ].join('');
+    courseFilterBar = `<div class="card row" style="padding:10px 14px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+      <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
+        <strong>Filter by course:</strong>
+        <select class="field" data-action="filter-enrollment-course" style="width:auto;min-width:240px">${options}</select>
+      </div>
+      <button type="button" class="btn ghost small" data-action="nav" data-view="collection:payment-settings">Configure bKash / Nagad / Rocket &amp; WhatsApp &rarr;</button>
+    </div>`;
+    if (state.enrollmentCourseFilter !== 'all') {
+      visibleItems = visibleItems.filter((item) => String(item.courseId || 'other') === state.enrollmentCourseFilter);
+    }
+  }
+
+  const cards = visibleItems.map((item) => inboxCard(item)).join('');
+  return `${toolbar('Messages & bookings', 'Create records, review manual course payments, approve student access, send emails, and track Connect page conversions.')}
     ${connectStatsHtml()}
     <div class="row" style="justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <div class="inbox-tabs" style="margin:0">${tabs}</div>
       <button type="button" class="btn accent small" data-action="compose-email" data-box="${esc(state.inbox)}" data-to="" data-name="" data-subject="Message from MMR Rise">Compose email</button>
     </div>
     <div class="inbox-stats">${stats || '<div class="muted">No status pipeline for this inbox yet.</div>'}</div>
+    ${courseFilterBar}
     ${inboxCreateFormHtml()}
     <div class="inbox-list">${cards || '<div class="card note">Nothing here yet. Use Create above to add the first record.</div>'}</div>`;
 }
@@ -2207,7 +2517,7 @@ document.addEventListener('click', async (event) => {
   if (!node || !state.bundle) return;
   if (node.tagName === 'FORM') return;
   const action = node.dataset.action;
-  if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down', 'extract-youtube-thumb', 'extract-youtube-thumb-profile', 'add-course-category', 'remove-course-category', 'open-media-picker', 'clear-media', 'remove-media-link', 'remove-media-file'].includes(action)) {
+  if (['save-menus', 'save-site', 'save-page', 'save-collection', 'add-header', 'add-footer', 'add-child', 'add-footer-link', 'add-string', 'add-object', 'add-block', 'add-collection-item', 'remove', 'up', 'down', 'extract-youtube-thumb', 'extract-youtube-thumb-profile', 'add-course-category', 'remove-course-category', 'add-payment-method', 'remove-payment-method', 'move-payment-method', 'add-payment-field', 'remove-payment-field', 'move-payment-field', 'open-media-picker', 'clear-media', 'remove-media-link', 'remove-media-file'].includes(action)) {
     readInputs(document);
     if (state.collection === 'courses') readCourseCategories(document);
   }
@@ -2219,9 +2529,10 @@ document.addEventListener('click', async (event) => {
       if (view.startsWith('collection:')) {
         state.collection = view.split(':')[1];
         state.view = 'collection';
-        const raw = clone(await ensureCollection(state.collection, state.collection === 'profile'));
+        const raw = clone(await ensureCollection(state.collection, state.collection === 'profile' || state.collection === 'payment-settings'));
         state.draft = Array.isArray(raw) ? { items: raw } : raw;
         if (state.collection === 'profile') ensureProfileDraftShape();
+        if (state.collection === 'payment-settings') ensurePaymentSettingsDraftShape();
         if (state.collection === 'courses') {
           state.courseCategories = normalizeCourseCategoryList(clone(await ensureCollection('course-categories')));
         }
@@ -2276,7 +2587,8 @@ document.addEventListener('click', async (event) => {
     }
     if (action === 'save-collection') {
       if (state.collection === 'profile') ensureProfileDraftShape();
-      const items = state.collection === 'profile'
+      if (state.collection === 'payment-settings') ensurePaymentSettingsDraftShape();
+      const items = (state.collection === 'profile' || state.collection === 'payment-settings')
         ? state.draft
         : (Array.isArray(state.draft?.items) ? state.draft.items : state.draft);
       if (state.collection === 'courses') {
@@ -2298,9 +2610,95 @@ document.addEventListener('click', async (event) => {
       if (state.collection === 'profile') {
         ensureProfileDraftShape();
         state.notice = 'Founder profile saved. Refresh the website to see media and stats.';
+      } else if (state.collection === 'payment-settings') {
+        ensurePaymentSettingsDraftShape();
+        state.notice = 'Manual payment methods, fields, and Admin WhatsApp saved! Website enrollment form is updated.';
       } else {
         state.notice = state.collection === 'courses' ? 'Courses and categories saved.' : 'Catalog saved.';
       }
+    }
+    if (action === 'add-payment-method') {
+      ensurePaymentSettingsDraftShape();
+      const nextNum = state.draft.methods.length + 1;
+      state.draft.methods.push({
+        id: `method_${nextNum}`,
+        name: `Payment Option ${nextNum}`,
+        accountNumber: '',
+        accountType: 'Personal (Send Money)',
+        instructions: 'Send the course fee to the account number above and submit your payment details below.',
+        badgeColor: '#026EDF',
+        enabled: true
+      });
+      state.notice = 'Payment method added. Fill in its details and click Save Manual Payments.';
+    }
+    if (action === 'remove-payment-method') {
+      const ok = await confirmRemove(node.dataset.confirmMessage || 'Remove this payment method?', node.dataset.confirmLabel || 'Remove');
+      if (!ok) return;
+      ensurePaymentSettingsDraftShape();
+      state.draft.methods.splice(Number(node.dataset.index), 1);
+      state.notice = 'Payment method removed. Click Save Manual Payments to apply.';
+    }
+    if (action === 'move-payment-method') {
+      ensurePaymentSettingsDraftShape();
+      moveItem(state.draft.methods, Number(node.dataset.index), Number(node.dataset.dir));
+    }
+    if (action === 'add-payment-field') {
+      ensurePaymentSettingsDraftShape();
+      const nextNum = state.draft.fields.length + 1;
+      state.draft.fields.push({
+        id: `custom_field_${nextNum}`,
+        label: `Custom Field ${nextNum}`,
+        type: 'text',
+        placeholder: '',
+        required: true,
+        enabled: true,
+        prefillCoursePrice: false
+      });
+      state.notice = 'Payment proof field added. Customize its label/type and click Save Manual Payments.';
+    }
+    if (action === 'remove-payment-field') {
+      const ok = await confirmRemove(node.dataset.confirmMessage || 'Remove this payment field?', node.dataset.confirmLabel || 'Remove');
+      if (!ok) return;
+      ensurePaymentSettingsDraftShape();
+      state.draft.fields.splice(Number(node.dataset.index), 1);
+      state.notice = 'Payment field removed. Click Save Manual Payments to apply.';
+    }
+    if (action === 'move-payment-field') {
+      ensurePaymentSettingsDraftShape();
+      moveItem(state.draft.fields, Number(node.dataset.index), Number(node.dataset.dir));
+    }
+    if (action === 'approve-enrollment' || action === 'reject-enrollment') {
+      const id = node.dataset.id;
+      if (!id) return;
+      const nextStatus = action === 'approve-enrollment' ? 'Approved' : 'Rejected';
+      const urlInput = document.querySelector(`[data-access-url="${CSS.escape(id)}"]`);
+      const noteInput = document.querySelector(`[data-access-note="${CSS.escape(id)}"]`);
+      const payload = { status: nextStatus };
+      if (urlInput) payload.accessUrl = urlInput.value.trim();
+      if (noteInput) payload.accessNote = noteInput.value.trim();
+      const result = await api(`/api/cms/inbox/enrollments/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload)
+      });
+      applyInboxPayload(result);
+      state.notice = nextStatus === 'Approved'
+        ? `Enrollment ${id} approved! Student now has course access.`
+        : `Enrollment ${id} marked as Rejected.`;
+    }
+    if (action === 'save-enrollment-access') {
+      const id = node.dataset.id;
+      if (!id) return;
+      const urlInput = document.querySelector(`[data-access-url="${CSS.escape(id)}"]`);
+      const noteInput = document.querySelector(`[data-access-note="${CSS.escape(id)}"]`);
+      const result = await api(`/api/cms/inbox/enrollments/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          accessUrl: urlInput ? urlInput.value.trim() : '',
+          accessNote: noteInput ? noteInput.value.trim() : ''
+        })
+      });
+      applyInboxPayload(result);
+      state.notice = `Saved course access details for ${id}.`;
     }
     if (action === 'add-course-category') {
       state.courseCategories = normalizeCourseCategoryList(state.courseCategories);
@@ -2744,6 +3142,12 @@ document.addEventListener('change', async (event) => {
         : 'Do not auto-use YouTube thumbnail';
     }
     showNotice('Thumbnail preference updated. Click Save Founder profile to publish.');
+    return;
+  }
+  if (input.dataset.action === 'filter-enrollment-course') {
+    state.enrollmentCourseFilter = input.value || 'all';
+    render();
+    afterRender();
     return;
   }
   if (input.matches('select.inbox-status') || input.dataset.action === 'inbox-status') {

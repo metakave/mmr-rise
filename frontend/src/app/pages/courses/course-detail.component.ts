@@ -3,13 +3,17 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ApiService, CourseItem } from '../../services/api.service';
+import { ApiService, CourseAccessResponse, CourseItem } from '../../services/api.service';
 import { SeoService } from '../../services/seo.service';
+import {
+  CourseEnrollModalComponent,
+  getLocalEnrollment
+} from '../../components/course-enroll-modal/course-enroll-modal.component';
 
 @Component({
   selector: 'app-course-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, CourseEnrollModalComponent],
   template: `
     <section class="bg-white dark:bg-brand-dark min-h-screen transition-colors duration-200" *ngIf="course">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
@@ -86,8 +90,121 @@ import { SeoService } from '../../services/seo.service';
               </div>
               <button type="button" (click)="openEnrollModal()"
                       class="w-full sm:w-auto px-8 py-4 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-extrabold text-xs uppercase tracking-wider shadow-gold-glow hover:brightness-110 transition">
-                Enroll Now
+                {{ accessResult?.accessGranted ? 'Enroll Another Participant' : 'Enroll & Pay Manually' }}
               </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STUDENT COURSE ACCESS & APPROVAL STATUS PANEL -->
+        <div class="bg-white dark:bg-slate-900/90 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-executive p-6 sm:p-8 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-brand-blue">Student Access &amp; Verification</span>
+              <h2 class="text-xl font-bold font-cinzel text-slate-900 dark:text-white mt-0.5">Already Enrolled? Access Your Course</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Enter your Email, Phone Number, or Enrollment ID to check your payment approval status and unlock course access.
+              </p>
+            </div>
+          </div>
+
+          <form (ngSubmit)="verifyAccess()" class="flex flex-col sm:flex-row gap-3">
+            <input type="text" [(ngModel)]="accessIdentifier" name="accessIdentifier" required
+                   placeholder="Email address, phone number, or Enrollment ID (e.g. ENR-...)"
+                   class="flex-1 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue">
+            <button type="submit" [disabled]="checkingAccess"
+                    class="px-6 py-3 rounded-xl bg-brand-blue hover:bg-brand-blueLight text-white font-bold text-xs uppercase tracking-wider transition shadow-blue-glow disabled:opacity-60">
+              {{ checkingAccess ? 'Checking...' : 'Check Status / Unlock' }}
+            </button>
+          </form>
+
+          <div *ngIf="accessError" class="p-3.5 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs">
+            {{ accessError }}
+          </div>
+
+          <!-- Not Found -->
+          <div *ngIf="accessResult && !accessResult.found" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
+            {{ accessResult.message }}
+          </div>
+
+          <!-- Pending / Rejected -->
+          <div *ngIf="accessResult && accessResult.found && !accessResult.accessGranted"
+               class="rounded-2xl p-5 border space-y-3 text-xs"
+               [ngClass]="accessResult.status === 'Rejected'
+                 ? 'bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-800'
+                 : 'bg-amber-50/80 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/60'">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <strong class="text-sm text-slate-900 dark:text-white">
+                Hello {{ accessResult.enrollment?.studentName }}
+              </strong>
+              <span class="px-3 py-1 rounded-full font-bold text-[11px]"
+                    [ngClass]="accessResult.status === 'Rejected'
+                      ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300'
+                      : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300'">
+                {{ accessResult.status }}
+              </span>
+            </div>
+            <p class="text-slate-700 dark:text-slate-300 leading-relaxed">{{ accessResult.message }}</p>
+            <div class="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-slate-600 dark:text-slate-400">
+              <span><strong>ID:</strong> {{ accessResult.enrollment?.id }}</span>
+              <span *ngIf="accessResult.enrollment?.paymentMethod"><strong>Method:</strong> {{ accessResult.enrollment?.paymentMethod }}</span>
+              <span *ngIf="accessResult.enrollment?.transactionId"><strong>TrxID:</strong> {{ accessResult.enrollment?.transactionId }}</span>
+              <span *ngIf="accessResult.enrollment?.amount"><strong>Amount:</strong> ৳{{ accessResult.enrollment?.amount | number }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" (click)="verifyAccess()"
+                      class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white font-bold text-xs hover:border-brand-blue transition">
+                Refresh Approval Status
+              </button>
+              <a *ngIf="accessResult.adminWhatsappUrl" [href]="accessResult.adminWhatsappUrl" target="_blank" rel="noopener"
+                 class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                Contact Admin on WhatsApp
+              </a>
+            </div>
+          </div>
+
+          <!-- APPROVED & UNLOCKED COURSE ACCESS -->
+          <div *ngIf="accessResult && accessResult.accessGranted"
+               class="rounded-2xl p-6 bg-emerald-50/80 dark:bg-emerald-950/25 border-2 border-emerald-300 dark:border-emerald-700 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-black text-lg">✓</div>
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Verified &amp; Approved Enrollment</span>
+                  <h3 class="text-lg font-extrabold font-cinzel text-slate-900 dark:text-white">
+                    Welcome, {{ accessResult.enrollment?.studentName }}! Your Course Access is Active
+                  </h3>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold">
+                {{ accessResult.enrollment?.id }}
+              </span>
+            </div>
+
+            <div *ngIf="accessVideoEmbed(accessResult.courseAccess?.accessVideoUrl) as privateEmbed" class="relative w-full aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-lg">
+              <iframe [src]="privateEmbed" [title]="course.title + ' course video'"
+                class="absolute inset-0 w-full h-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen></iframe>
+            </div>
+
+            <div *ngIf="accessResult.courseAccess?.accessInstructions"
+                 class="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-emerald-200 dark:border-emerald-800/60 text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed">
+              {{ accessResult.courseAccess?.accessInstructions }}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <a *ngIf="accessResult.courseAccess?.accessUrl"
+                 [href]="accessResult.courseAccess?.accessUrl"
+                 target="_blank" rel="noopener"
+                 class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-wider shadow transition">
+                Open Course Portal / Class Link &rarr;
+              </a>
+              <span class="text-xs text-slate-600 dark:text-slate-300">
+                <strong>Batch:</strong> {{ accessResult.courseAccess?.upcomingBatch || course.upcomingBatch }} &bull;
+                <strong>Platform:</strong> {{ accessResult.courseAccess?.platform || course.platform }}
+              </span>
             </div>
           </div>
         </div>
@@ -102,78 +219,24 @@ import { SeoService } from '../../services/seo.service';
       </div>
     </section>
 
-    <div *ngIf="showEnroll" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 relative text-slate-900 dark:text-white" (click)="$event.stopPropagation()">
-        <button type="button" (click)="closeEnrollModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1">
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-
-        <div *ngIf="!enrollmentSuccess && course">
-          <div class="mb-5">
-            <span class="text-xs font-bold uppercase tracking-wider text-brand-accent bg-amber-50 dark:bg-amber-900/30 px-2.5 py-1 rounded">Course Enrollment</span>
-            <h3 class="text-xl font-bold font-cinzel text-slate-900 dark:text-white mt-2">{{ course.title }}</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" *ngIf="showCoursePrice(course)">
-              Tuition Fee:
-              <strong class="text-brand-accent font-bold" *ngIf="course.showFree">FREE</strong>
-              <strong class="text-brand-accent font-bold" *ngIf="!course.showFree">৳{{ displayCoursePrice(course) | number }} {{ course.currency || 'BDT' }}</strong>
-            </p>
-          </div>
-
-          <form (ngSubmit)="submitEnrollment()" class="space-y-4 text-xs">
-            <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name *</label>
-              <input type="text" [(ngModel)]="enrollForm.studentName" name="studentName" required
-                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm">
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Address *</label>
-              <input type="email" [(ngModel)]="enrollForm.email" name="email" required
-                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm">
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Phone / WhatsApp Number *</label>
-              <input type="tel" [(ngModel)]="enrollForm.phone" name="phone" required
-                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm">
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Special Notes / Organizational Sponsorship</label>
-              <textarea rows="2" [(ngModel)]="enrollForm.notes" name="notes"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-accent text-sm"></textarea>
-            </div>
-            <button type="submit" [disabled]="enrolling"
-                    class="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-accent to-brand-accentLight text-brand-dark font-extrabold text-xs uppercase tracking-wider hover:brightness-110 shadow-gold-glow transition">
-              <span *ngIf="!enrolling">Confirm Registration & Reserve Seat →</span>
-              <span *ngIf="enrolling">Processing Registration...</span>
-            </button>
-          </form>
-        </div>
-
-        <div *ngIf="enrollmentSuccess && course" class="text-center py-6 space-y-4">
-          <div class="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center text-3xl mx-auto">✓</div>
-          <h4 class="text-xl font-bold font-cinzel text-slate-900 dark:text-white">Seat Reserved Successfully!</h4>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
-            Thank you for enrolling in <strong>{{ course.title }}</strong>. Our admissions team will email onboarding instructions to <strong>{{ enrollForm.email }}</strong>.
-          </p>
-          <button type="button" (click)="closeEnrollModal()" class="px-6 py-2.5 bg-brand-dark dark:bg-slate-800 text-white rounded-xl text-xs font-bold">Close Window</button>
-        </div>
-      </div>
-    </div>
+    <app-course-enroll-modal
+      [course]="showEnroll ? course : null"
+      (closed)="closeEnrollModal()"
+      (enrolled)="onEnrolled($event)">
+    </app-course-enroll-modal>
   `
 })
 export class CourseDetailComponent implements OnInit {
   course: CourseItem | null = null;
   missing = false;
   showEnroll = false;
-  enrolling = false;
-  enrollmentSuccess = false;
-  private youtubeCache = new Map<string, SafeResourceUrl | null>();
 
-  enrollForm = {
-    studentName: '',
-    email: '',
-    phone: '',
-    notes: ''
-  };
+  accessIdentifier = '';
+  checkingAccess = false;
+  accessError = '';
+  accessResult: CourseAccessResponse | null = null;
+
+  private youtubeCache = new Map<string, SafeResourceUrl | null>();
 
   constructor(
     private route: ActivatedRoute,
@@ -196,7 +259,10 @@ export class CourseDetailComponent implements OnInit {
     this.course = null;
     this.missing = false;
     this.showEnroll = false;
-    this.enrollmentSuccess = false;
+    this.accessResult = null;
+    this.accessError = '';
+    this.accessIdentifier = '';
+
     this.api.getCourseById(id).subscribe({
       next: (course) => {
         if (!course) {
@@ -212,6 +278,13 @@ export class CourseDetailComponent implements OnInit {
         this.api.trackCourseView(course.id).subscribe((result) => {
           if (this.course && result?.views != null) this.course.views = result.views;
         });
+
+        const saved = getLocalEnrollment(course.id);
+        if (saved?.enrollmentId || saved?.email) {
+          this.accessIdentifier = saved.enrollmentId || saved.email;
+          this.verifyAccess();
+        }
+
         if (this.route.snapshot.queryParamMap.get('enroll') === '1') {
           this.openEnrollModal();
         }
@@ -249,7 +322,12 @@ export class CourseDetailComponent implements OnInit {
 
   youtubeEmbed(course: CourseItem): SafeResourceUrl | null {
     if (!course?.showYoutube || !course.youtubeUrl) return null;
-    const key = String(course.youtubeUrl).trim();
+    return this.accessVideoEmbed(course.youtubeUrl);
+  }
+
+  accessVideoEmbed(url?: string): SafeResourceUrl | null {
+    const key = String(url || '').trim();
+    if (!key) return null;
     if (this.youtubeCache.has(key)) return this.youtubeCache.get(key) || null;
     const id = this.extractYoutubeId(key);
     const safe = id
@@ -261,36 +339,33 @@ export class CourseDetailComponent implements OnInit {
 
   openEnrollModal(): void {
     this.showEnroll = true;
-    this.enrollmentSuccess = false;
   }
 
   closeEnrollModal(): void {
     this.showEnroll = false;
-    this.enrollForm = { studentName: '', email: '', phone: '', notes: '' };
   }
 
-  submitEnrollment(): void {
-    if (!this.course) return;
-    if (!this.enrollForm.studentName || !this.enrollForm.email || !this.enrollForm.phone) {
-      alert('Please fill out name, email, and phone.');
-      return;
+  onEnrolled(res: any): void {
+    if (res?.enrollment?.id || res?.enrollment?.email) {
+      this.accessIdentifier = res.enrollment.id || res.enrollment.email;
+      this.verifyAccess();
     }
-    this.enrolling = true;
-    this.api.enrollCourse({
-      courseId: this.course.id,
-      studentName: this.enrollForm.studentName,
-      email: this.enrollForm.email,
-      phone: this.enrollForm.phone,
-      notes: this.enrollForm.notes,
-      preferredFormat: this.course.deliveryMode
-    }).subscribe({
-      next: () => {
-        this.enrolling = false;
-        this.enrollmentSuccess = true;
+  }
+
+  verifyAccess(): void {
+    if (!this.course) return;
+    const id = this.accessIdentifier.trim();
+    if (!id) return;
+    this.checkingAccess = true;
+    this.accessError = '';
+    this.api.checkCourseAccess({ courseId: this.course.id, identifier: id }).subscribe({
+      next: (res) => {
+        this.checkingAccess = false;
+        this.accessResult = res;
       },
-      error: () => {
-        this.enrolling = false;
-        alert('Enrollment error. Please reach out to contact@mmrrise.com.');
+      error: (err) => {
+        this.checkingAccess = false;
+        this.accessError = err?.error?.error || 'Could not verify course access right now.';
       }
     });
   }

@@ -71,8 +71,73 @@ export interface CourseItem {
   showYoutube?: boolean;
   youtubeThumbnail?: string;
   useYoutubeThumbnail?: boolean;
+  hasAccessContent?: boolean;
   published?: boolean;
   views?: number;
+}
+
+export interface ManualPaymentMethod {
+  id: string;
+  name: string;
+  accountNumber: string;
+  accountType: string;
+  instructions: string;
+  badgeColor: string;
+  enabled: boolean;
+}
+
+export interface ManualPaymentField {
+  id: string;
+  label: string;
+  type: 'text' | 'number' | 'date' | 'tel' | 'email' | 'textarea' | string;
+  placeholder: string;
+  required: boolean;
+  enabled: boolean;
+  prefillCoursePrice?: boolean;
+}
+
+export interface ManualPaymentSettings {
+  enabled: boolean;
+  adminWhatsapp: string;
+  adminWhatsappLabel: string;
+  autoOpenWhatsapp: boolean;
+  whatsappMessageIntro: string;
+  methods: ManualPaymentMethod[];
+  fields: ManualPaymentField[];
+}
+
+export interface CourseAccessResponse {
+  found: boolean;
+  accessGranted: boolean;
+  status?: string;
+  paymentStatus?: string;
+  message?: string;
+  adminWhatsappUrl?: string;
+  adminWhatsappPhone?: string;
+  enrollment?: {
+    id: string;
+    accessCode?: string;
+    studentName: string;
+    email: string;
+    courseTitle: string;
+    paymentMethod?: string;
+    amount?: number;
+    currency?: string;
+    transactionId?: string;
+    paymentDate?: string;
+    approvedAt?: string;
+    accessNote?: string;
+    createdAt?: string;
+  };
+  courseAccess?: {
+    accessUrl: string;
+    accessVideoUrl: string;
+    accessInstructions: string;
+    platform: string;
+    upcomingBatch: string;
+    deliveryMode: string;
+    features: string[];
+  };
 }
 
 export interface BookingPackage {
@@ -107,8 +172,73 @@ export interface SpeakingTopic {
   showYoutube?: boolean;
   youtubeThumbnail?: string;
   useYoutubeThumbnail?: boolean;
+  hasAccessContent?: boolean;
   published?: boolean;
   views?: number;
+}
+
+export interface ManualPaymentMethod {
+  id: string;
+  name: string;
+  accountNumber: string;
+  accountType: string;
+  instructions: string;
+  badgeColor: string;
+  enabled: boolean;
+}
+
+export interface ManualPaymentField {
+  id: string;
+  label: string;
+  type: 'text' | 'number' | 'date' | 'tel' | 'email' | 'textarea' | string;
+  placeholder: string;
+  required: boolean;
+  enabled: boolean;
+  prefillCoursePrice?: boolean;
+}
+
+export interface ManualPaymentSettings {
+  enabled: boolean;
+  adminWhatsapp: string;
+  adminWhatsappLabel: string;
+  autoOpenWhatsapp: boolean;
+  whatsappMessageIntro: string;
+  methods: ManualPaymentMethod[];
+  fields: ManualPaymentField[];
+}
+
+export interface CourseAccessResponse {
+  found: boolean;
+  accessGranted: boolean;
+  status?: string;
+  paymentStatus?: string;
+  message?: string;
+  adminWhatsappUrl?: string;
+  adminWhatsappPhone?: string;
+  enrollment?: {
+    id: string;
+    accessCode?: string;
+    studentName: string;
+    email: string;
+    courseTitle: string;
+    paymentMethod?: string;
+    amount?: number;
+    currency?: string;
+    transactionId?: string;
+    paymentDate?: string;
+    approvedAt?: string;
+    accessNote?: string;
+    createdAt?: string;
+  };
+  courseAccess?: {
+    accessUrl: string;
+    accessVideoUrl: string;
+    accessInstructions: string;
+    platform: string;
+    upcomingBatch: string;
+    deliveryMode: string;
+    features: string[];
+  };
 }
 
 export interface MediaItem {
@@ -126,8 +256,73 @@ export interface MediaItem {
   showYoutube?: boolean;
   youtubeThumbnail?: string;
   useYoutubeThumbnail?: boolean;
+  hasAccessContent?: boolean;
   published?: boolean;
   views?: number;
+}
+
+export interface ManualPaymentMethod {
+  id: string;
+  name: string;
+  accountNumber: string;
+  accountType: string;
+  instructions: string;
+  badgeColor: string;
+  enabled: boolean;
+}
+
+export interface ManualPaymentField {
+  id: string;
+  label: string;
+  type: 'text' | 'number' | 'date' | 'tel' | 'email' | 'textarea' | string;
+  placeholder: string;
+  required: boolean;
+  enabled: boolean;
+  prefillCoursePrice?: boolean;
+}
+
+export interface ManualPaymentSettings {
+  enabled: boolean;
+  adminWhatsapp: string;
+  adminWhatsappLabel: string;
+  autoOpenWhatsapp: boolean;
+  whatsappMessageIntro: string;
+  methods: ManualPaymentMethod[];
+  fields: ManualPaymentField[];
+}
+
+export interface CourseAccessResponse {
+  found: boolean;
+  accessGranted: boolean;
+  status?: string;
+  paymentStatus?: string;
+  message?: string;
+  adminWhatsappUrl?: string;
+  adminWhatsappPhone?: string;
+  enrollment?: {
+    id: string;
+    accessCode?: string;
+    studentName: string;
+    email: string;
+    courseTitle: string;
+    paymentMethod?: string;
+    amount?: number;
+    currency?: string;
+    transactionId?: string;
+    paymentDate?: string;
+    approvedAt?: string;
+    accessNote?: string;
+    createdAt?: string;
+  };
+  courseAccess?: {
+    accessUrl: string;
+    accessVideoUrl: string;
+    accessInstructions: string;
+    platform: string;
+    upcomingBatch: string;
+    deliveryMode: string;
+    features: string[];
+  };
 }
 
 export interface FaqItem {
@@ -139,8 +334,73 @@ export interface FaqItem {
   showYoutube?: boolean;
   youtubeThumbnail?: string;
   useYoutubeThumbnail?: boolean;
+  hasAccessContent?: boolean;
   published?: boolean;
   views?: number;
+}
+
+export interface ManualPaymentMethod {
+  id: string;
+  name: string;
+  accountNumber: string;
+  accountType: string;
+  instructions: string;
+  badgeColor: string;
+  enabled: boolean;
+}
+
+export interface ManualPaymentField {
+  id: string;
+  label: string;
+  type: 'text' | 'number' | 'date' | 'tel' | 'email' | 'textarea' | string;
+  placeholder: string;
+  required: boolean;
+  enabled: boolean;
+  prefillCoursePrice?: boolean;
+}
+
+export interface ManualPaymentSettings {
+  enabled: boolean;
+  adminWhatsapp: string;
+  adminWhatsappLabel: string;
+  autoOpenWhatsapp: boolean;
+  whatsappMessageIntro: string;
+  methods: ManualPaymentMethod[];
+  fields: ManualPaymentField[];
+}
+
+export interface CourseAccessResponse {
+  found: boolean;
+  accessGranted: boolean;
+  status?: string;
+  paymentStatus?: string;
+  message?: string;
+  adminWhatsappUrl?: string;
+  adminWhatsappPhone?: string;
+  enrollment?: {
+    id: string;
+    accessCode?: string;
+    studentName: string;
+    email: string;
+    courseTitle: string;
+    paymentMethod?: string;
+    amount?: number;
+    currency?: string;
+    transactionId?: string;
+    paymentDate?: string;
+    approvedAt?: string;
+    accessNote?: string;
+    createdAt?: string;
+  };
+  courseAccess?: {
+    accessUrl: string;
+    accessVideoUrl: string;
+    accessInstructions: string;
+    platform: string;
+    upcomingBatch: string;
+    deliveryMode: string;
+    features: string[];
+  };
 }
 
 export interface VirtualProduct {
@@ -162,8 +422,73 @@ export interface VirtualProduct {
   showYoutube?: boolean;
   youtubeThumbnail?: string;
   useYoutubeThumbnail?: boolean;
+  hasAccessContent?: boolean;
   published?: boolean;
   views?: number;
+}
+
+export interface ManualPaymentMethod {
+  id: string;
+  name: string;
+  accountNumber: string;
+  accountType: string;
+  instructions: string;
+  badgeColor: string;
+  enabled: boolean;
+}
+
+export interface ManualPaymentField {
+  id: string;
+  label: string;
+  type: 'text' | 'number' | 'date' | 'tel' | 'email' | 'textarea' | string;
+  placeholder: string;
+  required: boolean;
+  enabled: boolean;
+  prefillCoursePrice?: boolean;
+}
+
+export interface ManualPaymentSettings {
+  enabled: boolean;
+  adminWhatsapp: string;
+  adminWhatsappLabel: string;
+  autoOpenWhatsapp: boolean;
+  whatsappMessageIntro: string;
+  methods: ManualPaymentMethod[];
+  fields: ManualPaymentField[];
+}
+
+export interface CourseAccessResponse {
+  found: boolean;
+  accessGranted: boolean;
+  status?: string;
+  paymentStatus?: string;
+  message?: string;
+  adminWhatsappUrl?: string;
+  adminWhatsappPhone?: string;
+  enrollment?: {
+    id: string;
+    accessCode?: string;
+    studentName: string;
+    email: string;
+    courseTitle: string;
+    paymentMethod?: string;
+    amount?: number;
+    currency?: string;
+    transactionId?: string;
+    paymentDate?: string;
+    approvedAt?: string;
+    accessNote?: string;
+    createdAt?: string;
+  };
+  courseAccess?: {
+    accessUrl: string;
+    accessVideoUrl: string;
+    accessInstructions: string;
+    platform: string;
+    upcomingBatch: string;
+    deliveryMode: string;
+    features: string[];
+  };
 }
 
 @Injectable({
@@ -217,13 +542,59 @@ export class ApiService {
     );
   }
 
-  enrollCourse(data: any): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/courses/enroll`, data).pipe(
+  getPaymentSettings(): Observable<ManualPaymentSettings> {
+    return this.http.get<ManualPaymentSettings>(`${this.apiUrl}/payment-settings`).pipe(
       catchError(() => of({
-        message: 'Course enrollment received! Our team will contact you with batch details.',
-        enrollment: { id: `ENR-${Date.now()}`, ...data, status: 'Confirmed' }
+        enabled: true,
+        adminWhatsapp: '+8801714113030',
+        adminWhatsappLabel: 'MMR Rise Admissions Admin',
+        autoOpenWhatsapp: true,
+        whatsappMessageIntro: 'New Course Enrollment & Manual Payment Submission',
+        methods: [
+          {
+            id: 'bkash',
+            name: 'bKash',
+            accountNumber: '01714-113030',
+            accountType: 'Personal (Send Money)',
+            instructions: 'Send the exact course fee via bKash Send Money, then submit your Transaction ID and payment details.',
+            badgeColor: '#E2136E',
+            enabled: true
+          },
+          {
+            id: 'nagad',
+            name: 'Nagad',
+            accountNumber: '01714-113030',
+            accountType: 'Personal (Send Money)',
+            instructions: 'Send the exact course fee via Nagad Send Money, then submit your Transaction ID and payment details.',
+            badgeColor: '#F6921E',
+            enabled: true
+          },
+          {
+            id: 'rocket',
+            name: 'Rocket',
+            accountNumber: '01714-113030',
+            accountType: 'Personal (Send Money)',
+            instructions: 'Send the exact course fee via Rocket Send Money, then submit your Transaction ID and payment details.',
+            badgeColor: '#8C3494',
+            enabled: true
+          }
+        ],
+        fields: [
+          { id: 'amount', label: 'Paid Amount (BDT)', type: 'number', placeholder: 'e.g. 25000', required: true, enabled: true, prefillCoursePrice: true },
+          { id: 'transactionId', label: 'Transaction ID (TrxID)', type: 'text', placeholder: 'e.g. BGH7K92LMN', required: true, enabled: true },
+          { id: 'paymentDate', label: 'Payment Date', type: 'date', placeholder: '', required: true, enabled: true },
+          { id: 'senderPhone', label: 'Sender Phone Number', type: 'tel', placeholder: 'e.g. 017XXXXXXXX', required: true, enabled: true }
+        ]
       }))
     );
+  }
+
+  enrollCourse(data: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/courses/enroll`, data);
+  }
+
+  checkCourseAccess(payload: { courseId: string; identifier: string }): Observable<CourseAccessResponse> {
+    return this.http.post<CourseAccessResponse>(`${this.apiUrl}/courses/access`, payload);
   }
 
   getBookingSlots(): Observable<{ slots: BookingSlot[], packages: BookingPackage[] }> {

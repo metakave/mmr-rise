@@ -164,15 +164,18 @@ import { DateDisplayPipe } from '../../pipes/date-display.pipe';
 
           <div #servicesTrack class="flex gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 px-8 md:px-10 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div *ngFor="let s of services"
-                 class="service-card snap-start shrink-0 w-[min(100%,300px)] sm:w-[calc(50%-0.75rem)] lg:w-[calc((100%-3rem)/3)] bg-white dark:bg-slate-900/90 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-executive hover:shadow-xl hover:border-brand-accent dark:hover:border-brand-accent transition duration-300 flex flex-col justify-between group">
+                 (click)="openService(s.id)"
+                 class="service-card snap-start shrink-0 w-[min(100%,300px)] sm:w-[calc(50%-0.75rem)] lg:w-[calc((100%-3rem)/3)] bg-white dark:bg-slate-900/90 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-executive hover:shadow-xl hover:border-brand-accent dark:hover:border-brand-accent transition duration-300 flex flex-col justify-between group cursor-pointer">
               <div>
                 <img *ngIf="serviceCardImage(s)" [src]="serviceCardImage(s)" [alt]="s.title" class="w-full h-40 object-cover">
                 <div class="p-7 pb-0">
-                <div class="flex items-center justify-between mb-4">
-                  <span class="text-xs font-semibold px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 group-hover:bg-amber-50 group-hover:text-amber-800 transition">
+                <div class="flex flex-col items-start gap-2 mb-4">
+                  <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 group-hover:bg-amber-50 group-hover:text-amber-800 transition whitespace-nowrap">
                     {{ s.badge }}
                   </span>
-                  <span class="text-xs text-slate-400 font-medium">{{ s.duration }}</span>
+                  <span class="text-xs text-slate-500 dark:text-slate-400 font-medium leading-snug">
+                    {{ s.duration }}
+                  </span>
                 </div>
 
                 <h3 class="text-xl font-bold text-slate-900 dark:text-white group-hover:text-brand-blue transition mb-2">
@@ -195,11 +198,13 @@ import { DateDisplayPipe } from '../../pipes/date-display.pipe';
               </div>
 
               <div class="p-7 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                <a [routerLink]="['/services']" [fragment]="s.id" class="text-xs font-bold text-slate-900 dark:text-slate-200 hover:text-brand-blue flex items-center gap-1">
+                <a [routerLink]="['/services']" [fragment]="s.id" (click)="$event.stopPropagation()" class="text-xs font-bold text-slate-900 dark:text-slate-200 hover:text-brand-blue flex items-center gap-1">
                   {{ c.servicesSection?.viewLabel || 'View Full Delivery Scope →' }}
                 </a>
-                <app-cms-link [path]="c.servicesSection?.bookPath || '/booking'" [label]="c.servicesSection?.bookLabel || 'Book'"
-                  className="text-xs px-3 py-1.5 rounded-lg bg-brand-dark dark:bg-slate-800 text-white hover:bg-brand-blue transition font-medium"></app-cms-link>
+                <span (click)="$event.stopPropagation()">
+                  <app-cms-link [path]="c.servicesSection?.bookPath || '/booking'" [label]="c.servicesSection?.bookLabel || 'Book'"
+                    className="text-xs px-3 py-1.5 rounded-lg bg-brand-dark dark:bg-slate-800 text-white hover:bg-brand-blue transition font-medium"></app-cms-link>
+                </span>
               </div>
             </div>
           </div>
@@ -240,9 +245,9 @@ import { DateDisplayPipe } from '../../pipes/date-display.pipe';
             <img *ngIf="courseCardImage(course)" [src]="courseCardImage(course)" [alt]="course.title" class="w-full h-40 object-cover">
             <div class="p-7 flex flex-col justify-between flex-1">
               <div>
-                <div class="flex items-center justify-between text-xs mb-3">
-                  <span class="px-2.5 py-1 rounded-full bg-brand-accent/20 text-brand-accent font-semibold">{{ course.category }}</span>
-                  <span class="text-slate-500 dark:text-slate-400">{{ course.deliveryMode }}</span>
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs mb-3">
+                  <span class="px-2.5 py-1 rounded-full bg-brand-accent/20 text-brand-accent font-semibold whitespace-nowrap shrink-0">{{ course.category }}</span>
+                  <span class="text-slate-500 dark:text-slate-400 leading-snug">{{ course.deliveryMode }}</span>
                 </div>
 
                 <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2 leading-snug">{{ course.title }}</h3>
@@ -385,6 +390,10 @@ export class HomeComponent implements OnInit, OnDestroy {
   ];
 
   constructor(private api: ApiService, private site: SiteContentService, private router: Router) {}
+
+  openService(id: string): void {
+    this.router.navigate(['/services'], { fragment: id });
+  }
 
   openCourse(id: string): void {
     this.router.navigate(['/courses', id]);

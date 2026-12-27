@@ -17,6 +17,12 @@ import { registerCms, cmsRequireAuth } from './cmsApi.js';
 import { formatDisplayDate } from './dateFormat.js';
 import { trackConnectEvent, getConnectStats } from './connectAnalytics.js';
 import { readJsonCached, writeJsonCached, flushJsonCache } from './jsonCache.js';
+import {
+  getPaymentSettings,
+  getPublicPaymentSettings,
+  buildAdminWhatsappNotification,
+  normalizeWhatsappDigits
+} from './paymentSettings.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -150,9 +156,30 @@ app.post('/api/services/:id/view', (req, res) => {
 });
 
 // 4. Courses (Online & Offline)
+const sanitizePublicCourse = (course) => {
+  if (!course || typeof course !== 'object') return course;
+  const { accessUrl, accessVideoUrl, accessInstructions, ...rest } = course;
+  return {
+    ...rest,
+    hasAccessContent: Boolean(
+      String(accessUrl || '').trim()
+      || String(accessVideoUrl || '').trim()
+      || String(accessInstructions || '').trim()
+    )
+  };
+};
+
 app.get('/api/courses', (req, res) => {
-  const courses = (readJson('courses.json') || []).filter((item) => item && item.published !== false);
+  const courses = (readJson('courses.json') || [])
+    .filter((item) => item && item.published !== false)
+    .map(sanitizePublicCourse);
   res.json(courses);
+});
+
+// 4a. Public Manual Payment Settings (bKash, Nagad, Rocket, custom fields, admin WhatsApp)
+app.get('/api/payment-settings', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(getPublicPaymentSettings(DATA_DIR));
 });
 
 // 4b. Corporate Training Portfolio (24 Programs)
@@ -172,7 +199,7 @@ app.get('/api/courses/:id', (req, res) => {
   const courses = readJson('courses.json') || [];
   const course = courses.find((c) => c && c.id === req.params.id && c.published !== false);
   if (!course) return res.status(404).json({ error: 'Course not found' });
-  res.json(course);
+  res.json(sanitizePublicCourse(course));
 });
 
 app.post('/api/courses/:id/view', (req, res) => {
@@ -183,38 +210,229 @@ app.post('/api/courses/:id/view', (req, res) => {
 });
 
 app.post('/api/courses/enroll', (req, res) => {
-  const { courseId, studentName, email, phone, organization, preferredFormat, notes } = req.body;
-  if (!courseId || !studentName || !email || !phone) {
-    return res.status(400).json({ error: 'Missing required enrollment details (courseId, studentName, email, phone)' });
-  }
-
-  const courses = readJson('courses.json') || [];
-  const course = courses.find((c) => c && c.id === courseId);
-  if (!course) return res.status(404).json({ error: 'Course not found' });
-
-  const enrollmentsFile = 'enrollments.json';
-  const enrollments = readJson(enrollmentsFile) || [];
-  const newEnrollment = {
-    id: `ENR-${Date.now()}`,
+  const {
     courseId,
-    courseTitle: course.title,
     studentName,
     email,
     phone,
-    organization: organization || 'Individual',
-    preferredFormat: preferredFormat || course.deliveryMode,
-    amount: (Number(course.discountPrice) > 0 ? Number(course.discountPrice) : Number(course.price)) || 0,
-    currency: course.currency,
-    status: 'Pending Confirmation',
+    organization,
+    preferredFormat,
+    notes,
+    paymentMethodId,
+    paymentFields
+  } = req.body || {};
+
+  const cleanName = String(studentName || '').trim();
+  const cleanEmail = String(email || '').trim();
+  const cleanPhone = String(phone || '').trim();
+  if (!courseId || !cleanName || !cleanEmail || !cleanPhone) {
+    return res.status(400).json({ error: 'Missing required enrollment details (courseId, studentName, email, phone).' });
+  }
+
+  const courses = readJson('courses.json') || [];
+  const course = courses.find((c) => c && c.id === courseId && c.published !== false);
+  if (!course) return res.status(404).json({ error: 'Course not found.' });
+
+  const settings = getPaymentSettings(DATA_DIR);
+  const enabledMethods = settings.methods.filter((m) => m.enabled !== false);
+  const enabledFields = settings.fields.filter((f) => f.enabled !== false);
+  const courseFee = course.showFree
+    ? 0
+    : ((Number(course.discountPrice) > 0 ? Number(course.discountPrice) : Number(course.price)) || 0);
+  const requiresManualPayment = settings.enabled && enabledMethods.length > 0 && courseFee > 0;
+
+  let selectedMethod = null;
+  const submittedFieldValues = paymentFields && typeof paymentFields === 'object' ? paymentFields : {};
+  const recordedFields = [];
+
+  if (requiresManualPayment) {
+    selectedMethod = enabledMethods.find((m) => m.id === String(paymentMethodId || '').trim().toLowerCase());
+    if (!selectedMethod) {
+      return res.status(400).json({ error: 'Please select a valid payment method (e.g. bKash, Nagad, Rocket).' });
+    }
+    for (const field of enabledFields) {
+      const rawVal = submittedFieldValues[field.id];
+      const val = rawVal == null ? '' : String(rawVal).trim();
+      if (field.required && !val) {
+        return res.status(400).json({ error: `Please enter ${field.label}.` });
+      }
+      if (val !== '') {
+        recordedFields.push({
+          id: field.id,
+          label: field.label,
+          type: field.type,
+          value: val
+        });
+      }
+    }
+  } else if (paymentMethodId) {
+    selectedMethod = enabledMethods.find((m) => m.id === String(paymentMethodId).trim().toLowerCase()) || null;
+  }
+
+  const findFieldValue = (ids) => {
+    const found = recordedFields.find((f) => ids.includes(f.id.toLowerCase()));
+    return found ? found.value : '';
+  };
+
+  const paidAmountRaw = findFieldValue(['amount', 'paidamount', 'paid_amount']);
+  const paidAmountNum = paidAmountRaw !== '' && !Number.isNaN(Number(paidAmountRaw))
+    ? Number(paidAmountRaw)
+    : courseFee;
+  const transactionId = findFieldValue(['transactionid', 'transaction_id', 'trxid', 'trx_id']);
+  const paymentDate = findFieldValue(['paymentdate', 'payment_date', 'date']);
+  const senderPhone = findFieldValue(['senderphone', 'sender_phone', 'phonenumber', 'phone_number', 'phone']);
+
+  const now = Date.now();
+  const accessCode = `MMR-${String(now).slice(-6)}`;
+  const enrollmentsFile = 'enrollments.json';
+  const enrollments = readJson(enrollmentsFile) || [];
+  const isFree = courseFee === 0;
+
+  const newEnrollment = {
+    id: `ENR-${now}`,
+    accessCode,
+    courseId,
+    courseTitle: course.title,
+    studentName: cleanName,
+    email: cleanEmail,
+    phone: cleanPhone,
+    organization: String(organization || 'Individual').trim() || 'Individual',
+    preferredFormat: String(preferredFormat || course.deliveryMode || '').trim(),
+    courseFee,
+    amount: paidAmountNum,
+    paidAmount: paidAmountNum,
+    currency: course.currency || 'BDT',
+    paymentMethodId: selectedMethod ? selectedMethod.id : (isFree ? 'free' : ''),
+    paymentMethod: selectedMethod ? selectedMethod.name : (isFree ? 'Free Enrollment' : 'Manual'),
+    paymentAccountNumber: selectedMethod ? selectedMethod.accountNumber : '',
+    transactionId,
+    paymentDate,
+    senderPhone,
+    paymentFields: recordedFields,
+    paymentStatus: isFree ? 'Free Enrollment' : 'Pending Verification',
+    status: isFree ? 'Approved' : 'Pending Approval',
+    accessGranted: isFree,
+    approvedAt: isFree ? new Date().toISOString() : '',
+    notes: String(notes || '').trim(),
     createdAt: new Date().toISOString()
   };
 
-  enrollments.push(newEnrollment);
+  enrollments.unshift(newEnrollment);
   writeJson(enrollmentsFile, enrollments);
 
+  const wa = buildAdminWhatsappNotification(settings, newEnrollment);
+
   res.status(201).json({
-    message: 'Enrollment request received successfully! Our team will contact you with batch details and payment verification.',
-    enrollment: newEnrollment
+    message: isFree
+      ? 'Enrollment confirmed! Your course access is now active.'
+      : 'Payment details submitted! Once our CMS admin verifies and approves your payment, your course access will be unlocked.',
+    enrollment: newEnrollment,
+    adminWhatsappUrl: wa.url,
+    adminWhatsappPhone: wa.phone,
+    adminWhatsappLabel: settings.adminWhatsappLabel,
+    adminWhatsappMessage: wa.message,
+    autoOpenWhatsapp: settings.autoOpenWhatsapp === true
+  });
+});
+
+// 4c. Verify Course Access Status (Unlocks Course Portal & Materials only after CMS Approval)
+app.post('/api/courses/access', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const courseId = String(req.body?.courseId || '').trim();
+  const query = String(req.body?.identifier || req.body?.email || req.body?.enrollmentId || req.body?.phone || '').trim();
+  if (!courseId || !query) {
+    return res.status(400).json({ error: 'Enter your email address, phone number, or Enrollment ID.' });
+  }
+
+  const courses = readJson('courses.json') || [];
+  const course = courses.find((c) => c && c.id === courseId && c.published !== false);
+  if (!course) return res.status(404).json({ error: 'Course not found.' });
+
+  const qLower = query.toLowerCase();
+  const qDigits = normalizeWhatsappDigits(query);
+
+  const enrollments = (readJson('enrollments.json') || []).filter((item) => item && item.courseId === courseId);
+  const matches = enrollments.filter((item) => {
+    const byEmail = String(item.email || '').trim().toLowerCase() === qLower;
+    const byId = String(item.id || '').trim().toLowerCase() === qLower;
+    const byCode = String(item.accessCode || '').trim().toLowerCase() === qLower;
+    const byPhone = qDigits.length >= 9 && (
+      normalizeWhatsappDigits(item.phone) === qDigits
+      || normalizeWhatsappDigits(item.senderPhone) === qDigits
+    );
+    return byEmail || byId || byCode || byPhone;
+  });
+
+  if (!matches.length) {
+    return res.json({
+      found: false,
+      accessGranted: false,
+      message: 'No enrollment found for this course with that email, phone, or Enrollment ID.'
+    });
+  }
+
+  const isApproved = (item) => item.accessGranted === true || String(item.status || '').toLowerCase() === 'approved';
+  const sorted = [...matches].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  const chosen = sorted.find(isApproved) || sorted[0];
+  const granted = isApproved(chosen);
+
+  const settings = getPaymentSettings(DATA_DIR);
+  const wa = buildAdminWhatsappNotification(settings, chosen);
+
+  if (!granted) {
+    return res.json({
+      found: true,
+      accessGranted: false,
+      status: chosen.status || 'Pending Approval',
+      paymentStatus: chosen.paymentStatus || 'Pending Verification',
+      enrollment: {
+        id: chosen.id,
+        accessCode: chosen.accessCode || '',
+        studentName: chosen.studentName,
+        email: chosen.email,
+        courseTitle: chosen.courseTitle,
+        paymentMethod: chosen.paymentMethod || '',
+        amount: chosen.amount,
+        currency: chosen.currency || 'BDT',
+        transactionId: chosen.transactionId || '',
+        paymentDate: chosen.paymentDate || '',
+        createdAt: chosen.createdAt
+      },
+      adminWhatsappUrl: wa.url,
+      adminWhatsappPhone: wa.phone,
+      message: String(chosen.status || '').toLowerCase() === 'rejected'
+        ? 'This payment submission was not approved. Please contact our admissions admin on WhatsApp for assistance.'
+        : 'Your payment submission is currently pending admin verification. Once approved in CMS, your course access will unlock here automatically.'
+    });
+  }
+
+  return res.json({
+    found: true,
+    accessGranted: true,
+    status: chosen.status || 'Approved',
+    paymentStatus: chosen.paymentStatus || 'Verified & Approved',
+    enrollment: {
+      id: chosen.id,
+      accessCode: chosen.accessCode || '',
+      studentName: chosen.studentName,
+      email: chosen.email,
+      courseTitle: chosen.courseTitle,
+      paymentMethod: chosen.paymentMethod || '',
+      amount: chosen.amount,
+      currency: chosen.currency || 'BDT',
+      transactionId: chosen.transactionId || '',
+      approvedAt: chosen.approvedAt || chosen.updatedAt || chosen.createdAt,
+      accessNote: chosen.accessNote || ''
+    },
+    courseAccess: {
+      accessUrl: chosen.accessUrl || course.accessUrl || '',
+      accessVideoUrl: course.accessVideoUrl || course.youtubeUrl || '',
+      accessInstructions: chosen.accessNote || course.accessInstructions || `Welcome to ${course.title}! Your seat is confirmed for ${course.upcomingBatch || 'the upcoming cohort'} (${course.platform || course.deliveryMode}).`,
+      platform: course.platform || '',
+      upcomingBatch: course.upcomingBatch || '',
+      deliveryMode: course.deliveryMode || '',
+      features: Array.isArray(course.features) ? course.features : []
+    }
   });
 });
 

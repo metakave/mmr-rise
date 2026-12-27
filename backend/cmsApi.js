@@ -14,6 +14,7 @@ import { toIsoDate } from './dateFormat.js';
 import { getConnectStats } from './connectAnalytics.js';
 import { sendCmsOutboundEmail, resolveUploadAttachments } from './emailService.js';
 import { readJsonCached, writeJsonCached } from './jsonCache.js';
+import { getPaymentSettings, normalizePaymentSettings } from './paymentSettings.js';
 import {
   listCampaigns,
   createCampaign,
@@ -34,7 +35,8 @@ const COLLECTIONS = {
   products: { file: 'products.json', kind: 'list' },
   'training-portfolio': { file: 'training-portfolio.json', kind: 'list' },
   profile: { file: 'profile.json', kind: 'object' },
-  blogs: { file: 'blogs.json', kind: 'list' }
+  blogs: { file: 'blogs.json', kind: 'list' },
+  'payment-settings': { file: 'payment-settings.json', kind: 'object' }
 };
 
 const INBOX = {
@@ -49,7 +51,7 @@ const INBOX = {
 const INBOX_STATUSES = {
   contacts: ['Unread', 'Read', 'In Progress', 'Replied', 'Closed', 'Spam'],
   bookings: ['New', 'Confirmed', 'Completed', 'Cancelled', 'No-Show'],
-  enrollments: ['Pending Confirmation', 'Confirmed', 'Paid', 'Completed', 'Cancelled'],
+  enrollments: ['Pending Approval', 'Approved', 'Rejected', 'Pending Confirmation', 'Confirmed', 'Paid', 'Completed', 'Cancelled'],
   orders: ['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED'],
   newsletter: ['Active', 'Unsubscribed'],
   'speaking-requests': ['In Review', 'Accepted', 'Declined', 'Completed']
@@ -415,6 +417,9 @@ function normalizeRichCatalog(items, name) {
       showYoutube: source.showYoutube === true,
       youtubeThumbnail: String(source.youtubeThumbnail || ''),
       useYoutubeThumbnail: source.useYoutubeThumbnail === true,
+      accessUrl: String(source.accessUrl || '').trim(),
+      accessVideoUrl: String(source.accessVideoUrl || '').trim(),
+      accessInstructions: String(source.accessInstructions || '').trim(),
       published: source.published !== false,
       views: Math.max(0, Math.floor(Number(source.views) || 0))
     };
@@ -522,6 +527,9 @@ function normalizeCourses(items) {
       showYoutube: source.showYoutube === true,
       youtubeThumbnail: String(source.youtubeThumbnail || ''),
       useYoutubeThumbnail: source.useYoutubeThumbnail === true,
+      accessUrl: String(source.accessUrl || '').trim(),
+      accessVideoUrl: String(source.accessVideoUrl || '').trim(),
+      accessInstructions: String(source.accessInstructions || '').trim(),
       published: source.published !== false,
       views: Math.max(0, Math.floor(Number(source.views) || 0))
     };
@@ -685,6 +693,7 @@ export function registerCms(app, dataDir) {
     if (!meta) return res.status(404).json({ error: 'Unknown collection.' });
     let items = readJson(dataDir, meta.file, meta.kind === 'list' ? [] : {});
     if (req.params.name === 'profile') items = normalizeProfile(items);
+    if (req.params.name === 'payment-settings') items = getPaymentSettings(dataDir);
     res.json({ name: req.params.name, items });
   });
 
@@ -696,13 +705,14 @@ export function registerCms(app, dataDir) {
       return res.status(400).json({ error: 'This collection is a list.' });
     }
     if (meta.kind === 'object' && (!items || typeof items !== 'object' || Array.isArray(items))) {
-      return res.status(400).json({ error: 'Profile content must be an object.' });
+      return res.status(400).json({ error: 'Settings content must be an object.' });
     }
     let stored = items;
     if (req.params.name === 'blogs') stored = normalizeBlogs(items);
     if (req.params.name === 'services') stored = normalizeServices(items);
     if (req.params.name === 'courses') stored = normalizeCourses(items);
     if (req.params.name === 'profile') stored = normalizeProfile(items);
+    if (req.params.name === 'payment-settings') stored = normalizePaymentSettings(items);
     if (['speaking', 'media', 'faqs', 'products', 'training-portfolio'].includes(req.params.name)) {
       stored = normalizeRichCatalog(items, req.params.name);
     }
@@ -913,17 +923,47 @@ export function registerCms(app, dataDir) {
         return res.status(400).json({ error: `Invalid status. Use: ${statuses.join(', ')}` });
       }
       current.status = nextStatus;
+      if (box === 'enrollments') {
+        if (nextStatus === 'Approved') {
+          current.accessGranted = true;
+          current.paymentStatus = 'Verified & Approved';
+          current.approvedAt = new Date().toISOString();
+        } else if (nextStatus === 'Rejected' || nextStatus === 'Cancelled') {
+          current.accessGranted = false;
+          current.paymentStatus = nextStatus === 'Rejected' ? 'Rejected' : 'Cancelled';
+        } else if (nextStatus === 'Pending Approval' || nextStatus === 'Pending Confirmation') {
+          current.accessGranted = false;
+          current.paymentStatus = 'Pending Verification';
+        }
+      }
     }
-    if (req.body?.notes != null && 'notes' in current) {
+    if (req.body?.notes != null) {
       current.notes = String(req.body.notes || '').trim();
     }
-    if (req.body?.paymentStatus != null && 'paymentStatus' in current) {
+    if (req.body?.paymentStatus != null) {
       current.paymentStatus = String(req.body.paymentStatus || '').trim();
+    }
+    if (box === 'enrollments') {
+      if (req.body?.accessGranted != null) {
+        current.accessGranted = req.body.accessGranted === true;
+      }
+      if (req.body?.accessNote != null) {
+        current.accessNote = String(req.body.accessNote || '').trim();
+      }
+      if (req.body?.accessUrl != null) {
+        current.accessUrl = String(req.body.accessUrl || '').trim();
+      }
     }
     current.updatedAt = new Date().toISOString();
     items[index] = current;
     writeJson(dataDir, file, items);
-    res.json({ box, item: current, items, statuses });
+    const counts = {};
+    statuses.forEach((st) => { counts[st] = 0; });
+    items.forEach((entry) => {
+      const key = String(entry?.status || statuses[0] || 'New');
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    res.json({ box, item: current, items, statuses, counts });
   });
 
   app.post('/api/cms/send-email', requireAuth, async (req, res) => {
