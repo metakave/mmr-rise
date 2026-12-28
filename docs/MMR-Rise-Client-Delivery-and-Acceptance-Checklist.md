@@ -1,92 +1,55 @@
-# MMR Rise — Project Delivery Summary & Client Acceptance Checklist
+# Project Delivery & Acceptance Checklist — MMR Rise
 
-**Prepared For:** M Mukhlesur Rahman, PCC — Founder, MMR Rise  
-**Project:** Official Website, Self-Service Admin Panel (CMS), Booking & Course Payment Platform, and Premium Business Visiting Cards  
-**Live Website:** `http://63.142.245.23` *(Ready to connect with `mmrrise.com`)*  
-**Live Admin Panel:** `http://63.142.245.23/cms`  
-**Document Purpose:** Complete review and 100% delivery confirmation of all features delivered to date.
+**Date:** 28 December 2026  
+**Prepared For:** M Mukhlesur Rahman, PCC (Founder, MMR Rise)  
+**Live Website:** `http://63.142.245.23`  
+**Live Admin Panel:** `http://63.142.245.23/cms`
 
----
-
-## How to Use This Document
-
-Please review each section below alongside the live website, Admin Panel, and visiting card files. Tick **`[ ]`** beside each feature once reviewed, add any notes if needed, and complete the **Final Delivery Confirmation** at the end.
+Please review each delivered item below on the live website, Admin Panel, and brand stationery files. Tick **`[ ]`** beside each verified item and complete Section 5 to confirm delivery.
 
 ---
 
-## 1. Official Public Website & Visitor Experience
+## 1. Official Website Pages & Visitor Experience
 
-- [ ] **Home Page Showcase:** Executive hero section with Founder profile card, key impact numbers, *"Four Ways We Help"* summary, *"Why MMR Rise"* highlights, interactive Services showcase, Featured Courses, Latest Articles, Keynote Speaking spotlight, and consultation call-to-action buttons.
-- [ ] **About Mohammad Mukhlesur Rahman:** Complete executive biography, 20+ years corporate leadership journey, global credentials (ICF PCC, PMP, PgMP, PfMP, CPOA, DTM), coaching philosophy, and career highlights.
-- [ ] **About MMR Rise:** Firm vision, mission, advisory identity, and service pillars.
-- [ ] **Services Directory:** Dedicated detailed sections for Executive Coaching (CXOs, Rising Leaders, HR Leaders), Corporate Training, Strategic Consulting & Board Advisory, Working with Boards, and TechRise — including a clear 4-step *"How We Work"* engagement roadmap and ICF confidentiality commitment.
-- [ ] **Corporate Training Portfolio (24 Programs):** Searchable, organized directory of all 24 corporate training programs with outcomes and inquiry pathways.
-- [ ] **TechRise Wing:** Dedicated page presenting Technology Localization & Bangladesh Market Access advisory services.
-- [ ] **Academy & Courses Pages:** Browse all online, offline, and hybrid courses by category and format; open individual course detail pages with full curriculum, duration, upcoming batch schedule, regular/discounted pricing, and free-course support.
-- [ ] **Keynote Speaking Page:** Signature keynote topics, audience profiles, speaking formats, and an invitation/booking request form for corporate summits and events.
-- [ ] **Media & Thought Leadership Page:** Dedicated showcase layout for videos, podcasts, interviews, articles, and workshop galleries.
-- [ ] **Blog & Leadership Insights:** Published articles archive and full article reading pages, with the latest posts automatically highlighted on the homepage.
-- [ ] **Frequently Asked Questions (FAQ):** Searchable and categorized FAQ page answering client questions on retainers, confidentiality, coaching, training, and formats.
-- [ ] **Unified Message & Booking Hub + Contact Page:** Dedicated one-page hub to message or book immediately, alongside a complete Contact Office page with direct WhatsApp, email, and inquiry form.
-- [ ] **Light & Dark Theme + Mobile Responsiveness:** Clean Executive Light mode (default) and Dark mode switch, designed to work smoothly across desktop, tablet, and mobile screens.
-- [ ] **Newsletter Sign-Up & Search Readiness:** Footer newsletter subscription box plus clean search engine titles, descriptions, and social-sharing previews.
+- [ ] **Home Page & Brand Profile:** Executive Home page (`/`), About Mukhlesur Rahman (`/about-mmr`), and About MMR Rise (`/about-rise`) featuring founder profile, credentials, impact metrics, services carousel, featured courses, and consultation links.
+- [ ] **Services, TechRise & 24 Corporate Training Programs:** 7 detailed service lines with 4-step methodology (`/services`), TechRise market access page (`/techrise`), and searchable 24-program training directory (`/training-portfolio`).
+- [ ] **Courses Catalog & Course Detail Pages:** Online, Offline, and Hybrid courses with category and format filters, curriculum highlights, batch schedule, regular/discounted fees, and Free course support (`/courses`).
+- [ ] **Speaking, Media, Blog & FAQ:** Keynote topics and speaker invitation form (`/speaking`), media showcase (`/media`), leadership articles (`/blog`), and 27 searchable FAQs (`/faq`).
+- [ ] **Contact, Message & Booking Hub & Theme Support:** Contact Office page (`/contact`), unified Message & Booking hub (`/connect`), newsletter sign-up, Light/Dark mode switch, and mobile-responsive design.
 
 ---
 
-## 2. Online Consultation Scheduling & Calendar System
+## 2. Online Consultation Booking & Course Manual Payments
 
-- [ ] **20-Minute Consultation Booking Calendar:** Interactive booking schedule configured for **Saturday through Thursday, 9:00 AM – 9:00 PM (Bangladesh Time)** with **Fridays automatically marked closed**.
-- [ ] **Automatic Double-Booking Protection:** Reserved time slots are automatically blocked so two clients cannot book the same slot.
-- [ ] **Google Calendar & Calendar Invite Download:** Instant *"Add to Google Calendar"* link and downloadable calendar invite file upon booking.
-- [ ] **Automated Email Notifications & 1-Click Host Confirmation:** Sends instant booking notifications with a quick one-click confirmation page for the MMR Rise office.
-
----
-
-## 3. Course Enrollment, Manual Payment & Student Access System
-
-- [ ] **Flexible Manual Payment Options (bKash, Nagad, Rocket & More):** Paid courses display active mobile banking / manual payment methods with account numbers, one-click *"Copy Number"* button, and clear payment steps.
-- [ ] **Customizable Payment Proof Submission:** Students submit **Paid Amount**, **Transaction ID**, **Payment Date**, **Sender Phone Number**, and any extra custom fields configured from the Admin Panel.
-- [ ] **Instant Admin WhatsApp Alert:** On submission, full student, course, and payment proof details are formatted automatically and routed straight to your configured **Admin WhatsApp Number**.
-- [ ] **Admin Verification & Controlled Course Access:** Paid enrollments remain **Pending Approval** until you verify the payment and click **Approve & Grant Access** in the Admin Panel.
-- [ ] **Private Student Course Unlock:** Only approved students can unlock private Course Portal / Live Class links, private course videos, and onboarding instructions on the course page (hidden from non-approved visitors).
-- [ ] **Coaching Session Store & Online Gateway Readiness:** Virtual Coaching Session store, shopping cart, and SSLCommerz payment flow built in test mode, ready whenever you choose to activate live online card payments.
+- [ ] **20-Minute Consultation Booking Calendar:** Interactive scheduler (`/booking` & `/connect`) open Saturday–Thursday (9:00 AM – 9:00 PM BST, Fridays closed) with automatic double-booking prevention and Google Calendar / `.ics` invite support.
+- [ ] **Manual Course Payments (bKash, Nagad, Rocket & Custom Methods):** Paid courses display active payment methods with one-click Copy Number and customizable payment proof fields (Paid Amount, Transaction ID, Payment Date, Sender Phone).
+- [ ] **Instant Admin WhatsApp Notification:** Submitting payment proof formats complete student, course, and payment details and routes them directly to the configured Admin WhatsApp number.
+- [ ] **Approval-Gated Student Course Access:** Paid enrollments remain Pending Approval until verified and approved in the Admin Panel; approved students unlock private course links, videos, and instructions via Email, Phone, or Enrollment ID.
 
 ---
 
-## 4. Self-Service Admin Panel (CMS — Manage Without Coding)
+## 3. Self-Service Admin Panel (`/cms`)
 
-- [ ] **Brand, Header Menu & Footer Manager:** Update logo, top announcement bar, header navigation & dropdowns, buttons, footer columns, contact numbers, emails, and social links anytime.
-- [ ] **Page & Custom Page Editor:** Edit headings, text, buttons, and images on every existing page, and create new custom pages whenever needed.
-- [ ] **Complete Catalog Management:** Add, edit, publish/hide, or remove Services, Courses (including pricing, discounts, Free toggle, and private student access details), 24 Training Programs, Speaking Topics, Media Items, FAQs, Blog Posts, Coaching Products, and Founder Profile details.
-- [ ] **Manual Payment & WhatsApp Settings Manager:** Add, edit, enable/disable, or reorder payment options (bKash, Nagad, Rocket, Bank Transfer, etc.), add or customize payment proof fields, and update the Admin WhatsApp number directly from the Admin Panel.
-- [ ] **Media & Video Library:** Upload images and documents, save YouTube/video links, and extract YouTube thumbnails in one click.
-- [ ] **Unified Leads & Enrollments Inbox:** Manage all Contact Messages, Consultation Bookings, Course Enrollments (with Course Filter and 1-click **Approve & Grant Access** / **Reject**), Speaking Requests, Orders, and Newsletter Subscribers from one dashboard — with status updates, direct email replies, and 1-click WhatsApp follow-up.
-- [ ] **Email Campaigns & Announcements:** Compose, attach files, schedule, and send email campaigns to subscribers directly from the Admin Panel.
-- [ ] **Built-In View & Conversion Insights:** Track content views across courses, services, and blogs, plus conversion summary for the Message & Booking hub.
+- [ ] **Website, Menus & Content Management:** Manage logo, header menus, footer, page text and images, blogs, services, courses, training programs, speaking topics, media items, FAQs, and founder profile without coding.
+- [ ] **Manual Payment & WhatsApp Configuration:** Add, edit, or toggle manual payment methods, customize payment proof fields, and update the Admin WhatsApp number from the Admin Panel.
+- [ ] **Leads Inbox, Enrollment Approvals & Email Campaigns:** Manage all contact messages, consultation bookings, speaking invitations, newsletter subscribers, and course enrollments with 1-click Approve/Reject, WhatsApp follow-up, and email campaigns.
 
 ---
 
-## 5. Brand Stationery, Hosting & Handover Documentation
+## 4. Brand Stationery & Live Server Deployment
 
-- [ ] **Premium Business Visiting Cards (3 Complete Designs):**
-  - **Card 1 — Premium Executive Card (Senior / C-Suite):** Minimalist luxury design for M Mukhlesur Rahman, PCC.
-  - **Card 2 — General Audience Card (Full Details):** Full credentials, specialties, service pillars, and scannable website QR code.
-  - **Card 3 — Company Identity Card (MMR Rise):** Corporate flagship card with 5-pillar capabilities and structured *"What We Do"* reverse.
-  - Delivered with print-house-ready PDFs (with bleed & crop marks), high-resolution digital PNGs, interactive preview, client presentation deck, and print finishing guide.
-- [ ] **Live Server Deployment:** Website and Admin Panel deployed and running live on your dedicated server with automated restart protection.
-- [ ] **Visual Sitemaps & Handover Guides:** Website Sitemap PDF, Manual Payment & Approval Workflow Sitemap PDF, and Business Card Presentation Deck delivered.
+- [ ] **Premium Business Visiting Cards (3 Designs):** Executive Senior Card, General Audience Card (with QR code), and Company Identity Card — delivered as Print-Ready PDFs (bleed & crop marks), 300 DPI PNGs, and Client Presentation PDF.
+- [ ] **Official Corporate Letterhead Suite:** Clean executive A4 letterhead (Primary Page 1 & Continuation Sheet) — delivered as Print-Ready PDF, exact-trim Digital PDF, 300 DPI PNGs, editable Word/Google Docs (`.docx`), and Presentation Sheet.
+- [ ] **Live Production Deployment & Sitemaps:** Website and Admin Panel deployed live on your dedicated server alongside Website Sitemap and Manual Payment Workflow Sitemap PDFs.
 
 ---
 
-## 6. Client Delivery Confirmation & Sign-Off
-
-Please tick one option below:
+## 5. Client Delivery Confirmation & Sign-Off
 
 - [ ] **100% Delivery Confirmed:** All deliverables listed above have been reviewed and accepted as delivered.
-- [ ] **Accepted with Minor Content Updates:** All core features are delivered; minor text/image/content updates are noted below.
+- [ ] **Accepted with Minor Content Adjustments:** Core deliverables are accepted; minor text or content updates are noted below.
 
-**Client Remarks / Feedback:**  
-________________________________________________________________________________  
+**Client Remarks:**  
 ________________________________________________________________________________  
 ________________________________________________________________________________  
 

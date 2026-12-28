@@ -127,7 +127,7 @@ import {
             {{ accessResult.message }}
           </div>
 
-          <!-- Pending / Rejected -->
+          <!-- Pending / Rejected (shown when user checks their status) -->
           <div *ngIf="accessResult && accessResult.found && !accessResult.accessGranted"
                class="rounded-2xl p-5 border space-y-3 text-xs"
                [ngClass]="accessResult.status === 'Rejected'
@@ -152,7 +152,7 @@ import {
               <span *ngIf="accessResult.enrollment?.amount"><strong>Amount:</strong> ৳{{ accessResult.enrollment?.amount | number }}</span>
             </div>
             <div class="flex flex-wrap gap-2 pt-1">
-              <button type="button" (click)="verifyAccess()"
+              <button type="button" (click)="verifyAccess(false, accessResult.enrollment?.id || accessIdentifier)"
                       class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white font-bold text-xs hover:border-brand-blue transition">
                 Refresh Approval Status
               </button>
@@ -235,6 +235,7 @@ export class CourseDetailComponent implements OnInit {
   checkingAccess = false;
   accessError = '';
   accessResult: CourseAccessResponse | null = null;
+  private activeLookupId = '';
 
   private youtubeCache = new Map<string, SafeResourceUrl | null>();
 
@@ -262,6 +263,7 @@ export class CourseDetailComponent implements OnInit {
     this.accessResult = null;
     this.accessError = '';
     this.accessIdentifier = '';
+    this.activeLookupId = '';
 
     this.api.getCourseById(id).subscribe({
       next: (course) => {
@@ -281,8 +283,8 @@ export class CourseDetailComponent implements OnInit {
 
         const saved = getLocalEnrollment(course.id);
         if (saved?.enrollmentId || saved?.email) {
-          this.accessIdentifier = saved.enrollmentId || saved.email;
-          this.verifyAccess();
+          this.activeLookupId = saved.enrollmentId || saved.email;
+          this.verifyAccess(true, this.activeLookupId);
         }
 
         if (this.route.snapshot.queryParamMap.get('enroll') === '1') {
@@ -346,26 +348,40 @@ export class CourseDetailComponent implements OnInit {
   }
 
   onEnrolled(res: any): void {
-    if (res?.enrollment?.id || res?.enrollment?.email) {
-      this.accessIdentifier = res.enrollment.id || res.enrollment.email;
-      this.verifyAccess();
+    const id = res?.enrollment?.id || res?.enrollment?.email || '';
+    if (id) {
+      this.activeLookupId = id;
+      this.verifyAccess(true, id);
     }
   }
 
-  verifyAccess(): void {
+  verifyAccess(silent = false, overrideId?: string): void {
     if (!this.course) return;
-    const id = this.accessIdentifier.trim();
+    const id = (overrideId ?? this.accessIdentifier).trim() || this.activeLookupId.trim();
     if (!id) return;
-    this.checkingAccess = true;
-    this.accessError = '';
+    this.activeLookupId = id;
+    if (!silent) {
+      this.checkingAccess = true;
+      this.accessError = '';
+    }
     this.api.checkCourseAccess({ courseId: this.course.id, identifier: id }).subscribe({
       next: (res) => {
         this.checkingAccess = false;
+        if (silent && !res?.found) {
+          this.accessResult = null;
+          return;
+        }
         this.accessResult = res;
+        // Keep the input box empty while Pending/Rejected; only auto-fill once Approved
+        if (res?.accessGranted && !this.accessIdentifier.trim()) {
+          this.accessIdentifier = id;
+        }
       },
       error: (err) => {
         this.checkingAccess = false;
-        this.accessError = err?.error?.error || 'Could not verify course access right now.';
+        if (!silent) {
+          this.accessError = err?.error?.error || 'Could not verify course access right now.';
+        }
       }
     });
   }
