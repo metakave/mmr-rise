@@ -8,11 +8,12 @@ import { CartService } from '../../services/cart.service';
 import { SeoService } from '../../services/seo.service';
 import { SiteContentService } from '../../services/site-content.service';
 import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
+import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.component';
 
 @Component({
   selector: 'app-store',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CmsLinkComponent],
+  imports: [CommonModule, FormsModule, RouterLink, CmsLinkComponent, CmsBlocksComponent],
   template: `
     <!-- Header -->
     <section class="bg-white dark:bg-gradient-to-b dark:from-brand-dark dark:via-brand-navy dark:to-brand-dark text-slate-900 dark:text-white py-16 lg:py-20 border-b border-slate-200 dark:border-slate-800 transition-colors duration-200">
@@ -167,6 +168,7 @@ import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
         </div>
       </div>
     </section>
+    <app-cms-blocks [blocks]="c.extraBlocks"></app-cms-blocks>
   `
 })
 export class StoreComponent implements OnInit, AfterViewInit, OnDestroy {

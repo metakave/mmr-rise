@@ -43,9 +43,9 @@ import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.compo
               <div class="w-44 h-44 rounded-2xl overflow-hidden mx-auto mb-6 shadow-xl border-2 border-brand-accent/70 bg-slate-100 dark:bg-slate-900 ring-4 ring-brand-accent/20">
                 <img [src]="portraitSrc" [alt]="c.portraitAlt || profile?.name || 'Mukhlesur Rahman'" class="w-full h-full object-cover object-top">
               </div>
-              <h3 class="text-2xl font-bold text-center font-cinzel text-slate-900 dark:text-white">{{ profile?.name || c.cardName || 'Mukhlesur Rahman' }}</h3>
-              <p class="text-xs text-brand-accent text-center font-semibold uppercase tracking-wider mt-1">{{ profile?.postNominals || c.cardCredentials || 'PMP, PgMP, PfMP, PCC, DTM' }}</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center mt-0.5">{{ profile?.contact?.location || c.cardLocation || 'Dhaka, Bangladesh' }}</p>
+              <h3 class="text-2xl font-bold text-center font-cinzel text-slate-900 dark:text-white">{{ c.cardName || profile?.name || 'Mukhlesur Rahman' }}</h3>
+              <p class="text-xs text-brand-accent text-center font-semibold uppercase tracking-wider mt-1">{{ c.cardCredentials || profile?.postNominals || 'PMP, PgMP, PfMP, PCC, DTM' }}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center mt-0.5">{{ c.cardLocation || profile?.contact?.location || 'Dhaka, Bangladesh' }}</p>
               
               <div class="mt-8 space-y-4 text-xs">
                 <div *ngFor="let stat of visibleStats" class="border-t border-slate-200 dark:border-slate-800 pt-4 flex justify-between gap-3">
@@ -213,17 +213,22 @@ export class AboutMmrComponent implements OnInit {
   ];
 
   get portraitSrc(): string {
+    if (this.c?.portrait) return this.c.portrait;
     if (this.profile?.image) return this.profile.image;
     if (this.profile?.useYoutubeThumbnail && this.profile?.youtubeThumbnail) return this.profile.youtubeThumbnail;
-    return this.c.portrait || 'mukhlasur-rahaman.jpg';
+    return 'mukhlasur-rahaman.jpg';
   }
 
   get visibleStats(): Array<{ label: string; value: string }> {
+    const fromPage = Array.isArray(this.c?.cardStats)
+      ? this.c.cardStats.filter((item: any) => item && String(item.value || '').trim())
+      : [];
+    if (fromPage.length) return fromPage;
     const fromProfile = Array.isArray(this.profile?.stats)
       ? this.profile.stats.filter((item: any) => item && item.visible !== false && String(item.value || '').trim())
       : [];
     if (fromProfile.length) return fromProfile;
-    return this.c.cardStats || this.defaultStats;
+    return this.defaultStats;
   }
   defaultEducation = [
     { title: 'BUET', text: 'B.Sc. in Engineering' },

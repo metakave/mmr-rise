@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
 import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
+import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.component';
 
 export interface FAQEntry {
   id?: string;
@@ -19,7 +20,7 @@ export interface FAQEntry {
 @Component({
   selector: 'app-faq',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CmsLinkComponent],
+  imports: [CommonModule, FormsModule, RouterLink, CmsLinkComponent, CmsBlocksComponent],
   template: `
     <!-- Header Hero -->
     <section class="bg-white dark:bg-gradient-to-b dark:from-brand-dark dark:via-brand-navy dark:to-brand-dark text-slate-900 dark:text-white py-16 lg:py-24 border-b border-slate-200 dark:border-slate-800 transition-colors duration-200">
@@ -162,6 +163,7 @@ export interface FAQEntry {
 
       </div>
     </section>
+    <app-cms-blocks [blocks]="c.extraBlocks"></app-cms-blocks>
   `
 })
 export class FaqComponent implements OnInit {

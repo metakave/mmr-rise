@@ -6,11 +6,12 @@ import { ApiService, MediaItem } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
 import { CmsLinkComponent } from '../../components/cms-link/cms-link.component';
 import { DateDisplayPipe } from '../../pipes/date-display.pipe';
+import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.component';
 
 @Component({
   selector: 'app-media',
   standalone: true,
-  imports: [CommonModule, RouterLink, CmsLinkComponent, DateDisplayPipe],
+  imports: [CommonModule, RouterLink, CmsLinkComponent, DateDisplayPipe, CmsBlocksComponent],
   template: `
     <!-- Header -->
     <section class="bg-white dark:bg-gradient-to-b dark:from-brand-dark dark:via-brand-navy dark:to-brand-dark text-slate-900 dark:text-white py-16 lg:py-24 border-b border-slate-200 dark:border-slate-800">
@@ -91,6 +92,7 @@ import { DateDisplayPipe } from '../../pipes/date-display.pipe';
 
       </div>
     </section>
+    <app-cms-blocks [blocks]="c.extraBlocks"></app-cms-blocks>
   `
 })
 export class MediaComponent implements OnInit, AfterViewInit, OnDestroy {

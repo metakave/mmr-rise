@@ -448,6 +448,7 @@ function isDateTimeField(key) {
 
 function isImageField(key, value) {
   if (typeof value !== 'string') return false;
+  if (/(alt|badge|label|title|caption|text)$/i.test(String(key))) return false;
   return /(logo|image|portrait|photo|thumbnail|banner|cover|avatar|^src$|heroImage|youtubeThumbnail)/i.test(String(key))
     || value.startsWith('/uploads/')
     || /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(value);
@@ -953,10 +954,20 @@ function pagesHome() {
 function pageEditor() {
   const page = state.draft;
   const slug = state.pageSlug;
+  const hiddenKeys = ['extraBlocks', 'seoTitle', 'seoDescription', 'builtin', 'layout', 'slug'];
   const blocks = page.layout === 'blocks' ? blockEditor(page.blocks || [], 'blocks') : '';
   const body = page.layout === 'blocks'
     ? ''
-    : editorHtml(Object.fromEntries(Object.entries(page).filter(([key]) => !['extraBlocks', 'seoTitle', 'seoDescription', 'builtin', 'layout', 'slug'].includes(key))), '', 'page');
+    : editorHtml(Object.fromEntries(Object.entries(page).filter(([key]) => !hiddenKeys.includes(key))), '', 'page');
+  const founderNotice = slug === 'about-mmr'
+    ? `<div class="card row" style="padding:10px 14px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-left:4px solid #026EDF">
+        <div>
+          <strong>Synced with Founder profile</strong>
+          <p class="muted" style="margin:2px 0 0">Changes to Portrait, Card Name, Credentials, Location &amp; Stats here immediately update the website and stay synced with Founder profile. Edit full biography, career history &amp; video in Founder profile.</p>
+        </div>
+        <button type="button" class="btn ghost small" data-action="nav" data-view="collection:profile">Open Founder profile &rarr;</button>
+      </div>`
+    : '';
   return `${toolbar(page.hero?.title || slug, `Address: ${pageHref(slug)}`)}
     <div class="row" style="margin-bottom:12px">
       <button class="btn accent" data-action="save-page">Save page</button>
@@ -964,6 +975,7 @@ function pageEditor() {
       <button class="btn ghost" data-action="back-pages">All pages</button>
       ${page.builtin ? '' : '<button type="button" class="btn danger" data-action="delete-page" data-confirm-message="Delete this custom page permanently? This cannot be undone." data-confirm-label="Delete page">Delete page</button>'}
     </div>
+    ${founderNotice}
     <div class="card stack">
       <label>Browser title<input class="field" data-path="seoTitle" value="${esc(page.seoTitle || '')}"></label>
       <label>Search description<textarea class="field" rows="2" data-path="seoDescription">${esc(page.seoDescription || '')}</textarea></label>
@@ -2582,6 +2594,9 @@ document.addEventListener('click', async (event) => {
     if (action === 'save-page') {
       const saved = await api(`/api/cms/pages/${state.pageSlug}`, { method: 'PUT', body: JSON.stringify(state.draft) });
       state.bundle.pages[state.pageSlug] = saved.page;
+      if (state.pageSlug === 'about-mmr' && state.bundle.collections) {
+        delete state.bundle.collections.profile;
+      }
       state.draft = clone(saved.page);
       state.notice = 'Page saved.';
     }
@@ -2606,6 +2621,9 @@ document.addEventListener('click', async (event) => {
       });
       if (!state.bundle.collections) state.bundle.collections = {};
       state.bundle.collections[state.collection] = saved.items;
+      if (saved.syncedAboutPage && state.bundle.pages) {
+        state.bundle.pages['about-mmr'] = saved.syncedAboutPage;
+      }
       state.draft = Array.isArray(saved.items) ? { items: clone(saved.items) } : clone(saved.items);
       if (state.collection === 'profile') {
         ensureProfileDraftShape();

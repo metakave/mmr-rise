@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiService, SpeakingTopic } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
+import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.component';
 
 @Component({
   selector: 'app-speaking',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CmsBlocksComponent],
   template: `
     <!-- Header -->
     <section class="bg-white dark:bg-gradient-to-b dark:from-brand-dark dark:via-brand-navy dark:to-brand-dark text-slate-900 dark:text-white py-16 lg:py-24 border-b border-slate-200 dark:border-slate-800">
@@ -167,6 +168,7 @@ import { SiteContentService } from '../../services/site-content.service';
 
       </div>
     </section>
+    <app-cms-blocks [blocks]="c.extraBlocks"></app-cms-blocks>
   `
 })
 export class SpeakingComponent implements OnInit, AfterViewInit, OnDestroy {

@@ -646,7 +646,27 @@ export function registerCms(app, dataDir) {
     const existing = fullState(dataDir).pages[slug];
     if (existing?.builtin) page.builtin = true;
     page.slug = slug;
-    res.json({ page: upsertPage(dataDir, slug, page) });
+    const savedPage = upsertPage(dataDir, slug, page);
+
+    // Keep Founder profile in sync when editing Pages -> about-mmr
+    if (slug === 'about-mmr') {
+      const currentProfile = normalizeProfile(readJson(dataDir, 'profile.json', {}));
+      const nextProfile = { ...currentProfile, contact: { ...(currentProfile.contact || {}) } };
+      if (typeof page.portrait === 'string') nextProfile.image = page.portrait.trim();
+      if (typeof page.cardName === 'string' && page.cardName.trim()) nextProfile.name = page.cardName.trim();
+      if (typeof page.cardCredentials === 'string' && page.cardCredentials.trim()) nextProfile.postNominals = page.cardCredentials.trim();
+      if (typeof page.cardLocation === 'string' && page.cardLocation.trim()) nextProfile.contact.location = page.cardLocation.trim();
+      if (Array.isArray(page.cardStats)) {
+        nextProfile.stats = normalizeProfileStats(page.cardStats.map((item) => ({
+          label: String(item?.label || '').trim(),
+          value: String(item?.value || '').trim(),
+          visible: String(item?.value || '').trim() !== ''
+        })));
+      }
+      writeJson(dataDir, 'profile.json', normalizeProfile(nextProfile));
+    }
+
+    res.json({ page: savedPage });
   });
 
   app.post('/api/cms/pages', requireAuth, (req, res) => {
@@ -724,7 +744,30 @@ export function registerCms(app, dataDir) {
         .filter((name, index, all) => all.findIndex((entry) => entry.toLowerCase() === name.toLowerCase()) === index);
     }
     writeJson(dataDir, meta.file, stored);
-    res.json({ name: req.params.name, items: stored });
+
+    // Keep Pages -> about-mmr in sync when editing Founder profile
+    let syncedAboutPage = null;
+    if (req.params.name === 'profile') {
+      const aboutPage = fullState(dataDir).pages?.['about-mmr'];
+      if (aboutPage && typeof aboutPage === 'object') {
+        const visibleStats = Array.isArray(stored.stats)
+          ? stored.stats
+            .filter((item) => item && item.visible !== false && String(item.value || '').trim())
+            .map((item) => ({ label: String(item.label || '').trim(), value: String(item.value || '').trim() }))
+          : aboutPage.cardStats;
+        const nextAbout = {
+          ...aboutPage,
+          portrait: typeof stored.image === 'string' ? stored.image : aboutPage.portrait,
+          cardName: stored.name || aboutPage.cardName,
+          cardCredentials: stored.postNominals || aboutPage.cardCredentials,
+          cardLocation: stored.contact?.location || aboutPage.cardLocation,
+          cardStats: visibleStats
+        };
+        syncedAboutPage = upsertPage(dataDir, 'about-mmr', nextAbout);
+      }
+    }
+
+    res.json({ name: req.params.name, items: stored, syncedAboutPage });
   });
 
   app.post('/api/cms/upload', requireAuth, (req, res) => {

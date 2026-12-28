@@ -6,11 +6,12 @@ import { Router } from '@angular/router';
 import { ApiService, CourseItem } from '../../services/api.service';
 import { SiteContentService } from '../../services/site-content.service';
 import { CourseEnrollModalComponent } from '../../components/course-enroll-modal/course-enroll-modal.component';
+import { CmsBlocksComponent } from '../../components/cms-blocks/cms-blocks.component';
 
 @Component({
   selector: 'app-courses',
   standalone: true,
-  imports: [CommonModule, FormsModule, CourseEnrollModalComponent],
+  imports: [CommonModule, FormsModule, CourseEnrollModalComponent, CmsBlocksComponent],
   template: `
     <section class="bg-white dark:bg-gradient-to-b dark:from-brand-dark dark:via-brand-navy dark:to-brand-dark text-slate-900 dark:text-white py-16 lg:py-24 border-b border-slate-200 dark:border-slate-800 transition-colors duration-200">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -181,6 +182,8 @@ import { CourseEnrollModalComponent } from '../../components/course-enroll-modal
         </div>
       </div>
     </section>
+
+    <app-cms-blocks [blocks]="c.extraBlocks"></app-cms-blocks>
 
     <app-course-enroll-modal
       [course]="selectedCourse"
