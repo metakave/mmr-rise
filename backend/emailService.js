@@ -22,7 +22,7 @@ try {
   // Ignore if no .env
 }
 
-const getSiteOwnerEmail = () => process.env.SITE_OWNER_EMAIL || 'mmr@mmrrise.com';
+export const getSiteOwnerEmail = () => process.env.SITE_OWNER_EMAIL || 'mmr@mmrrise.com';
 const OWNER_NAME = 'Mukhlesur Rahman, PMP, PgMP, PfMP, PCC, DTM';
 
 /**
@@ -67,6 +67,7 @@ function logEmail(emailRecord) {
  * Sends both owner notification and client confirmation for a new booking.
  */
 export async function sendBookingEmails(booking, baseUrl = 'http://localhost:3000') {
+  const ownerEmail = getSiteOwnerEmail();
   const gcalUrl = generateGoogleCalendarUrl(booking);
   const icsDownloadUrl = `${baseUrl}/api/bookings/${booking.id}/calendar.ics`;
   const confirmUrl = `${baseUrl}/api/bookings/confirm/${booking.id}`;
@@ -247,7 +248,7 @@ export async function sendBookingEmails(booking, baseUrl = 'http://localhost:300
           </div>
 
           <p style="font-size: 12px; color: #64748b; margin-top: 24px; line-height: 1.6;">
-            A calendar link will be verified before the scheduled time. If you need to make changes or have urgent inquiries, please reply to this email or reach us at <a href="mailto:mmrshohagbd@gmail.com">mmrshohagbd@gmail.com</a>.
+            A calendar link will be verified before the scheduled time. If you need to make changes or have urgent inquiries, please reply to this email or reach us at <a href="mailto:${ownerEmail}">${ownerEmail}</a>.
           </p>
         </div>
         <div class="footer">
@@ -266,13 +267,12 @@ export async function sendBookingEmails(booking, baseUrl = 'http://localhost:300
     simulated: false
   };
 
-  const ownerEmail = getSiteOwnerEmail();
-
   if (transporter) {
     try {
       await transporter.sendMail({
         from: `"MMR Rise Platform" <${process.env.SMTP_USER}>`,
         to: ownerEmail,
+        replyTo: booking.clientEmail,
         subject: ownerSubject,
         html: ownerHtml
       });
@@ -281,6 +281,7 @@ export async function sendBookingEmails(booking, baseUrl = 'http://localhost:300
       await transporter.sendMail({
         from: `"Mukhlesur Rahman (MMR Rise)" <${process.env.SMTP_USER}>`,
         to: booking.clientEmail,
+        replyTo: ownerEmail,
         subject: clientSubject,
         html: clientHtml
       });

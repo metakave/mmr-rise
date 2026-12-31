@@ -11,7 +11,7 @@ import {
   getWeekdayName,
   TIME_SLOTS_20MIN
 } from './bookingService.js';
-import { sendBookingEmails, sendContactNotification } from './emailService.js';
+import { sendBookingEmails, sendContactNotification, getSiteOwnerEmail } from './emailService.js';
 import { initSslCommerzPayment, validateSslCommerzTransaction } from './sslcommerzService.js';
 import { registerCms, cmsRequireAuth } from './cmsApi.js';
 import { formatDisplayDate } from './dateFormat.js';
@@ -576,9 +576,11 @@ app.post('/api/bookings', async (req, res) => {
     console.error('[Email Notification Error]:', err.message);
   });
 
+  const hostEmail = getSiteOwnerEmail();
   res.status(201).json({
     message: 'Your 20-minute consultation has been scheduled successfully! An email notification has been dispatched with Google Calendar integration.',
-    booking: newBooking
+    hostEmail,
+    booking: { ...newBooking, hostEmail }
   });
 });
 

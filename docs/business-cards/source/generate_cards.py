@@ -192,12 +192,12 @@ body {
 /* =========================================================
    CARD 1 — PREMIUM EXECUTIVE CARD (Senior / C-Suite)
    ========================================================= */
-.c1-front-spine {
+.c1-front-topbar {
   position: absolute;
   left: 0;
+  right: 0;
   top: 0;
-  bottom: 0;
-  width: 0.215in; /* 0.125in bleed + 0.09in (2.3mm) visible luxury edge spine */
+  height: 0.185in; /* 0.125in bleed + 0.06in visible precision bar */
   z-index: 4;
 }
 
@@ -212,40 +212,41 @@ body {
   position: relative;
   width: 100%;
   height: 100%;
-  padding: 0.19in 0.21in 0.17in 0.28in;
+  padding: 0.24in 0.22in 0.19in 0.22in;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
-.c1-top-row {
+.c1-header {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: flex-start;
+  gap: 0.08in;
 }
 
 .c1-top-logo {
-  height: 0.33in;
+  height: 0.31in;
   width: auto;
+  flex-shrink: 0;
+  object-fit: contain;
   display: block;
-}
-
-.c1-identity {
-  margin-top: 0.02in;
+  margin-top: 0.005in;
 }
 
 .c1-name {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 800;
-  font-size: 14.2pt;
+  font-size: 12.4pt;
   line-height: 1.12;
-  letter-spacing: -0.026em;
+  letter-spacing: -0.025em;
   color: var(--navy);
+  white-space: nowrap;
 }
 
 .c1-name .cred {
   font-weight: 700;
-  font-size: 11.4pt;
+  font-size: 9.8pt;
   letter-spacing: 0.02em;
   color: var(--blue);
 }
@@ -253,24 +254,29 @@ body {
 .c1-role {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 600;
-  font-size: 8.6pt;
+  font-size: 8.5pt;
   letter-spacing: 0.01em;
   color: var(--amber);
   margin-top: 0.045in;
 }
 
+.c1-bottom-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.11in;
+}
+
 .c1-contacts {
   display: flex;
   align-items: center;
-  gap: 0.20in;
-  margin-top: 0.17in;
+  gap: 0.26in;
 }
 
 .c1-contact-item {
   display: inline-flex;
   align-items: center;
-  gap: 0.055in;
-  font-size: 7.7pt;
+  gap: 0.06in;
+  font-size: 8.0pt;
   font-weight: 500;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -279,20 +285,20 @@ body {
 
 .c1-contact-item .ic {
   color: var(--navy);
-  width: 8.8pt;
-  height: 8.8pt;
+  width: 9pt;
+  height: 9pt;
 }
 
 .c1-footer {
   width: 100%;
-  padding-top: 0.085in;
+  padding-top: 0.065in;
   border-top: 0.75pt solid transparent;
   border-image: linear-gradient(90deg, var(--orange) 0%, #F87707 34%, #DCE5F2 100%) 1;
 }
 
 .c1-services {
   font-family: 'Inter', sans-serif;
-  font-size: 5.20pt;
+  font-size: 5.55pt;
   font-weight: 500;
   color: var(--slate);
   letter-spacing: 0.002em;
@@ -397,31 +403,38 @@ body {
   position: relative;
   width: 100%;
   height: 100%;
-  padding: 0.18in 0.22in 0.16in 0.22in;
+  padding: 0.165in 0.22in 0.115in 0.22in;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+.c2-top-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.10in;
 }
 
 .c2-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 0.12in;
+  gap: 0.08in;
 }
 
 .c2-name {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 800;
-  font-size: 13.4pt;
+  font-size: 12.4pt;
   line-height: 1.12;
   letter-spacing: -0.025em;
   color: var(--navy);
+  white-space: nowrap;
 }
 
 .c2-name .cred {
   font-weight: 700;
-  font-size: 10.6pt;
+  font-size: 9.8pt;
   letter-spacing: 0.02em;
   color: var(--blue);
 }
@@ -430,7 +443,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.065in;
-  margin-top: 0.038in;
+  margin-top: 0.036in;
 }
 
 .c2-role-bar {
@@ -443,20 +456,22 @@ body {
 .c2-role {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 700;
-  font-size: 8.2pt;
+  font-size: 8.1pt;
   color: var(--ink);
   letter-spacing: 0.005em;
 }
 
-.c2-icon-mark {
-  height: 0.34in;
+.c2-logo-full {
+  height: 0.31in;
   width: auto;
+  flex-shrink: 0;
+  object-fit: contain;
   display: block;
-  margin-top: 0.01in;
+  margin-top: 0.005in;
 }
 
 .c2-authority {
-  margin-top: 0.04in;
+  margin-top: 0;
 }
 
 .c2-specialties {
@@ -497,15 +512,14 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  padding-top: 0.07in;
-  border-top: 0.6pt solid var(--hairline);
+  padding-top: 0;
 }
 
 .c2-contact-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.06in;
-  padding-bottom: 0.02in;
+  gap: 0.065in;
+  padding-bottom: 0.035in;
 }
 
 .c2-contact-line {
@@ -536,35 +550,25 @@ body {
 
 .c2-qr-wrap {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.07in;
-}
-
-.c2-qr-meta {
-  text-align: right;
-  line-height: 1.28;
-}
-
-.c2-qr-label {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 5.1pt;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-  text-transform: uppercase;
+  gap: 0.028in;
 }
 
 .c2-qr-url {
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 6.6pt;
+  font-size: 5.5pt;
   font-weight: 700;
   color: var(--navy);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-align: center;
 }
 
 .c2-qr-frame {
-  width: 0.45in;
-  height: 0.45in;
-  padding: 2pt;
+  width: 0.43in;
+  height: 0.43in;
+  padding: 1.8pt;
   background: var(--white);
   border: 0.75pt solid var(--hairline);
   border-radius: 3pt;
@@ -1013,26 +1017,28 @@ def svg_triad_spine_vertical() -> str:
 def card1_faces(a: dict) -> tuple[str, str]:
     front = f"""
     <div class="card-bleed">
-      <div class="c1-front-spine">{svg_triad_spine_vertical()}</div>
+      <div class="c1-front-topbar">{svg_triad_bar_horizontal(64, 18)}</div>
       <img class="watermark c1-front-wm" src="{a['icon_navy']}" alt=""/>
       <div class="card-trim">
         <div class="c1-front-inner">
-          <div class="c1-top-row">
+          <div class="c1-header">
+            <div>
+              <div class="c1-name">M Mukhlesur Rahman, <span class="cred">PCC</span></div>
+              <div class="c1-role">Founder, MMR Rise</div>
+            </div>
             <img class="c1-top-logo" src="{a['logo_color']}" alt="MMR Rise"/>
           </div>
 
-          <div class="c1-identity">
-            <div class="c1-name">M Mukhlesur Rahman, <span class="cred">PCC</span></div>
-            <div class="c1-role">Founder, MMR Rise</div>
+          <div class="c1-bottom-group">
             <div class="c1-contacts">
               <div class="c1-contact-item">{ICON_PHONE}<span>+880 1714 113030</span></div>
               <div class="c1-contact-item">{ICON_MAIL}<span>mmr@mmrrise.com</span></div>
             </div>
-          </div>
 
-          <div class="c1-footer">
-            <div class="c1-services">
-              Executive Coaching<span class="sep">&middot;</span>Corporate Training<span class="sep">&middot;</span>Strategic Advisory<span class="sep">&middot;</span>Business Partnering
+            <div class="c1-footer">
+              <div class="c1-services">
+                Executive Coaching<span class="sep">&middot;</span>Corporate Training<span class="sep">&middot;</span>Strategic Advisory<span class="sep">&middot;</span>Business Partnering
+              </div>
             </div>
           </div>
         </div>
@@ -1069,23 +1075,24 @@ def card2_faces(a: dict) -> tuple[str, str]:
       <div class="c2-front-topbar">{svg_triad_bar_horizontal(64, 18)}</div>
       <div class="card-trim">
         <div class="c2-front-inner">
-          <div class="c2-header">
-            <div>
-              <div class="c2-name">M Mukhlesur Rahman, <span class="cred">PCC</span></div>
-              <div class="c2-role-row">
-                <span class="c2-role-bar"></span>
-                <span class="c2-role">Founder, MMR Rise</span>
+          <div class="c2-top-group">
+            <div class="c2-header">
+              <div>
+                <div class="c2-name">M Mukhlesur Rahman, <span class="cred">PCC</span></div>
+                <div class="c2-role-row">
+                  <span class="c2-role">Founder, MMR Rise</span>
+                </div>
               </div>
+              <img class="c2-logo-full" src="{a['logo_color']}" alt="MMR Rise"/>
             </div>
-            <img class="c2-icon-mark" src="{a['icon_color']}" alt="MMR Rise"/>
-          </div>
 
-          <div class="c2-authority">
-            <div class="c2-specialties">
-              Executive Coach<span class="sep">&middot;</span>Corporate Trainer<span class="sep">&middot;</span>Strategic Advisor
-            </div>
-            <div class="c2-cred-box">
-              B.Sc. EEE (BUET)<span class="sep">&middot;</span>MBA (IBA, DU)<span class="sep">&middot;</span>PMP<span class="sep">&middot;</span>PgMP<span class="sep">&middot;</span>PfMP<span class="sep">&middot;</span>DTM
+            <div class="c2-authority">
+              <div class="c2-specialties">
+                Executive Coach<span class="sep">&middot;</span>Corporate Trainer<span class="sep">&middot;</span>Strategic Advisor
+              </div>
+              <div class="c2-cred-box">
+                B.Sc. EEE (BUET)<span class="sep">&middot;</span>MBA (IBA, DU)<span class="sep">&middot;</span>PMP<span class="sep">&middot;</span>PgMP<span class="sep">&middot;</span>PfMP<span class="sep">&middot;</span>DTM
+              </div>
             </div>
           </div>
 
@@ -1102,12 +1109,10 @@ def card2_faces(a: dict) -> tuple[str, str]:
             </div>
 
             <div class="c2-qr-wrap">
-              <div class="c2-qr-meta">
-                <div class="c2-qr-url">mmrrise.com</div>
-              </div>
               <div class="c2-qr-frame">
                 <img src="{a['qr_light']}" alt="QR code to mmrrise.com"/>
               </div>
+              <div class="c2-qr-url">mmrrise.com</div>
             </div>
           </div>
         </div>
@@ -2267,7 +2272,7 @@ def main():
             "finish": "Soft-Touch Velvet Matte Lamination",
             "effect": "Raised Spot UV on Back Logo + Blind Deboss Watermark",
             "highlights": [
-                ("Boardroom Restraint", "Over 40% open negative space with a tailored 2.3 mm kinetic left-edge spine echoing the MMR Rise upward angle."),
+                ("Boardroom Restraint", "Over 40% open negative space crowned by a tailored top-edge triad ribbon echoing the MMR Rise upward angle."),
                 ("Minimal Essential Info", "Clean executive hierarchy focusing exclusively on Founder identity, PCC credential, direct phone & email, and four core practice pillars."),
                 ("Commanding Navy Reverse", "Full-bleed Midnight Navy (#01133B) with tone-on-tone diagonal facets, centered white logo, generously tracked MMRRISE.COM, and office contact line."),
             ],
@@ -2286,7 +2291,7 @@ def main():
             "desc": "Built for general public, seminar participants, and broader networking — presenting full credentials, specialties, and instant QR connection cleanly.",
             "stock": "350 GSM Art Card (Premium Matte)",
             "finish": "Matte Lamination (Both Sides)",
-            "effect": "Optional Gloss Spot UV on Front Icon & Back Logo",
+            "effect": "Optional Gloss Spot UV on Front & Back Logo",
             "highlights": [
                 ("4-Tier Visual Hierarchy", "Separates Name, Role, Core Specialties, and Academic/Global Credentials (BUET, IBA-DU, PMP, PgMP, PfMP, DTM) into a crisp scannable structure."),
                 ("Instant Digital Bridge", "Clean, scannable vector QR code linking directly to mmrrise.com balances the lower-right space without cluttering contact details."),

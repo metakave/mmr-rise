@@ -140,6 +140,7 @@ export function getUtcStartAndEnd(dateStr, timeSlotLabel) {
 export function generateGoogleCalendarUrl(booking) {
   const { date, timeSlot, clientName, clientEmail, clientPhone, organization, notes, mode, id } = booking;
   const { gcalDates } = getUtcStartAndEnd(date, timeSlot);
+  const hostEmail = booking.hostEmail || process.env.SITE_OWNER_EMAIL || 'mmr@mmrrise.com';
 
   const title = `MMR Rise Executive Consultation: ${clientName || 'Client'}`;
   
@@ -156,7 +157,7 @@ export function generateGoogleCalendarUrl(booking) {
     ``,
     `Host: Mukhlesur Rahman, PMP, PgMP, PfMP, PCC, DTM`,
     `Official Website: https://mmrrise.com`,
-    `Direct Email: mmrshohagbd@gmail.com`
+    `Direct Email: ${hostEmail}`
   ].join('\n');
 
   const location = (mode && mode.includes('In-Person'))
@@ -181,6 +182,7 @@ export function generateGoogleCalendarUrl(booking) {
 export function generateIcsContent(booking) {
   const { date, timeSlot, clientName, clientEmail, organization, notes, mode, id } = booking;
   const { startUtc, endUtc } = getUtcStartAndEnd(date, timeSlot);
+  const hostEmail = booking.hostEmail || process.env.SITE_OWNER_EMAIL || 'mmr@mmrrise.com';
 
   const formatIcs = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   const now = formatIcs(new Date());
@@ -204,7 +206,7 @@ export function generateIcsContent(booking) {
     `DESCRIPTION:MMR Rise 20-Minute Executive Advisory Session with Mukhlesur Rahman.\\nClient: ${clientName}\\nEmail: ${clientEmail}\\nOrg: ${organization || 'Individual'}\\nAgenda: ${notes || 'Executive Advisory'}\\nRef: ${id}`,
     `LOCATION:${location}`,
     `STATUS:CONFIRMED`,
-    `ORGANIZER;CN="Mukhlesur Rahman (MMR Rise)":mailto:mmrshohagbd@gmail.com`,
+    `ORGANIZER;CN="Mukhlesur Rahman (MMR Rise)":mailto:${hostEmail}`,
     `ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;CN="${clientName}":mailto:${clientEmail}`,
     'END:VEVENT',
     'END:VCALENDAR'

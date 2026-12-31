@@ -136,7 +136,7 @@ interface DayOption {
               <span>📧 Notification Dispatched</span>
             </div>
             <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
-              An email notification has been triggered to the host desk (<strong>mmrshohagbd&#64;gmail.com</strong>) with 1-click confirmation and calendar sync. A confirmation receipt has also been dispatched to <strong>{{ confirmedBooking.clientEmail }}</strong>.
+              An email notification has been triggered to the host desk (<strong>{{ hostDeskEmail }}</strong>) with 1-click confirmation and calendar sync. A confirmation receipt has also been dispatched to <strong>{{ confirmedBooking.clientEmail }}</strong>.
             </p>
           </div>
 
@@ -475,6 +475,10 @@ export class BookingComponent implements OnInit {
   c: any = {};
 
   constructor(private api: ApiService, private route: ActivatedRoute, private site: SiteContentService) {}
+
+  get hostDeskEmail(): string {
+    return String(this.confirmedBooking?.hostEmail || this.c?.hostEmail || 'mmr@mmrrise.com').trim();
+  }
 
   get engagementTypeOptions(): string[] {
     const fromCms = Array.isArray(this.c?.engagementTypes)
